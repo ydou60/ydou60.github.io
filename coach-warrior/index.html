@@ -109,6 +109,12 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <button class="tile" data-v="day"><span>Prière</span><b id="tPray">--</b></button>
     <button class="tile" data-v="day"><span>Sport</span><b id="tSport">Pas encore</b></button>
   </div>
+  <div class="card" id="evoCard" hidden style="border:2px solid var(--acc);margin-top:18px">
+    <h2>Ton bilan de la semaine est prêt</h2>
+    <p class="sm" style="margin:0 0 10px">Ton coach a analysé ta semaine et te propose des améliorations. Rien ne change sans ton accord.</p>
+    <button class="done" id="evoOpen" type="button" style="margin:0">Voir mon bilan</button>
+  </div>
+  <p class="sm" id="chalLine" hidden style="margin:14px 0 0;text-align:center"></p>
   <details class="convo"><summary>Voir la conversation du jour</summary><div class="msgs" id="msgs"></div></details>
 
 <style>
@@ -218,6 +224,18 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   </div>
 </section>
 
+<section class="view" id="v-evo">
+  <h2 class="vt">Mon évolution</h2>
+  <div class="card"><h2>Bilan de la semaine</h2><p id="evoText" style="margin:0;white-space:pre-wrap">Aucun bilan pour l'instant.</p>
+    <button class="done ok" id="evoListen" type="button">Écouter le bilan</button>
+    <p class="sm" id="evoMsg" style="margin:8px 0 0"></p></div>
+  <div class="card"><h2>Mes améliorations proposées</h2><p class="sm" style="margin-top:0">Touche « Appliquer » pour accepter. Rien ne change sans ton accord.</p><div id="evoProps"></div></div>
+  <div class="card"><h2>Ce que ton coach a appris sur toi</h2><div id="evoRules"></div></div>
+  <div class="card"><h2>Idées de nouvelles fonctions</h2><p class="sm" style="margin-top:0">Ce qui manque à ton appli pour t'aider encore plus. Copie la liste et envoie-la à Claude pour qu'il les construise.</p><div id="evoIdeas"></div>
+    <button class="done" id="evoCopy" type="button">Copier les idées pour Claude</button><p class="sm" id="evoCopyMsg" style="margin:8px 0 0"></p></div>
+  <button class="done ok" id="evoNow" type="button">Refaire un bilan maintenant</button>
+</section>
+
 <section class="view" id="v-money">
   <h2 class="vt">Mon argent</h2>
   <div class="card hero"><span class="sm" style="font-weight:600">Mis de côté</span>
@@ -235,6 +253,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
 
 <section class="view" id="v-me">
   <h2 class="vt">Moi</h2>
+  <button class="done" data-v="evo" type="button" style="margin-top:8px">Mon évolution : bilans, améliorations, idées</button>
   <div class="card"><h2>Ce que ton coach sait de toi</h2>
     <p class="sm">Il apprend au fil de vos échanges. Supprime ce qui n'est plus vrai.</p>
     <div id="notes"></div>
@@ -264,7 +283,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 14. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 15. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -456,7 +475,7 @@ function renderNotes(){
   $('#voiceOn').checked=S.profile.voice!==false; $('#rate').value=String(S.profile.rate||1);
   $('#onb').hidden=!!S.profile.onboarded;
 }
-function renderAll(){paint(day().mood);renderTop();renderLine();renderMoods();renderMsgs();renderDay();renderMoney();renderNotes();renderProject()}
+function renderAll(){paint(day().mood);renderTop();renderLine();renderMoods();renderMsgs();renderDay();renderMoney();renderNotes();renderProject();if($('#evoCard'))renderEvo()}
 $('#city').innerHTML=Object.entries(CITIES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#method').innerHTML=Object.entries(METHODS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#city').value=S.profile.city;$('#method').value=S.profile.method;$('#asr').value=String(S.profile.asr);
@@ -581,6 +600,7 @@ Priorité : ${d.priority?'« '+d.priority+' » '+(d.done?'(faite)':'(pas encore 
 ${projectCtx()}${S.profile.icsUntil&&TODAY()>=keyOf(new Date(new Date(S.profile.icsUntil+'T12:00').getTime()-2*864e5))?"\nÀ FAIRE : ses rappels de prière dans le calendrier se terminent bientôt ("+S.profile.icsUntil+"). Rappelle-lui de toucher « Ajouter à mon calendrier » dans Ma journée.":''}
 7 DERNIERS JOURS :
 ${last.join('\n')||'Pas d\'historique.'}
+${evoCtx()}
 MISSION DE CETTE SÉANCE : ${MODE_TXT[mode]||MODE_TXT.libre}`;
 }
 async function send(text,kick){
@@ -712,7 +732,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -867,6 +887,88 @@ $('#pjReset').onclick=()=>{if(!pjResetArm){pjResetArm=true;$('#pjReset').textCon
   S.pastProjects=(S.pastProjects||[]).concat(S.project).slice(-10);S.project=null;pjResetArm=false;$('#pjReset').textContent='Changer de projet';savePJ()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pjs]');if(!b||!PJ())return;const k=+b.dataset.pjs,st=PJ().steps[k];st.done=!st.done;if(st.done)st.at=TODAY();savePJ()});
 renderProject();
+
+/* ---------- ÉVOLUTION : bilan hebdo, propositions validées, idées ---------- */
+function EVO(){return S.evo||(S.evo={reviews:[],rules:[],ideas:[],props:[]})}
+const INT={doux:"plutôt doux et encourageant en ce moment, il a besoin de soutien",equilibre:"équilibré entre douceur et exigence",exigeant:"exigeant et direct en ce moment, il tient bien le rythme et a demandé à être poussé"};
+function evoCtx(){
+  const E=EVO(), out=[];
+  if(S.profile.intensity) out.push('NIVEAU D\'EXIGENCE VALIDÉ PAR LUI : sois '+INT[S.profile.intensity]+'.');
+  if(E.rules.length) out.push('CE QUI MARCHE AVEC LUI (validé par lui) :\n'+E.rules.map(r=>'- '+r).join('\n'));
+  if(E.challenge&&E.challenge.until>=TODAY()) out.push('DÉFI DE LA SEMAINE (jusqu\'au '+E.challenge.until+') : « '+E.challenge.t+' ». Demande-lui où il en est.');
+  return out.join('\n');
+}
+function daysSince(k){return k?Math.floor((new Date(TODAY()+'T12:00')-new Date(k+'T12:00'))/864e5):999}
+function evoDue(){const E=EVO(),n=Object.keys(S.days).length;return n>=3&&daysSince(E.last)>=7}
+function weekSummary(){
+  const out=[];for(let i=13;i>=0;i--){const k=keyOf(new Date(Date.now()-i*864e5)),x=S.days[k];if(!x)continue;
+    out.push(`${k}: moral ${x.mood?MOODS[x.mood-1].n:'?'}, priorité ${x.priority?'« '+x.priority+' » '+(x.done?'faite':'pas faite'):'aucune'}, sport ${x.sport?'oui'+(x.sportMin?' '+x.sportMin+' min':''):'non'}, prières ${Object.values(x.prayers||{}).filter(v=>v==='heure').length} à l'heure / ${Object.keys(x.prayers||{}).length} notées, ${(x.msgs||[]).filter(m=>m.r==='u').length} messages au coach`)}
+  return out.join('\n');
+}
+function renderEvo(){
+  const E=EVO(), r=E.reviews[E.reviews.length-1];
+  $('#evoCard').hidden=!evoDue();
+  const ch=E.challenge&&E.challenge.until>=TODAY()?E.challenge:null;
+  $('#chalLine').hidden=!ch; if(ch) $('#chalLine').textContent='Défi de la semaine : '+ch.t;
+  if(!$('#evoText')) return;
+  $('#evoText').textContent=r?r.text:"Aucun bilan pour l'instant. Il arrive après une semaine d'utilisation, ou touche « Refaire un bilan maintenant ».";
+  $('#evoListen').hidden=!r;
+  $('#evoProps').innerHTML=E.props.length?E.props.map((p,i)=>`<div class="pr" style="align-items:start"><div><b>${esc(p.titre)}</b><div class="sm">${esc(p.pourquoi||'')}</div></div><div class="b" style="flex-direction:column">${p.etat?`<span class="sm">${p.etat==='ok'?'Appliqué':'Refusé'}</span>`:`<button class="sb on" data-evok="${i}" type="button">Appliquer</button><button class="sb" data-evon="${i}" type="button">Non merci</button>`}</div></div>`).join(''):'<p class="sm">Pas de proposition pour l\'instant.</p>';
+  $('#evoRules').innerHTML=(S.profile.intensity?`<p class="sm" style="margin-top:0">Niveau d'exigence : <b>${esc(S.profile.intensity)}</b></p>`:'')+(E.rules.length?E.rules.map((x,i)=>`<div class="pr"><span>${esc(x)}</span><button class="sb" data-evor="${i}" type="button">Retirer</button></div>`).join(''):(S.profile.intensity?'':'<p class="sm">Rien encore.</p>'));
+  $('#evoIdeas').innerHTML=E.ideas.length?E.ideas.map((x,i)=>`<div class="pr" style="align-items:start"><div><b>${esc(x.titre)}</b><div class="sm">${esc(x.pourquoi||'')}</div></div><button class="sb" data-evoi="${i}" type="button">Retirer</button></div>`).join(''):'<p class="sm">Aucune idée pour l\'instant.</p>';
+}
+async function runReview(){
+  if(!getKey()){$('#evoMsg').textContent="Ajoute d'abord ta clé Google.";return}
+  $('#evoMsg').textContent='Ton coach analyse ta semaine…';$('#evoNow').disabled=true;
+  const E=EVO(), p=PJ();
+  try{
+    const r=await sample.json(`Tu es le coach de vie de ${S.profile.name||'Luva'}. Fais son bilan de la semaine et propose des améliorations de son appli de coaching, pour qu'il devienne plus performant, plus déterminé et plus rigoureux, en prenant soin de son bien-être.
+CE QUE TU SAIS DE LUI :
+${(S.profile.notes||[]).map(n=>'- '+n).join('\n')||'- peu de choses'}
+${evoCtx()}
+${projectCtx()}
+ÉPARGNE : ${eur(S.money.saved||0)}${S.money.goal?' sur '+eur(S.money.goal):''}
+DONNÉES DES 14 DERNIERS JOURS :
+${weekSummary()||'peu de données'}
+PROPOSITIONS DÉJÀ REFUSÉES (ne pas reproposer) : ${E.props.filter(x=>x.etat==='non').map(x=>x.titre).join(' ; ')||'aucune'}
+Renvoie uniquement un objet JSON :
+{"bilan": "bilan oral franc et chaleureux, 80 à 150 mots, en le tutoyant : ce qui progresse, ce qui bloque, la cause probable, et le cap pour la semaine",
+ "propositions": [2 à 4 objets {"titre": "changement proposé, court", "pourquoi": "une phrase basée sur ses données", "type": "intensite" | "defi" | "regle_coach" | "horaire_rappel" | "etape_projet", "valeur": pour intensite "doux" ou "equilibre" ou "exigeant" ; pour defi le défi de la semaine en une phrase ; pour regle_coach une règle sur la façon de le coacher ; pour horaire_rappel une heure "HH:MM" pour son rappel quotidien ; pour etape_projet une nouvelle étape à insérer avant l'étape en cours}],
+ "idees_fonctions": [0 à 2 objets {"titre": "nouvelle fonction qui manque à l'appli pour mieux l'aider", "pourquoi": "une phrase"}]}`);
+    if(!r||!r.bilan) throw 0;
+    const today=TODAY();
+    E.reviews.push({date:today,text:String(r.bilan).slice(0,1500)});E.reviews=E.reviews.slice(-12);
+    E.props=(Array.isArray(r.propositions)?r.propositions:[]).filter(x=>x&&x.titre&&x.type).slice(0,4).map(x=>({titre:String(x.titre).slice(0,120),pourquoi:String(x.pourquoi||'').slice(0,240),type:String(x.type),valeur:x.valeur,date:today}));
+    for(const x of (Array.isArray(r.idees_fonctions)?r.idees_fonctions:[])) if(x&&x.titre&&!E.ideas.some(y=>y.titre===x.titre)) E.ideas.push({titre:String(x.titre).slice(0,120),pourquoi:String(x.pourquoi||'').slice(0,240),date:today});
+    E.ideas=E.ideas.slice(-15); E.last=today; saveProfile(); cache();
+    $('#evoMsg').textContent=''; renderEvo(); speak(E.reviews[E.reviews.length-1].text);
+  }catch(e){$('#evoMsg').textContent="Je n'ai pas pu faire ton bilan. Réessaie dans un instant."+(e&&e.message?' ('+String(e.message).slice(0,100)+')':'')}
+  $('#evoNow').disabled=false;
+}
+function applyProp(i){
+  const E=EVO(),p=E.props[i]; if(!p||p.etat) return; let msg='';
+  const v=typeof p.valeur==='string'?p.valeur.trim():p.valeur;
+  if(p.type==='intensite'&&INT[v]){S.profile.intensity=v;msg='Niveau d’exigence : '+v+'.'}
+  else if(p.type==='defi'&&v){E.challenge={t:String(v).slice(0,160),until:keyOf(new Date(Date.now()+6*864e5))};msg='Défi lancé pour 7 jours.'}
+  else if(p.type==='regle_coach'&&v){E.rules.push(String(v).slice(0,200));E.rules=E.rules.slice(-20);msg='Ton coach s’en servira à chaque séance.'}
+  else if(p.type==='horaire_rappel'&&/^\d{1,2}:\d{2}$/.test(String(v))){S.profile.rapTime=String(v).padStart(5,'0');$('#rapTime').value=S.profile.rapTime;msg='Nouvelle heure de rappel : '+S.profile.rapTime+'. Pense à refaire « Ajouter à mon calendrier » dans Ma journée.'}
+  else if(p.type==='etape_projet'&&v&&PJ()){const k=Math.max(0,pjNextIdx());PJ().steps.splice(k<0?PJ().steps.length:k,0,{t:String(v).slice(0,140),d:'',done:false});msg='Étape ajoutée à ton projet.';renderProject()}
+  else {E.rules.push(p.titre);msg='Noté par ton coach.'}
+  p.etat='ok'; saveProfile(); cache(); renderEvo(); $('#evoMsg').textContent=msg;
+}
+$('#evoOpen').onclick=()=>{document.querySelector('[data-v=evo]').click();if(evoDue())runReview()};
+$('#evoNow').onclick=runReview;
+$('#evoListen').onclick=()=>{const E=EVO(),r=E.reviews[E.reviews.length-1];if(r)speak(r.text)};
+$('#evoCopy').onclick=()=>{const E=EVO();const t='Idées d’amélioration pour Coach Warrior :\n'+(E.ideas.map(x=>'- '+x.titre+(x.pourquoi?' : '+x.pourquoi:'')).join('\n')||'(aucune)');
+  try{navigator.clipboard.writeText(t).then(()=>{$('#evoCopyMsg').textContent='Copié. Colle-le dans ta conversation avec Claude.'},()=>{$('#evoCopyMsg').textContent=t})}catch(e){$('#evoCopyMsg').textContent=t}};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-evok],[data-evon],[data-evor],[data-evoi]'); if(!b) return; const E=EVO();
+  if(b.dataset.evok!=null) applyProp(+b.dataset.evok);
+  if(b.dataset.evon!=null){E.props[+b.dataset.evon].etat='non';saveProfile();cache();renderEvo()}
+  if(b.dataset.evor!=null){E.rules.splice(+b.dataset.evor,1);saveProfile();cache();renderEvo()}
+  if(b.dataset.evoi!=null){E.ideas.splice(+b.dataset.evoi,1);saveProfile();cache();renderEvo()}
+});
+renderEvo();
 
 /* ---------- PRIÈRES DANS LE CALENDRIER ---------- */
 function icsDate(d,h){const t=Math.round(fix(h,24)*60),dd=new Date(d);return dd.getFullYear()+pad(dd.getMonth()+1)+pad(dd.getDate())+'T'+pad(Math.floor(t/60)%24)+pad(t%60)+'00'}
