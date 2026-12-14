@@ -180,9 +180,41 @@ body[data-v]:not([data-v=coach]) .top{display:none}
       <p class="sm">Horaires calculés à la minute près. Compare-les une fois avec ta mosquée et change la méthode si besoin.</p>
     </details>
   </div>
+  <div class="card"><h2>Rappels dans ton calendrier</h2>
+    <p class="sm" style="margin-top:0">Les 5 prières des 30 prochains jours, avec une alarme à chaque fois, directement dans le Calendrier de ton iPhone. Elles sonnent même appli fermée.</p>
+    <label class="pr" style="border:0"><span>Ajouter aussi mon rappel du jour (15 min) à</span><input class="inp" id="rapTime" type="time" style="width:auto"></label>
+    <button class="done" id="icsBtn" type="button">Ajouter à mon calendrier</button>
+    <p class="sm" id="icsMsg" style="margin:8px 0 0"></p>
+  </div>
   <div class="card"><h2>Sport</h2>
     <div class="grid2"><input class="inp" id="sportMin" type="number" inputmode="numeric" min="0" placeholder="Minutes"><button class="done" id="sportDone" style="margin:0">Sport fait</button></div>
     <p class="sm" id="sportWeek" style="margin:10px 0 0"></p>
+  </div>
+</section>
+
+<section class="view" id="v-project">
+  <h2 class="vt">Mon projet</h2>
+  <div class="card" id="pjEmpty">
+    <h2>Lance ton projet</h2>
+    <p class="sm" style="margin-top:0">Écris l'idée que tu veux lancer. Pas encore d'idée ? Fais d'abord une séance « Mon business » avec ton coach.</p>
+    <textarea class="inp" id="pjIdea" rows="3" style="resize:vertical" placeholder="Ex. : créer des sites vitrines pour les artisans de ma ville"></textarea>
+    <button class="done" id="pjMake" type="button">Créer mon plan avec le coach</button>
+    <p class="sm" id="pjMsg" style="margin:8px 0 0"></p>
+  </div>
+  <div id="pjBox" hidden>
+    <div class="card hero"><span class="sm" style="font-weight:600">Mon projet</span><h2 id="pjTitle" style="font-size:24px;margin:4px 0 10px"></h2>
+      <div class="next"><span class="big" id="pjEarned">0 €</span><span class="sm" id="pjGoal"></span></div><div class="bar"><i id="pjBar" style="width:0"></i></div>
+      <p class="sm" id="pjCount" style="margin:8px 0 0"></p></div>
+    <div class="card"><h2>Prochaine étape</h2><p id="pjNext" style="margin:0 0 4px;font-weight:600"></p><p class="sm" id="pjNextD" style="margin:0 0 10px"></p>
+      <div class="grid2"><button class="done" id="pjProof" type="button" style="margin:0">Valider avec une photo</button><button class="done ok" id="pjDone" type="button" style="margin:0">C'est fait</button></div>
+      <input type="file" id="pjFile" accept="image/*" hidden><p class="sm" id="pjProofMsg" style="margin:8px 0 0"></p></div>
+    <div class="card"><h2>Toutes les étapes</h2><div id="pjSteps"></div>
+      <div class="grid2" style="margin-top:10px"><input class="inp" id="pjNewStep" placeholder="Ajouter une étape"><button class="done ok" id="pjAddStep" type="button" style="margin:0">Ajouter</button></div></div>
+    <div class="card"><h2>Ce que ça rapporte</h2>
+      <div class="grid2"><input class="inp" id="pjAmt" type="number" inputmode="decimal" placeholder="Montant gagné €"><button class="done" id="pjAddAmt" type="button" style="margin:0">Ajouter</button></div>
+      <div id="pjEarnList" style="margin-top:8px"></div></div>
+    <button class="done" data-mode="projet" type="button">Point projet avec mon coach</button>
+    <button class="done ok" id="pjReset" type="button">Changer de projet</button>
   </div>
 </section>
 
@@ -232,13 +264,13 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 13. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 14. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);background:rgba(5,8,6,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
-nav button{flex:1;max-width:130px;min-height:52px;border-radius:14px;font-size:13px;font-weight:600;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button{flex:1;max-width:110px;font-size:12px!important;min-height:52px;border-radius:14px;font-size:13px;font-weight:600;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 nav button svg{width:22px;height:22px}
 nav button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:700}
 .burst{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(255,140,60,.9),rgba(255,107,26,.35) 35%,transparent 70%);animation:burst 2.4s ease-out forwards;z-index:9}
@@ -248,6 +280,7 @@ nav button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,trans
   <button class="on" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Coach</button>
   <button data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>Ma journée</button>
   <button data-v="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18V9M10 18V5M16 18v-6M22 18H2"/></svg>Mon argent</button>
+  <button data-v="project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Projet</button>
   <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Moi</button>
 </nav>
 
@@ -370,7 +403,7 @@ function renderTop(){
   if(!busy&&!mode0) $('#sess').textContent=SESS[autoMode()];
   renderStats();
 }
-const SESS={matin:'Séance du matin',soir:'Bilan du soir',boost:'Boost',argent:'Coaching argent',business:'Mon business',veille:'Veille du jour',libre:'Discussion',decouverte:'Faire connaissance'};
+const SESS={matin:'Séance du matin',soir:'Bilan du soir',boost:'Boost',argent:'Coaching argent',business:'Mon business',veille:'Veille du jour',projet:'Point projet',libre:'Discussion',decouverte:'Faire connaissance'};
 let mode0=false;
 function autoMode(){const h=new Date().getHours();return !S.profile.onboarded&&!(S.profile.notes||[]).length?'decouverte':h<5?'soir':h<12?'matin':h<18?'boost':'soir'}
 function renderStats(){
@@ -383,7 +416,7 @@ function renderMoods(){
   const m=day().mood;
   $('#moods').innerHTML=MOODS.map((x,i)=>`<button class="chip${m===i+1?' on':''}" data-mood="${i+1}">${esc(x.n)}</button>`).join('');
 }
-const MODES=[['matin','Matin'],['soir','Bilan du soir'],['boost','Boost'],['business','Mon business'],['veille','Veille du jour'],['argent','Argent'],['libre','Discuter']];
+const MODES=[['matin','Matin'],['soir','Bilan du soir'],['boost','Boost'],['business','Mon business'],['projet','Mon projet'],['veille','Veille du jour'],['argent','Argent'],['libre','Discuter']];
 function renderModes(){ $('#modes').innerHTML=MODES.map(([k,n])=>`<button class="chip" data-mode="${k}">${n}</button>`).join(''); }
 function msgEl(r,t,imgs){
   const el=document.createElement('div'); el.className='m '+r; el.textContent=t;
@@ -423,7 +456,7 @@ function renderNotes(){
   $('#voiceOn').checked=S.profile.voice!==false; $('#rate').value=String(S.profile.rate||1);
   $('#onb').hidden=!!S.profile.onboarded;
 }
-function renderAll(){paint(day().mood);renderTop();renderLine();renderMoods();renderMsgs();renderDay();renderMoney();renderNotes()}
+function renderAll(){paint(day().mood);renderTop();renderLine();renderMoods();renderMsgs();renderDay();renderMoney();renderNotes();renderProject()}
 $('#city').innerHTML=Object.entries(CITIES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#method').innerHTML=Object.entries(METHODS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#city').value=S.profile.city;$('#method').value=S.profile.method;$('#asr').value=String(S.profile.asr);
@@ -523,6 +556,7 @@ const MODE_TXT={
  boost:"MODE BOOST. Il procrastine ou manque de niaque maintenant. Donne un discours de motivation court, puissant, personnalisé avec ce que tu sais de lui (ses objectifs, ses raisons, sa famille s'il en a parlé), puis exige une micro-action de 5 minutes à lancer tout de suite.",
  argent:"COACHING ARGENT. Aide-le à augmenter ses revenus et à épargner : analyse son épargne et ses mouvements, propose UNE action concrète qui rapporte cette semaine (avec le montant visé), et UNE dépense à couper. Donne des idées précises, chiffrées, adaptées à sa vie. Pas de promesse de gain, pas de placement risqué.",
  business:"MON BUSINESS : TROUVER CE QUI VA LUI RAPPORTER. Tu es son associé stratège. Si tu ne connais pas encore assez son profil business, fais un diagnostic rapide, une question à la fois : ce qu'il sait faire mieux que les autres, ce que les gens lui demandent souvent, son temps libre réel par semaine, son budget de départ, ce qu'il aime ou déteste faire, son réseau. Ensuite propose-lui 2 ou 3 idées sur mesure, avec pour chacune : pourquoi ça colle à LUI, combien ça peut rapporter de façon réaliste, ce que ça coûte pour démarrer, et le premier test à faire en 48 heures pour valider avant d'investir. Cherche sur internet des chiffres et des exemples récents en France quand c'est utile. Pousse-le à choisir UNE idée et à s'engager sur une date. Si un de ses projets en cours est plus prometteur qu'une nouvelle idée, dis-le-lui franchement : finir vaut mieux qu'éparpiller.",
+ projet:"POINT PROJET. Tu le suis jusqu'à ses premiers revenus. Regarde où il en est dans son plan (plus bas). Demande-lui ce qu'il a fait depuis la dernière fois, félicite chaque avancée, aide-le à débloquer l'étape en cours avec une méthode précise, et fais-le s'engager sur une date pour la finir. Rappelle-lui d'envoyer la preuve en photo ou en capture dans l'onglet Projet pour valider l'étape. S'il n'a pas encore de projet, aide-le à en choisir un, puis dis-lui de l'écrire dans l'onglet Projet pour que tu construises le plan.",
  veille:"VEILLE DU JOUR. Fais-lui un briefing comme un expert qui suit tout : cherche sur internet les nouveautés les plus récentes qui peuvent lui servir (intelligence artificielle et nouveaux outils, opportunités de business en ligne en France, tendances des réseaux sociaux et du e-commerce, nouvelles méthodes pour apprendre ou être plus efficace). Garde les 3 plus utiles pour LUI, dis pour chacune en une ou deux phrases ce que c'est, pourquoi ça le concerne et ce qu'il peut en faire dès cette semaine. Puis demande-lui laquelle il veut creuser.",
  libre:"DISCUSSION LIBRE. Réponds à ce qu'il dit en coach de vie, et apporte toujours une idée ou une solution concrète.",
  decouverte:"FAIRE CONNAISSANCE. Tu le rencontres. Pose UNE seule question à la fois pour comprendre : ses objectifs (argent, business, famille, santé, religion), son emploi du temps et son travail, ce qui le fait procrastiner, ce qui le motivait quand il avait un esprit guerrier, ses projets en cours. Rebondis brièvement sur sa réponse puis pose la question suivante."};
@@ -544,6 +578,7 @@ ${(P.notes||[]).map(n=>'- '+n).join('\n')||'- Pas encore grand-chose : apprends 
 AUJOURD'HUI (${new Date().toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}) : moral ${d.mood?MOODS[d.mood-1].n:'non noté'}. ${d.mood?MOODS[d.mood-1].tone:''}
 Priorité : ${d.priority?'« '+d.priority+' » '+(d.done?'(faite)':'(pas encore faite)'):'pas encore fixée'}. Sport : ${d.sport?'fait':'pas encore'}. Prières faites : ${done}. Prochaine prière : ${np.n} à ${hm(np.at)}. Prières à rattraper : ${pending().length}. Série de jours réussis : ${streak()}.
 ÉPARGNE : ${eur(M.saved||0)} mis de côté${M.goal?' sur un objectif de '+eur(M.goal):''}.
+${projectCtx()}${S.profile.icsUntil&&TODAY()>=keyOf(new Date(new Date(S.profile.icsUntil+'T12:00').getTime()-2*864e5))?"\nÀ FAIRE : ses rappels de prière dans le calendrier se terminent bientôt ("+S.profile.icsUntil+"). Rappelle-lui de toucher « Ajouter à mon calendrier » dans Ma journée.":''}
 7 DERNIERS JOURS :
 ${last.join('\n')||'Pas d\'historique.'}
 MISSION DE CETTE SÉANCE : ${MODE_TXT[mode]||MODE_TXT.libre}`;
@@ -677,7 +712,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -731,7 +766,7 @@ async function gemini(prompt,{onText,images,json}={}){
   throw last||{code:'error'};
 }
 sample=(p,o={})=>gemini(p,o);
-sample.json=async(p)=>{const r=await gemini(p,{json:true});try{return JSON.parse(r.text)}catch(e){const m=r.text.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}};
+sample.json=async(p,o={})=>{const r=await gemini(p,{json:true,images:o.images});try{return JSON.parse(r.text)}catch(e){const m=r.text.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}};
 sample.limits=async()=>({images:true});
 showSetup();
 
@@ -766,6 +801,97 @@ function autoListen(){
   dict.start().catch(()=>{status('Touche le micro orange pour répondre.')});
 }
 renderVoices();
+
+/* ---------- MON PROJET ---------- */
+function PJ(){return S.project||null}
+function pjEarned(){return (PJ()&&PJ().earn||[]).reduce((a,e)=>a+(+e.a||0),0)}
+function pjNextIdx(){const p=PJ();return p?p.steps.findIndex(x=>!x.done):-1}
+function projectCtx(){
+  const p=PJ(); if(!p) return 'PROJET : aucun projet lancé pour l\'instant.';
+  const i=pjNextIdx(), dn=p.steps.filter(x=>x.done).length;
+  return `PROJET EN COURS : « ${p.title} ». Objectif : ${eur(p.goal||0)} par mois. Déjà gagné : ${eur(pjEarned())}. Étapes faites : ${dn} sur ${p.steps.length}.`+(i>=0?` Étape en cours : « ${p.steps[i].t} »${p.steps[i].d?' ('+p.steps[i].d+')':''}.`:' Toutes les étapes sont faites.')+(dn?` Dernières étapes faites : ${p.steps.filter(x=>x.done).slice(-3).map(x=>x.t).join(' ; ')}.`:'');
+}
+function savePJ(){saveProfile();cache();renderProject();renderStats()}
+function renderProject(){
+  const p=PJ(); if(!$('#pjBox')) return;
+  $('#pjEmpty').hidden=!!p; $('#pjBox').hidden=!p; if(!p) return;
+  $('#pjTitle').textContent=p.title;
+  const e=pjEarned(); $('#pjEarned').textContent=eur(e); $('#pjGoal').textContent=p.goal?'objectif '+eur(p.goal)+' / mois':'';
+  $('#pjBar').style.width=(p.goal?Math.min(100,e/p.goal*100):0)+'%';
+  const dn=p.steps.filter(x=>x.done).length; $('#pjCount').textContent=`${dn} étape${dn>1?'s':''} sur ${p.steps.length} · ${Math.round(dn/Math.max(1,p.steps.length)*100)} % du chemin`;
+  const i=pjNextIdx();
+  $('#pjNext').textContent=i>=0?`${i+1}. ${p.steps[i].t}`:'Toutes les étapes sont faites. Bravo, guerrier.';
+  $('#pjNextD').textContent=i>=0?(p.steps[i].d||''):'Demande à ton coach la suite : passer à la vitesse supérieure.';
+  $('#pjProof').disabled=$('#pjDone').disabled=i<0;
+  $('#pjSteps').innerHTML=p.steps.map((x,k)=>`<div class="pr"><span style="${x.done?'opacity:.6;text-decoration:line-through':''}">${k+1}. ${esc(x.t)}${x.proof?' <b style="color:var(--acc)">· preuve</b>':''}</span><button class="sb${x.done?' on':''}" data-pjs="${k}" type="button">${x.done?'Fait':'À faire'}</button></div>`).join('');
+  $('#pjEarnList').innerHTML=(p.earn||[]).slice(-6).reverse().map(x=>`<div class="pr"><span class="t">${esc(x.d)}</span><b style="color:var(--acc)">+${esc(eur(x.a))}</b></div>`).join('');
+}
+$('#pjMake').onclick=async()=>{
+  const idea=$('#pjIdea').value.trim(); if(!idea){$('#pjMsg').textContent="Écris d'abord ton idée.";return}
+  if(!getKey()){$('#pjMsg').textContent="Ajoute d'abord ta clé Google (encadré orange sur l'écran Coach).";return}
+  $('#pjMsg').textContent='Ton coach construit ton plan…'; $('#pjMake').disabled=true;
+  try{
+    const r=await sample.json(`Tu es le coach business de ${S.profile.name||'Luva'}. Voici ce que tu sais de lui :
+${(S.profile.notes||[]).map(n=>'- '+n).join('\n')||'- (peu d\'infos)'}
+Il veut lancer ce projet : « ${idea} ».
+Construis un plan d'action réaliste, du tout premier test jusqu'aux premiers revenus réguliers, adapté à son temps et à son budget. Étapes concrètes, vérifiables (chacune doit pouvoir être prouvée par une photo ou une capture d'écran), dans l'ordre. Commence par un test rapide en 48 heures pour valider l'idée avant d'investir.
+Renvoie uniquement un objet JSON : {"titre": "nom court du projet", "objectif_euros": revenu mensuel visé réaliste (nombre), "etapes": [{"titre": "action courte à l'impératif", "detail": "comment faire concrètement, en une ou deux phrases"}]} avec 8 à 12 étapes.`);
+    if(!r||!Array.isArray(r.etapes)||!r.etapes.length) throw 0;
+    S.project={title:String(r.titre||idea).slice(0,80),goal:+r.objectif_euros||0,created:TODAY(),earn:[],
+      steps:r.etapes.slice(0,15).map(x=>({t:String(x.titre||x).slice(0,140),d:String(x.detail||'').slice(0,300),done:false}))};
+    $('#pjIdea').value='';$('#pjMsg').textContent='';savePJ();speak(`C'est parti pour ${S.project.title}. Première étape : ${S.project.steps[0].t}.`);
+  }catch(e){$('#pjMsg').textContent="Je n'ai pas réussi à construire le plan. Réessaie dans un instant."+(e&&e.message?' ('+String(e.message).slice(0,100)+')':'')}
+  $('#pjMake').disabled=false;
+};
+function stepDone(i,proof){const p=PJ();if(!p||!p.steps[i])return;p.steps[i].done=true;p.steps[i].at=TODAY();if(proof)p.steps[i].proof=true;savePJ();
+  const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500)}
+$('#pjDone').onclick=()=>{const i=pjNextIdx();if(i>=0){stepDone(i,false);const n=pjNextIdx();speak(n>=0?`Étape validée. Prochaine : ${PJ().steps[n].t}.`:'Toutes les étapes sont faites. Fier de toi.')}};
+$('#pjProof').onclick=()=>$('#pjFile').click();
+$('#pjFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const i=pjNextIdx(); if(i<0) return; const st=PJ().steps[i];
+  if(!getKey()){$('#pjProofMsg').textContent="Ajoute d'abord ta clé Google.";return}
+  $('#pjProofMsg').textContent='Ton coach regarde ta preuve…';
+  try{
+    const r=await sample.json(`Tu es le coach de ${S.profile.name||'Luva'}. Il doit prouver qu'il a fait cette étape de son projet « ${PJ().title} » : « ${st.t} »${st.d?' ('+st.d+')':''}.
+Regarde la photo jointe. Est-ce une preuve crédible que l'étape est faite (ou nettement avancée) ? Sois juste : bienveillant mais pas naïf.
+Renvoie uniquement un objet JSON : {"valide": true ou false, "commentaire": "une ou deux phrases en français, en le tutoyant, ton chaleureux de coach ; si ce n'est pas valide, dis ce qu'il manque"}`,{images:[f]});
+    const ok=!!(r&&r.valide), c=String(r&&r.commentaire||'');
+    $('#pjProofMsg').textContent=c; if(ok) stepDone(i,true); speak(c);
+  }catch(err){$('#pjProofMsg').textContent="Je n'ai pas pu analyser la photo. Réessaie."+(err&&err.message?' ('+String(err.message).slice(0,100)+')':'')}
+};
+$('#pjAddStep').onclick=()=>{const v=$('#pjNewStep').value.trim();if(!v||!PJ())return;PJ().steps.push({t:v.slice(0,140),d:'',done:false});$('#pjNewStep').value='';savePJ()};
+$('#pjAddAmt').onclick=()=>{const a=+$('#pjAmt').value;if(!a||!PJ())return;(PJ().earn=PJ().earn||[]).push({a:Math.round(a*100)/100,d:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'})});$('#pjAmt').value='';savePJ();speak(`Plus ${a} euros. Ça commence à rentrer, continue.`)};
+let pjResetArm=false;
+$('#pjReset').onclick=()=>{if(!pjResetArm){pjResetArm=true;$('#pjReset').textContent='Touche encore pour confirmer';setTimeout(()=>{pjResetArm=false;$('#pjReset').textContent='Changer de projet'},4000);return}
+  S.pastProjects=(S.pastProjects||[]).concat(S.project).slice(-10);S.project=null;pjResetArm=false;$('#pjReset').textContent='Changer de projet';savePJ()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pjs]');if(!b||!PJ())return;const k=+b.dataset.pjs,st=PJ().steps[k];st.done=!st.done;if(st.done)st.at=TODAY();savePJ()});
+renderProject();
+
+/* ---------- PRIÈRES DANS LE CALENDRIER ---------- */
+function icsDate(d,h){const t=Math.round(fix(h,24)*60),dd=new Date(d);return dd.getFullYear()+pad(dd.getMonth()+1)+pad(dd.getDate())+'T'+pad(Math.floor(t/60)%24)+pad(t%60)+'00'}
+function buildICS(rap){
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Coach Warrior//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Coach Warrior'];
+  const now=new Date(), stamp=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+'T'+pad(now.getUTCHours())+pad(now.getUTCMinutes())+'00Z';
+  const ev=(start,dur,title,uid,alarm)=>{L.push('BEGIN:VEVENT','UID:'+uid+'@coach-warrior','DTSTAMP:'+stamp,'DTSTART:'+start,'DURATION:'+dur,'SUMMARY:'+title);
+    if(alarm)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:PT0M','END:VALARM');L.push('END:VEVENT')};
+  for(let i=0;i<30;i++){
+    const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);
+    const t=ptimes(d),k=keyOf(d);
+    for(const [p,n] of PN) ev(icsDate(d,t[p]),'PT10M','🕌 '+n+' – Coach Warrior',k+'-'+p,true);
+    if(rap){const [hh,mm]=rap.split(':').map(Number);ev(icsDate(d,hh+mm/60),'PT15M','Rappel du jour – Coach Warrior',k+'-rappel',true)}
+  }
+  L.push('END:VCALENDAR');
+  return L.join('\r\n');
+}
+$('#rapTime').value=S.profile.rapTime||'';
+$('#rapTime').onchange=()=>{S.profile.rapTime=$('#rapTime').value;saveProfile()};
+$('#icsBtn').onclick=()=>{
+  const rap=$('#rapTime').value; S.profile.rapTime=rap; S.profile.icsUntil=keyOf(new Date(Date.now()+29*864e5)); saveProfile();
+  const blob=new Blob([buildICS(rap)],{type:'text/calendar;charset=utf-8'}), url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='coach-warrior-prieres.ics';document.body.appendChild(a);a.click();a.remove();
+  $('#icsMsg').textContent="Ton iPhone va te proposer d'ajouter les événements : touche « Tout ajouter ». Si rien ne s'ouvre, ouvre l'appli dans Safari et refais-le. À renouveler dans 30 jours : ton coach te le rappellera.";
+};
 
 /* ---------- APPEL EN DIRECT (Gemini Live) ---------- */
 const LOG=[];function log(t){const d=new Date();LOG.push(pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+' '+t);if(LOG.length>40)LOG.shift();const el=document.getElementById('techlog');if(el)el.textContent=LOG.slice().reverse().join('\n')}
