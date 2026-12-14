@@ -231,7 +231,8 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 12. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 13. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -767,6 +768,7 @@ function autoListen(){
 renderVoices();
 
 /* ---------- APPEL EN DIRECT (Gemini Live) ---------- */
+const LOG=[];function log(t){const d=new Date();LOG.push(pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+' '+t);if(LOG.length>40)LOG.shift();const el=document.getElementById('techlog');if(el)el.textContent=LOG.slice().reverse().join('\n')}
 const LIVE_MODELS=['gemini-3.8-live','gemini-3.1-flash-live-preview','gemini-2.5-flash-native-audio-preview-12-2025','gemini-2.5-flash-native-audio-preview-09-2025'];
 const L={ws:null,on:false,ctx:null,stream:null,src:null,proc:null,next:0,nodes:[],speaking:false,uIn:'',uOut:'',mi:0,ready:false,mode:'libre',muteUntil:0};
 function b64FromInt16(i16){let s='';const u=new Uint8Array(i16.buffer);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
@@ -816,9 +818,9 @@ MODE APPEL VOCAL EN DIRECT : tu parles avec lui de vive voix, comme au télépho
 function connectLive(resume){
   const key=getKey(); let m=LIVE_MODELS[L.mi];
   if(!m&&!L.lite){L.lite=true;L.mi=0;m=LIVE_MODELS[0]}
-  if(!m){endCall();setLine("L'appel en direct ne marche pas avec ta clé pour l'instant. Je passe en mode classique.");status('');mode=L.mode;send('',true);return}
+  if(!m){endCall();log('aucun modèle direct disponible');setLine("L'appel en direct ne répond pas"+(L.lastReason?' ('+String(L.lastReason).slice(0,120)+')':'')+". Je passe en mode classique.");status('');mode=L.mode;send('',true);return}
   const ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key));
-  L.ws=ws;L.ready=false;
+  L.ws=ws;L.ready=false;log('connexion '+m+(resume?' (reprise)':'')+(L.lite?' (simple)':''));
   ws.onopen=()=>{
     const setup={model:'models/'+m,
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.profile.gvoice||'Orus'}}}},
@@ -830,7 +832,7 @@ function connectLive(resume){
   ws.onmessage=async ev=>{
     let msg;try{msg=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch(e){return}
     L.lastMsg=performance.now();
-    if(msg.setupComplete){L.ready=true;L.retries=0;if(S.profile.liveModel!==m){S.profile.liveModel=m;saveProfile()}liveUI();
+    if(msg.setupComplete){log('appel prêt');L.ready=true;L.retries=0;if(S.profile.liveModel!==m){S.profile.liveModel=m;saveProfile()}liveUI();
       if(!resume) ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:`(${S.profile.name||'Luva'} vient de lancer l'appel : ${SESS[L.mode]||'séance'}. Lance la séance toi-même, en une ou deux phrases. Si la conversation du jour a déjà commencé, reprends là où vous en étiez.)`}]}],turnComplete:true}}));
       return}
     if(msg.sessionResumptionUpdate&&msg.sessionResumptionUpdate.newHandle) L.handle=msg.sessionResumptionUpdate.newHandle;
@@ -842,9 +844,10 @@ function connectLive(resume){
       if(sc.outputTranscription&&sc.outputTranscription.text){L.uOut+=sc.outputTranscription.text;setLine(L.uOut)}
       if(sc.turnComplete) flushTurn();
     }
-    if(msg.goAway) reconnectLive(); /* Google prévient avant de couper : on se reconnecte tout de suite, sans perdre le fil */
+    if(msg.goAway){log('Google prévient la fin ('+(msg.goAway.timeLeft||'')+')');reconnectLive()} /* Google prévient avant de couper : on se reconnecte tout de suite, sans perdre le fil */
   };
   ws.onclose=ev=>{
+    log('coupé : code '+ev.code+(ev.reason?' · '+String(ev.reason).slice(0,150):''));L.lastReason=ev.reason||'';
     if(!L.on||L.ws!==ws) return;
     if(!L.ready){L.mi++;S.profile.liveModel=null;connectLive(resume);return}
     reconnectLive(ev);
@@ -855,6 +858,7 @@ function reconnectLive(ev){
   if(!L.on) return;
   flushTurn();
   L.retries=(L.retries||0)+1;
+  if(/quota|exceeded|RESOURCE_EXHAUSTED|limit/i.test(L.lastReason||'')){endCall();setLine("Tu as atteint la limite gratuite de Google pour les appels en direct. Réessaie plus tard, ou utilise le mode classique en attendant (Moi > décoche « Appel en direct »).");return}
   if(L.retries>5){endCall();setLine((ev&&ev.reason?'Appel coupé ('+String(ev.reason).slice(0,120)+'). ':'Appel coupé. ')+'Touche le bouton orange pour rappeler ton coach.');return}
   const old=L.ws;L.ws=null;try{old&&old.close(1000)}catch(e){}
   stopPlayback();L.ready=false;liveUI();status('Reconnexion…');
@@ -863,9 +867,13 @@ function reconnectLive(ev){
 /* surveillance : relance le son si l'iPhone l'a mis en pause, débloque le micro si besoin */
 setInterval(()=>{
   if(!L.on||!L.ctx) return;
-  if(L.ctx.state!=='running'){try{L.ctx.resume()}catch(e){}}
+  if(L.ctx.state!=='running'){
+    L.pausedFor=(L.pausedFor||0)+1; if(L.pausedFor===1)log('son en pause ('+L.ctx.state+'), relance');
+    try{L.ctx.resume()}catch(e){}
+    if(L.pausedFor>=2){stopPlayback();L.muteUntil=0;status("L'iPhone a coupé le son : touche l'écran pour le réactiver.")}
+  } else if(L.pausedFor){L.pausedFor=0;log('son revenu');liveUI()}
   if(L.speaking&&L.ctx.currentTime>L.next+0.6){stopPlayback();L.muteUntil=0;liveUI()}
-  if(L.stream&&L.stream.getAudioTracks().some(t=>t.readyState==='ended')){
+  if(L.stream&&L.stream.getAudioTracks().some(t=>t.readyState==='ended')){log('micro coupé par l’iPhone, relance');
     navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{L.stream=st;try{L.proc&&L.proc.disconnect();L.src&&L.src.disconnect()}catch(e){}startMic()}).catch(()=>{});
   }
   if(L.ws&&L.ws.readyState>1&&L.on) reconnectLive();
@@ -880,6 +888,7 @@ async function startCall(m){
   try{
     if(!L.stream||L.stream.getAudioTracks().every(t=>t.readyState==='ended')) L.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   }catch(e){L.on=false;liveUI();setLine("J'ai besoin du micro pour t'entendre. Autorise-le quand l'iPhone te le demande, puis touche le bouton orange.");status('');return}
+  L.stream.getAudioTracks().forEach(t=>{t.onmute=()=>log('micro mis en sourdine par l’iPhone');t.onunmute=()=>log('micro revenu');t.onended=()=>log('micro terminé')});
   startMic();
   const pref=S.profile.liveModel?LIVE_MODELS.indexOf(S.profile.liveModel):0; L.mi=pref>0?pref:0;
   L.handle=null;L.retries=0;L.lite=false;
@@ -905,7 +914,7 @@ async function keepAwake(){
   if(!ok||/iPhone|iPad/.test(navigator.userAgent)){try{const p=ns.play();if(p)p.catch(()=>{})}catch(e){}}
 }
 function letSleep(){ if(S.profile.awake!==false) return; try{wake&&wake.release()}catch(e){}wake=null;try{ns.pause()}catch(e){} }
-document.addEventListener('touchend',()=>keepAwake(),{passive:true});
+document.addEventListener('touchend',()=>{keepAwake();if(L.ctx&&L.ctx.state!=='running'){try{L.ctx.resume()}catch(e){}}},{passive:true});
 document.addEventListener('click',()=>keepAwake());
 let wasInCall=false;
 document.addEventListener('visibilitychange',()=>{
