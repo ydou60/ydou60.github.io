@@ -82,6 +82,15 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <p class="line" id="line">Touche le bouton orange : ton coach démarre.</p>
     <p id="status"></p>
   </div>
+  <div class="card" id="setup" hidden style="border:2px solid var(--acc)">
+    <h2>Réveille ton coach : 2 minutes</h2>
+    <p class="sm" style="margin:0 0 10px">Ton coach a besoin d'une clé gratuite de Google pour réfléchir et te parler. Une seule fois.</p>
+    <p style="margin:0 0 6px"><b>1.</b> Ouvre ce lien avec ton compte Google, puis touche « Create API key » :</p>
+    <a class="done" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none;margin:0 0 12px">Ouvrir Google AI Studio</a>
+    <p style="margin:0 0 6px"><b>2.</b> Copie la clé (elle commence par AIza), reviens ici et colle-la :</p>
+    <div class="grid2"><input class="inp" id="keyIn2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"><button class="done" id="keySave2" type="button" style="margin:0">Valider</button></div>
+    <p class="sm" id="keyMsg2" style="margin:8px 0 0"></p>
+  </div>
   <div class="micwrap">
     <button class="bigmic" id="bigmic" aria-label="Répondre au coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <span style="font-size:14px;color:var(--soft)">Touche pour répondre</span>
@@ -200,7 +209,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   </div>
   <div class="card"><h2>Cerveau du coach</h2>
     <p class="sm" style="margin-top:0">Ton coach réfléchit grâce à Gemini de Google, gratuit. Crée ta clé une fois sur <a href="https://aistudio.google.com/apikey" style="color:var(--acc)">aistudio.google.com/apikey</a> (bouton « Create API key »), puis colle-la ici. Elle reste sur ton téléphone.</p>
-    <div class="grid2"><input class="inp" id="keyIn" type="password" autocomplete="off" placeholder="Colle ta clé ici"><button class="done" id="keySave" style="margin:0">Enregistrer</button></div>
+    <div class="grid2"><input class="inp" id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ta clé ici"><button class="done" id="keySave" style="margin:0">Enregistrer</button></div>
     <p class="sm" id="keyInfo" style="margin:8px 0 0"></p>
   </div>
   <div class="card"><h2>Réglages</h2>
@@ -487,7 +496,7 @@ MISSION DE CETTE SÉANCE : ${MODE_TXT[mode]||MODE_TXT.libre}`;
 }
 async function send(text,kick){
   if(busy) return;
-  if(!getKey()){status("Ajoute ta clé dans l'onglet Moi d'abord.");document.querySelector('nav button[data-v=me]').click();return}
+  if(!getKey()){showSetup(true);return}
   const d=day(), att=files; files=[]; renderAtt();
   const imgs=att.filter(f=>f.type.startsWith('image/')), texts=att.filter(f=>!f.type.startsWith('image/'));
   let extra='';
@@ -582,16 +591,28 @@ $('#bigmic').onclick=()=>{
   $('#hint').hidden=false; $('#txt').focus();
 };
 /* guide du premier lancement */
-const GUIDE=[['Ton coach te parle',"Touche le bouton orange : il lance la bonne séance selon l'heure, matin, boost ou bilan du soir."],['Réponds avec ta voix','Touche le gros micro, puis le micro de ton clavier, et parle. Il retient ce que tu lui dis pour mieux te connaître.'],['Ta journée, ton argent','Priorité, prières, sport et épargne : tout est suivi, et ta série de jours monte quand tu tiens.'],['Réveille ton coach',"Dernière étape : dans l'onglet Moi, colle ta clé Gemini gratuite. Deux minutes, une seule fois."]];
+const GUIDE=[['Ton coach te parle',"Touche le bouton orange : il lance la bonne séance selon l'heure, matin, boost ou bilan du soir."],['Réponds avec ta voix','Touche le gros micro, puis le micro de ton clavier, et parle. Il retient ce que tu lui dis pour mieux te connaître.'],['Ta journée, ton argent','Priorité, prières, sport et épargne : tout est suivi, et ta série de jours monte quand tu tiens.'],['Réveille ton coach',"Dernière étape : colle ta clé gratuite Google sur l'écran suivant. Deux minutes, une seule fois."]];
 let gi=0;
-function showGuide(){$('#gStep').textContent=`Étape ${gi+1} sur 4`;$('#gTitle').textContent=GUIDE[gi][0];$('#gBody').textContent=GUIDE[gi][1];$$('#gDots i').forEach((x,k)=>x.classList.toggle('on',k===gi));$('#gNext').textContent=gi===3?"Aller dans Moi":'Suivant'}
-$('#gNext').onclick=()=>{if(gi<3){gi++;showGuide()}else{$('#guide').hidden=true;if(!getKey())document.querySelector('nav button[data-v=me]').click();try{localStorage.setItem('coachGuide','1')}catch(e){}}};
+function showGuide(){$('#gStep').textContent=`Étape ${gi+1} sur 4`;$('#gTitle').textContent=GUIDE[gi][0];$('#gBody').textContent=GUIDE[gi][1];$$('#gDots i').forEach((x,k)=>x.classList.toggle('on',k===gi));$('#gNext').textContent=gi===3?"C'est parti":'Suivant'}
+$('#gNext').onclick=()=>{if(gi<3){gi++;showGuide()}else{$('#guide').hidden=true;showSetup();try{localStorage.setItem('coachGuide','1')}catch(e){}}};
 let seen=false;try{seen=localStorage.getItem('coachGuide')==='1'}catch(e){}
 if(!seen&&!(S.profile.notes||[]).length){showGuide();$('#guide').hidden=false}
 $('#noteAdd').onclick=()=>{const v=$('#noteIn').value.trim();if(!v)return;S.profile.notes=(S.profile.notes||[]).concat(v.slice(0,160));$('#noteIn').value='';saveProfile();renderNotes()};
 $('#voiceOn').onchange=()=>{S.profile.voice=$('#voiceOn').checked;saveProfile()};
+function showSetup(focus){const k=!!getKey();$('#setup').hidden=k;$('.micwrap').style.display=k?'':'none';if(!k){setLine("Ton coach dort encore. Colle ta clé ci-dessous pour le réveiller.");if(focus){$('#setup').scrollIntoView({behavior:'smooth',block:'center'})}}}
+async function saveKey(v,msgEl){
+  v=(v||'').trim().replace(/\s+/g,'');
+  if(!v){msgEl.textContent='Colle d’abord ta clé dans la case.';return false}
+  if(!/^AIza[\w-]{20,}$/.test(v)){msgEl.textContent='Cette clé ne ressemble pas à une clé Google (elle commence par AIza). Recopie-la en entier.';return false}
+  msgEl.textContent='Vérification de la clé…';
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(v));
+    if(r.status===400||r.status===401||r.status===403){msgEl.textContent='Google refuse cette clé. Vérifie que tu l’as copiée en entier.';return false}}catch(e){msgEl.textContent='Pas de connexion internet pour vérifier la clé. Réessaie.';return false}
+  try{localStorage.setItem('coachKey',v)}catch(e){msgEl.textContent='Ton téléphone bloque l’enregistrement. Ouvre l’appli depuis Safari ou l’icône.';return false}
+  msgEl.textContent='Clé validée. Ton coach est réveillé.';keyInfo();showSetup();return true;
+}
+$('#keySave2').onclick=async()=>{if(await saveKey($('#keyIn2').value,$('#keyMsg2'))){$('#keyIn2').value='';setLine('Je suis réveillé. Touche le bouton orange, et on commence.')}};
 function keyInfo(){const k=getKey();$('#keyInfo').textContent=k?'Clé enregistrée ('+k.slice(0,4)+'…'+k.slice(-4)+'). Ton coach est prêt.':'Aucune clé pour l’instant.'}
-$('#keySave').onclick=()=>{const v=$('#keyIn').value.trim();if(!v)return;try{localStorage.setItem('coachKey',v)}catch(e){}$('#keyIn').value='';keyInfo();status('Clé enregistrée. Touche le bouton orange.');document.querySelector('nav button[data-v=coach]').click()};
+$('#keySave').onclick=async()=>{if(await saveKey($('#keyIn').value,$('#keyInfo'))){$('#keyIn').value='';document.querySelector('nav button[data-v=coach]').click();setLine('Je suis réveillé. Touche le bouton orange, et on commence.')}};
 keyInfo();
 $('#hfOn').checked=S.profile.handsfree!==false;
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
@@ -634,7 +655,7 @@ async function gemini(prompt,{onText,images,json}={}){
 sample=(p,o={})=>gemini(p,o);
 sample.json=async(p)=>{const r=await gemini(p,{json:true});try{return JSON.parse(r.text)}catch(e){const m=r.text.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}};
 sample.limits=async()=>({images:true});
-if(!getKey()) status("Ajoute ta clé gratuite dans l'onglet Moi pour réveiller ton coach.");
+showSetup();
 
 /* ---------- micro : reconnaissance vocale du téléphone ---------- */
 function makeDict(){
