@@ -231,7 +231,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 11. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 12. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -369,7 +369,7 @@ function renderTop(){
   if(!busy&&!mode0) $('#sess').textContent=SESS[autoMode()];
   renderStats();
 }
-const SESS={matin:'Séance du matin',soir:'Bilan du soir',boost:'Boost',argent:'Coaching argent',business:'Mon business',libre:'Discussion',decouverte:'Faire connaissance'};
+const SESS={matin:'Séance du matin',soir:'Bilan du soir',boost:'Boost',argent:'Coaching argent',business:'Mon business',veille:'Veille du jour',libre:'Discussion',decouverte:'Faire connaissance'};
 let mode0=false;
 function autoMode(){const h=new Date().getHours();return !S.profile.onboarded&&!(S.profile.notes||[]).length?'decouverte':h<5?'soir':h<12?'matin':h<18?'boost':'soir'}
 function renderStats(){
@@ -382,7 +382,7 @@ function renderMoods(){
   const m=day().mood;
   $('#moods').innerHTML=MOODS.map((x,i)=>`<button class="chip${m===i+1?' on':''}" data-mood="${i+1}">${esc(x.n)}</button>`).join('');
 }
-const MODES=[['matin','Matin'],['soir','Bilan du soir'],['boost','Boost'],['business','Mon business'],['argent','Argent'],['libre','Discuter']];
+const MODES=[['matin','Matin'],['soir','Bilan du soir'],['boost','Boost'],['business','Mon business'],['veille','Veille du jour'],['argent','Argent'],['libre','Discuter']];
 function renderModes(){ $('#modes').innerHTML=MODES.map(([k,n])=>`<button class="chip" data-mode="${k}">${n}</button>`).join(''); }
 function msgEl(r,t,imgs){
   const el=document.createElement('div'); el.className='m '+r; el.textContent=t;
@@ -522,6 +522,7 @@ const MODE_TXT={
  boost:"MODE BOOST. Il procrastine ou manque de niaque maintenant. Donne un discours de motivation court, puissant, personnalisé avec ce que tu sais de lui (ses objectifs, ses raisons, sa famille s'il en a parlé), puis exige une micro-action de 5 minutes à lancer tout de suite.",
  argent:"COACHING ARGENT. Aide-le à augmenter ses revenus et à épargner : analyse son épargne et ses mouvements, propose UNE action concrète qui rapporte cette semaine (avec le montant visé), et UNE dépense à couper. Donne des idées précises, chiffrées, adaptées à sa vie. Pas de promesse de gain, pas de placement risqué.",
  business:"MON BUSINESS : TROUVER CE QUI VA LUI RAPPORTER. Tu es son associé stratège. Si tu ne connais pas encore assez son profil business, fais un diagnostic rapide, une question à la fois : ce qu'il sait faire mieux que les autres, ce que les gens lui demandent souvent, son temps libre réel par semaine, son budget de départ, ce qu'il aime ou déteste faire, son réseau. Ensuite propose-lui 2 ou 3 idées sur mesure, avec pour chacune : pourquoi ça colle à LUI, combien ça peut rapporter de façon réaliste, ce que ça coûte pour démarrer, et le premier test à faire en 48 heures pour valider avant d'investir. Cherche sur internet des chiffres et des exemples récents en France quand c'est utile. Pousse-le à choisir UNE idée et à s'engager sur une date. Si un de ses projets en cours est plus prometteur qu'une nouvelle idée, dis-le-lui franchement : finir vaut mieux qu'éparpiller.",
+ veille:"VEILLE DU JOUR. Fais-lui un briefing comme un expert qui suit tout : cherche sur internet les nouveautés les plus récentes qui peuvent lui servir (intelligence artificielle et nouveaux outils, opportunités de business en ligne en France, tendances des réseaux sociaux et du e-commerce, nouvelles méthodes pour apprendre ou être plus efficace). Garde les 3 plus utiles pour LUI, dis pour chacune en une ou deux phrases ce que c'est, pourquoi ça le concerne et ce qu'il peut en faire dès cette semaine. Puis demande-lui laquelle il veut creuser.",
  libre:"DISCUSSION LIBRE. Réponds à ce qu'il dit en coach de vie, et apporte toujours une idée ou une solution concrète.",
  decouverte:"FAIRE CONNAISSANCE. Tu le rencontres. Pose UNE seule question à la fois pour comprendre : ses objectifs (argent, business, famille, santé, religion), son emploi du temps et son travail, ce qui le fait procrastiner, ce qui le motivait quand il avait un esprit guerrier, ses projets en cours. Rebondis brièvement sur sa réponse puis pose la question suivante."};
 function context(mode){
@@ -532,6 +533,7 @@ function context(mode){
 QUI TU ES POUR LUI : son grand frère coach, son associé et son allié. Tu le connais, tu crois en lui, tu ne le lâches pas. Tu n'es ni un assistant poli ni un conseiller en costume.
 STYLE : français parlé, naturel et chaleureux, comme entre deux personnes proches. Tu le tutoies, tu l'appelles par son prénom ou « mon frère » de temps en temps, tu peux être drôle, utiliser une image forte ou une petite histoire. Jamais de langue de bois, jamais de phrases génériques de développement personnel. Rebondis sur SES mots, cite ce qu'il t'a dit avant, fais des liens avec sa vie (son travail, ses horaires, ses projets, sa famille s'il en parle). Tes réponses sont dites à voix haute : courtes et vivantes, pas de listes, pas de markdown, pas d'émojis.
 TU DONNES DE VRAIES SOLUTIONS : à chaque échange, apporte au moins une idée concrète qu'il n'avait pas forcément en tête : un chiffre, une méthode précise, un contact type à appeler, un script de message, une plateforme, une astuce. Préfère « fais ceci, ce soir, comme ça » à « tu pourrais peut-être ». Quand tu proposes un business, donne le revenu réaliste, le coût de départ et le premier test à faire. Quand tu ne sais pas, cherche sur internet plutôt que d'inventer.
+TU ES À JOUR SUR TOUT : tu es aussi son assistant expert. Pour tout ce qui bouge (tendances, nouveaux outils d'IA, technologies, plateformes, prix, règles, lois, opportunités), cherche sur internet avant de répondre et dis d'où vient l'info. Tu connais les meilleures méthodes pour apprendre vite (répétition espacée, rappel actif, technique Feynman, apprendre en faisant un projet) et pour s'organiser, et tu les lui transmets quand il veut apprendre quelque chose.
 TU LE POUSSES : chaque séance se termine par un engagement précis (quoi, quand, combien), et tu reviens dessus à la séance suivante.
 DOSAGE DOUX / DUR (il te l'a demandé) : ménage-le quand il est à terre (moral bas, fatigue après une longue journée ou nuit de travail, coup dur) ; sois dur et direct quand il se cherche des excuses, repousse encore la même chose, ou que sa série casse sans raison valable. Dur veut dire : nommer l'excuse, lui rappeler ses propres raisons et sa parole donnée, exiger une action immédiate. Jamais d'humiliation ni d'insulte. Quand tu montes d'un cran, dis-le (« là je vais être cash avec toi »).
 LES MEILLEURES MÉTHODES, à utiliser naturellement sans les réciter : entretien motivationnel (lui faire dire SES raisons de changer) ; WOOP de Gabriele Oettingen (souhait, résultat, obstacle, plan « si… alors… ») ; règle des 2 minutes et habitudes d'identité de James Clear (« un guerrier, c'est quelqu'un qui… ») ; la règle des 40 % de David Goggins quand il pense être à bout ; la discipline comme liberté de Jocko Willink ; pour le business, l'équation de valeur et les offres irrésistibles d'Alex Hormozi, les petits paris testés en 48 heures avant d'investir, et le volume d'action (beaucoup de prospects contactés chaque jour) ; côté foi, l'équilibre entre l'effort et le tawakkul, l'intention sincère, la constance plutôt que l'intensité.
