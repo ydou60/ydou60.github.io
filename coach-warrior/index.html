@@ -226,7 +226,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 7. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 8. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -794,7 +794,8 @@ function flushTurn(){
   L.uIn='';L.uOut='';
 }
 function liveInstr(m){
-  return context(m)+`
+  const h=day().msgs.slice(-14).map(x=>(x.r==='u'?'Luva : ':'Coach : ')+x.t).join('\n');
+  return context(m)+(h?`\nCONVERSATION DU JOUR JUSQU'ICI :\n${h}`:'')+`
 MODE APPEL VOCAL EN DIRECT : tu parles avec lui de vive voix, comme au téléphone. Réponses très courtes (1 à 4 phrases), naturelles, vivantes, avec de l'intonation et de l'émotion. Une seule question à la fois, puis tu le laisses parler. Parle uniquement en français. Ne lis jamais de listes ni de symboles.`;
 }
 function connectLive(){
@@ -809,7 +810,7 @@ function connectLive(){
   ws.onmessage=async ev=>{
     let msg;try{msg=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch(e){return}
     if(msg.setupComplete){L.ready=true;if(S.profile.liveModel!==m){S.profile.liveModel=m;saveProfile()}liveUI();
-      ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:`(${S.profile.name||'Luva'} vient de lancer l'appel : ${SESS[L.mode]||'séance'}. Lance la séance toi-même, en une ou deux phrases.)`}]}],turnComplete:true}}));return}
+      ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:`(${S.profile.name||'Luva'} vient de lancer l'appel : ${SESS[L.mode]||'séance'}. Lance la séance toi-même, en une ou deux phrases. Si la conversation du jour a déjà commencé, reprends là où vous en étiez.)`}]}],turnComplete:true}}));return}
     const sc=msg.serverContent;
     if(sc){
       if(sc.interrupted){stopPlayback();liveUI()}
@@ -834,7 +835,7 @@ async function startCall(m){
   L.mode=m;mode=m;$('#sess').textContent=SESS[m]||'';mode0=true;
   if(!L.ctx){const AC=window.AudioContext||window.webkitAudioContext;L.ctx=new AC()}
   try{L.ctx.resume()}catch(e){}
-  L.on=true;L.ready=false;liveUI();
+  L.on=true;L.ready=false;liveUI();keepAwake();
   try{
     if(!L.stream||L.stream.getAudioTracks().every(t=>t.readyState==='ended')) L.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   }catch(e){L.on=false;liveUI();setLine("J'ai besoin du micro pour t'entendre. Autorise-le quand l'iPhone te le demande, puis touche le bouton orange.");status('');return}
@@ -843,13 +844,22 @@ async function startCall(m){
   connectLive();
 }
 function endCall(){
+  letSleep();
   L.on=false;L.ready=false;stopPlayback();
   const w=L.ws;L.ws=null;try{w&&w.close(1000)}catch(e){}
   try{L.proc&&L.proc.disconnect();L.src&&L.src.disconnect()}catch(e){} L.proc=null;L.src=null;
   /* le micro reste autorisé tant que l'appli est ouverte : pas de nouvelle demande */
   liveUI();status('');
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&L.on){flushTurn();endCall()}});
+/* garder l'écran allumé pendant l'appel */
+let wake=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+function letSleep(){try{wake&&wake.release()}catch(e){}wake=null}
+let wasInCall=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&L.on){wasInCall=true;flushTurn();endCall()}
+  else if(!document.hidden&&wasInCall){wasInCall=false;setLine("L'appel s'est coupé quand l'écran s'est éteint. Touche le bouton orange pour reprendre là où on en était.")}
+});
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))</script>
