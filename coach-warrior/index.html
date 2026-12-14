@@ -222,7 +222,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 4. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 5. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -522,8 +522,8 @@ async function send(text,kick){
   }catch(e){
     busy=false; orb.className='orb';
     const c=e&&e.code;
-    $('#line').textContent=el.firstChild.textContent=c==='rate_limited'?'Je reprends mon souffle, réessaie dans une minute.':c==='no_key'?"Il me manque ma clé : va dans l'onglet Moi et colle ta clé Gemini.":c==='bad_key'?"Ta clé Gemini est refusée : vérifie-la dans l'onglet Moi.":c==='network'?'Pas de connexion internet. Réessaie dès que tu as du réseau.':'Petit souci technique, réessaie.';
-    status('');
+    $('#line').textContent=el.firstChild.textContent=c==='rate_limited'?'Je reprends mon souffle, réessaie dans une minute.':c==='no_key'?"Il me manque ma clé : va dans l'onglet Moi et colle ta clé Gemini.":c==='bad_key'?"Ta clé Gemini est refusée : vérifie-la dans l'onglet Moi.":c==='network'?'Je n’arrive pas à joindre Google. Réessaie dans un instant.':'Petit souci technique, réessaie.';
+    status(e&&e.message?'Détail pour Claude : '+String(e.message).slice(0,160):'');
   }
 }
 async function learn(u,c){
@@ -605,10 +605,10 @@ async function saveKey(v,msgEl){
   if(!v){msgEl.textContent='Colle d’abord ta clé dans la case.';return false}
   if(!/^(AIza[\w-]{20,}|AQ\.[\w.-]{20,})$/.test(v)){msgEl.textContent='Cette clé ne ressemble pas à une clé Google (elle commence par AQ. ou AIza). Recopie-la en entier.';return false}
   msgEl.textContent='Vérification de la clé…';
-  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':v}});
-    var refused=(r.status===400||r.status===401||r.status===403)}catch(e){msgEl.textContent='Pas de connexion internet pour vérifier la clé. Réessaie.';return false}
+  try{const r=await gfetch('models',v);
+    var refused=(r.status===400||r.status===401||r.status===403)}catch(e){var unreachable=true}
   try{localStorage.setItem('coachKey',v)}catch(e){msgEl.textContent='Ton téléphone bloque l’enregistrement. Ouvre l’appli depuis Safari ou l’icône.';return false}
-  msgEl.textContent=refused?'Clé enregistrée. Google ne l’a pas encore confirmée : touche le bouton orange pour essayer. Si ça bloque, recrée une clé.':'Clé validée. Ton coach est réveillé.';keyInfo();showSetup();return true;
+  msgEl.textContent=unreachable?'Clé enregistrée. Touche le bouton orange pour réveiller ton coach.':refused?'Clé enregistrée. Google ne l’a pas encore confirmée : touche le bouton orange pour essayer. Si ça bloque, recrée une clé.':'Clé validée. Ton coach est réveillé.';keyInfo();showSetup();return true;
 }
 $('#keySave2').onclick=async()=>{if(await saveKey($('#keyIn2').value,$('#keyMsg2'))){$('#keyIn2').value='';setLine('Je suis réveillé. Touche le bouton orange, et on commence.')}};
 function keyInfo(){const k=getKey();$('#keyInfo').textContent=k?'Clé enregistrée ('+k.slice(0,4)+'…'+k.slice(-4)+'). Ton coach est prêt.':'Aucune clé pour l’instant.'}
@@ -628,6 +628,18 @@ $('#rate').onchange=()=>{S.profile.rate=+$('#rate').value;saveProfile()};
 const MODELS=['gemini-flash-latest','gemini-3.5-flash','gemini-2.5-flash'];
 function getKey(){try{return localStorage.getItem('coachKey')||''}catch(e){return''}}
 const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+let lastErr='';
+async function gfetch(path,key,opt={}){
+  const base='https://generativelanguage.googleapis.com/v1beta/'+path, sep=path.includes('?')?'&':'?';
+  const tries=[
+    ()=>fetch(base,{...opt,headers:{...(opt.headers||{}),'x-goog-api-key':key}}),
+    ()=>fetch(base+sep+'key='+encodeURIComponent(key),opt),
+    ()=>fetch(base+sep+'key='+encodeURIComponent(key),{...opt,headers:{'Content-Type':'text/plain;charset=UTF-8'}})
+  ];
+  let err;
+  for(const t of tries){try{return await t()}catch(e){err=e;lastErr=String(e&&e.message||e)}}
+  throw err;
+}
 async function gemini(prompt,{onText,images,json}={}){
   const key=getKey(); if(!key) throw {code:'no_key'};
   const parts=[{text:prompt}];
@@ -636,8 +648,8 @@ async function gemini(prompt,{onText,images,json}={}){
   let last=null;
   for(const m of [S.profile.model].concat(MODELS).filter((x,i,a)=>x&&a.indexOf(x)===i)){
     const stream=!!onText&&!json;
-    const url=`https://generativelanguage.googleapis.com/v1beta/models/${m}:${stream?'streamGenerateContent?alt=sse':'generateContent'}`;
-    let r; try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw {code:'network'}}
+    const path=`models/${m}:${stream?'streamGenerateContent?alt=sse':'generateContent'}`;
+    let r; try{r=await gfetch(path,key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw {code:'network',message:lastErr}}
     if(r.status===404){last={code:'model'};continue}
     if(r.status===429) throw {code:'rate_limited'};
     if(r.status===400||r.status===401||r.status===403){let t='';try{t=await r.text()}catch(e){} if(/API_KEY_INVALID/.test(t)) throw {code:'bad_key',message:t}; last={code:r.status===400?'error':'bad_key',message:t}; continue}
