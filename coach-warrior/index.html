@@ -227,7 +227,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 9. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 10. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -800,19 +800,27 @@ function liveInstr(m){
   return context(m)+(h?`\nCONVERSATION DU JOUR JUSQU'ICI :\n${h}`:'')+`
 MODE APPEL VOCAL EN DIRECT : tu parles avec lui de vive voix, comme au téléphone. Réponses très courtes (1 à 4 phrases), naturelles, vivantes, avec de l'intonation et de l'émotion. Une seule question à la fois, puis tu le laisses parler. Parle uniquement en français. Ne lis jamais de listes ni de symboles.`;
 }
-function connectLive(){
-  const key=getKey(), m=LIVE_MODELS[L.mi];
+function connectLive(resume){
+  const key=getKey(); let m=LIVE_MODELS[L.mi];
+  if(!m&&!L.lite){L.lite=true;L.mi=0;m=LIVE_MODELS[0]}
   if(!m){endCall();setLine("L'appel en direct ne marche pas avec ta clé pour l'instant. Je passe en mode classique.");status('');mode=L.mode;send('',true);return}
   const ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key));
-  L.ws=ws;L.ready=false;let opened=false;
-  ws.onopen=()=>{opened=true;ws.send(JSON.stringify({setup:{model:'models/'+m,
-    generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.profile.gvoice||'Orus'}}}},
-    systemInstruction:{parts:[{text:liveInstr(L.mode)}]},
-    inputAudioTranscription:{},outputAudioTranscription:{}}}))};
+  L.ws=ws;L.ready=false;
+  ws.onopen=()=>{
+    const setup={model:'models/'+m,
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.profile.gvoice||'Orus'}}}},
+      systemInstruction:{parts:[{text:liveInstr(L.mode)}]},
+      inputAudioTranscription:{},outputAudioTranscription:{}};
+    if(!L.lite){setup.contextWindowCompression={slidingWindow:{}};setup.sessionResumption=resume&&L.handle?{handle:L.handle}:{}}
+    ws.send(JSON.stringify({setup}));
+  };
   ws.onmessage=async ev=>{
     let msg;try{msg=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch(e){return}
-    if(msg.setupComplete){L.ready=true;if(S.profile.liveModel!==m){S.profile.liveModel=m;saveProfile()}liveUI();
-      ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:`(${S.profile.name||'Luva'} vient de lancer l'appel : ${SESS[L.mode]||'séance'}. Lance la séance toi-même, en une ou deux phrases. Si la conversation du jour a déjà commencé, reprends là où vous en étiez.)`}]}],turnComplete:true}}));return}
+    L.lastMsg=performance.now();
+    if(msg.setupComplete){L.ready=true;L.retries=0;if(S.profile.liveModel!==m){S.profile.liveModel=m;saveProfile()}liveUI();
+      if(!resume) ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:`(${S.profile.name||'Luva'} vient de lancer l'appel : ${SESS[L.mode]||'séance'}. Lance la séance toi-même, en une ou deux phrases. Si la conversation du jour a déjà commencé, reprends là où vous en étiez.)`}]}],turnComplete:true}}));
+      return}
+    if(msg.sessionResumptionUpdate&&msg.sessionResumptionUpdate.newHandle) L.handle=msg.sessionResumptionUpdate.newHandle;
     const sc=msg.serverContent;
     if(sc){
       if(sc.interrupted){stopPlayback();liveUI()}
@@ -821,16 +829,34 @@ function connectLive(){
       if(sc.outputTranscription&&sc.outputTranscription.text){L.uOut+=sc.outputTranscription.text;setLine(L.uOut)}
       if(sc.turnComplete) flushTurn();
     }
-    if(msg.goAway) status('Fin de l’appel dans un instant.');
+    if(msg.goAway) reconnectLive(); /* Google prévient avant de couper : on se reconnecte tout de suite, sans perdre le fil */
   };
   ws.onclose=ev=>{
     if(!L.on||L.ws!==ws) return;
-    if(!L.ready){L.mi++;S.profile.liveModel=null;connectLive();return}
-    flushTurn();endCall();
-    setLine(ev.code!==1000&&ev.reason?'Appel coupé ('+String(ev.reason).slice(0,120)+'). Touche le bouton orange pour rappeler.':'Appel terminé. Touche le bouton orange pour rappeler ton coach.');
+    if(!L.ready){L.mi++;S.profile.liveModel=null;connectLive(resume);return}
+    reconnectLive(ev);
   };
   ws.onerror=()=>{};
 }
+function reconnectLive(ev){
+  if(!L.on) return;
+  flushTurn();
+  L.retries=(L.retries||0)+1;
+  if(L.retries>5){endCall();setLine((ev&&ev.reason?'Appel coupé ('+String(ev.reason).slice(0,120)+'). ':'Appel coupé. ')+'Touche le bouton orange pour rappeler ton coach.');return}
+  const old=L.ws;L.ws=null;try{old&&old.close(1000)}catch(e){}
+  stopPlayback();L.ready=false;liveUI();status('Reconnexion…');
+  setTimeout(()=>{if(L.on)connectLive(true)},L.retries>1?1500:200);
+}
+/* surveillance : relance le son si l'iPhone l'a mis en pause, débloque le micro si besoin */
+setInterval(()=>{
+  if(!L.on||!L.ctx) return;
+  if(L.ctx.state!=='running'){try{L.ctx.resume()}catch(e){}}
+  if(L.speaking&&L.ctx.currentTime>L.next+0.6){stopPlayback();L.muteUntil=0;liveUI()}
+  if(L.stream&&L.stream.getAudioTracks().some(t=>t.readyState==='ended')){
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{L.stream=st;try{L.proc&&L.proc.disconnect();L.src&&L.src.disconnect()}catch(e){}startMic()}).catch(()=>{});
+  }
+  if(L.ws&&L.ws.readyState>1&&L.on) reconnectLive();
+},1000);
 async function startCall(m){
   if(!getKey()){showSetup(true);return}
   if(L.on) endCall();
@@ -843,7 +869,8 @@ async function startCall(m){
   }catch(e){L.on=false;liveUI();setLine("J'ai besoin du micro pour t'entendre. Autorise-le quand l'iPhone te le demande, puis touche le bouton orange.");status('');return}
   startMic();
   const pref=S.profile.liveModel?LIVE_MODELS.indexOf(S.profile.liveModel):0; L.mi=pref>0?pref:0;
-  connectLive();
+  L.handle=null;L.retries=0;L.lite=false;
+  connectLive(false);
 }
 function endCall(){
   letSleep();
