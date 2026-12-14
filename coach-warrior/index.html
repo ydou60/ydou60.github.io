@@ -215,14 +215,16 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   <div class="card"><h2>Réglages</h2>
     <label class="pr" style="border:0"><span>Conversation mains libres : après avoir parlé, le coach t'écoute tout seul</span><input type="checkbox" id="hfOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Le coach lit ses réponses à voix haute</span><input type="checkbox" id="voiceOn" style="width:24px;height:24px"></label>
-    <label class="pr"><span>Voix du coach</span><select class="inp" id="voiceSel" style="width:auto;max-width:60%"></select></label>
+    <label class="pr"><span>Type de voix</span><select class="inp" id="engine" style="width:auto;max-width:60%"><option value="google">Voix Google naturelle</option><option value="iphone">Voix de l'iPhone</option></select></label>
+    <label class="pr" id="gvRow"><span>Voix Google</span><select class="inp" id="gvoice" style="width:auto;max-width:60%"></select></label>
+    <label class="pr" id="ivRow"><span>Voix iPhone</span><select class="inp" id="voiceSel" style="width:auto;max-width:60%"></select></label>
     <button class="done ok" id="voiceTest" type="button">Tester la voix</button>
     <p class="sm" id="voiceInfo"></p>
     <label class="pr"><span>Vitesse de la voix</span><select class="inp" id="rate" style="width:auto"><option value="0.9">Posée</option><option value="1">Normale</option><option value="1.15">Rapide</option></select></label>
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 5. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 6. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -438,7 +440,44 @@ function renderVoices(){
     (best&&vScore(best)>=2?`Meilleure voix trouvée : ${best.name}.`:"Pour une voix bien plus naturelle et gratuite : Réglages de l'iPhone > Accessibilité > Contenu énoncé > Voix > Français, télécharge une voix « Premium » ou « Améliorée », puis rouvre l'appli et choisis-la ici (★).");
 }
 if(hasSS){try{speechSynthesis.onvoiceschanged=renderVoices}catch(e){}}
+/* ---------- voix Google naturelle ---------- */
+const audioEl=new Audio(); audioEl.playsInline=true; audioEl.preload='auto';
+function pcmToWav(bytes,rate){
+  const h=new ArrayBuffer(44),v=new DataView(h),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+bytes.length,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,bytes.length,true);
+  return new Blob([h,bytes],{type:'audio/wav'});
+}
+const SILENT=URL.createObjectURL(pcmToWav(new Uint8Array(4800),24000));
+let audioUnlocked=false;
+function unlockAudio(){if(audioUnlocked)return;audioUnlocked=true;try{audioEl.src=SILENT;const p=audioEl.play();if(p)p.catch(()=>{})}catch(e){}}
+const TTS_MODELS=['gemini-3.8-flash-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'];
+const GVOICES=[['Orus','Orus – grave et ferme'],['Fenrir','Fenrir – énergique'],['Charon','Charon – posée'],['Puck','Puck – enjouée'],['Algenib','Algenib – voix rauque']];
+function voiceStyle(){
+  const m=day().mood;
+  const base="Lis ce texte en français, comme un vrai coach humain qui parle à un ami : voix naturelle, chaleureuse, intonation vivante et variée, pauses naturelles, jamais monotone";
+  return base+(m===1?", plus doucement et avec beaucoup de bienveillance":m===2?", d'un ton calme et rassurant":m===5?", avec énergie et intensité, comme avant un combat":", avec conviction et énergie")+". Texte à lire :";
+}
+async function googleSpeak(t){
+  const key=getKey(); if(!key) throw 'nokey';
+  const voice=S.profile.gvoice||'Orus'; let last='tts';
+  for(const m of [S.profile.ttsModel].concat(TTS_MODELS).filter((x,i,a)=>x&&a.indexOf(x)===i)){
+    const r=await gfetch(`models/${m}:generateContent`,key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:voiceStyle()+'\n'+t}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
+    if(!r.ok){last='http '+r.status;if(r.status===429)throw 'rate';continue}
+    const j=await r.json(); const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData||x.inline_data); if(!p){last='vide';continue}
+    const d=p.inlineData||p.inline_data, mime=d.mimeType||d.mime_type||'';
+    const bin=atob(d.data), bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    const rate=+((mime.match(/rate=(\d+)/)||[])[1]||24000);
+    const blob=/wav|mpeg|mp3|ogg/.test(mime)?new Blob([bytes],{type:mime}):pcmToWav(bytes,rate);
+    if(m!==S.profile.ttsModel){S.profile.ttsModel=m;saveProfile()}
+    audioEl.src=URL.createObjectURL(blob); audioEl.playbackRate=+S.profile.rate||1;
+    await new Promise((res,rej)=>{audioEl.onended=res;audioEl.onerror=()=>rej('lecture');const pr=audioEl.play();if(pr)pr.catch(rej)});
+    return;
+  }
+  throw last;
+}
 function unlockVoice(){ /* appelé directement dans un toucher : débloque le son sur iPhone */
+  unlockAudio();
   if(unlocked||!hasSS) return; unlocked=true;
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}
 }
@@ -455,7 +494,8 @@ async function speak(text){
   orb.className='orb speak';
   let ok=false;
   const ch=S.profile.voiceName||'auto';
-  if(tts&&!ch.startsWith('sys:')){try{const o={language:'fr',rate:+S.profile.rate||1};if(ch.startsWith('claude:'))o.voice=ch.slice(7);await tts.speak(t,o);ok=true}catch(e){if(e&&e.code==='viewer_stopped')ok=true}}
+  if(S.profile.engine!=='iphone'&&getKey()){status('Ton coach prend sa voix…');try{await googleSpeak(t);ok=true}catch(e){if(e==='rate')S._rateUntil=Date.now()+60000}status('')}
+  if(!ok&&tts&&!ch.startsWith('sys:')){try{const o={language:'fr',rate:+S.profile.rate||1};if(ch.startsWith('claude:'))o.voice=ch.slice(7);await tts.speak(t,o);ok=true}catch(e){if(e&&e.code==='viewer_stopped')ok=true}}
   if(!ok&&hasSS){try{await ssSpeak(t);ok=true}catch(e){}}
   if(!ok) status("Je n'arrive pas à parler : enlève le mode silencieux de ton iPhone, monte le volume, puis touche « Réécouter ».");
   orb.className='orb';
@@ -567,7 +607,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.mode) startMode(b.dataset.mode);
   if(b.id==='orb'){
     if(busy) return;
-    if(orb.classList.contains('speak')){try{tts?tts.stop():speechSynthesis.cancel()}catch(e){} orb.className='orb'; return}
+    if(orb.classList.contains('speak')){try{audioEl.pause();audioEl.onended&&audioEl.onended();tts?tts.stop():speechSynthesis.cancel()}catch(e){} orb.className='orb'; return}
     startMode(autoMode());
   }
   if(b.dataset.v){document.body.dataset.v=b.dataset.v;$$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===b.dataset.v));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0);if(b.dataset.v==='day')renderDay()}
@@ -619,6 +659,11 @@ $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
+$('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
+$('#gvoice').onchange=()=>{S.profile.gvoice=$('#gvoice').value;saveProfile()};
+engineUI();
 $('#voiceSel').onchange=()=>{S.profile.voiceName=$('#voiceSel').value;saveProfile()};
 $('#voiceTest').onclick=()=>{unlockVoice();speak(`Salam ${S.profile.name||'Luva'}. C'est ton coach. Aujourd'hui, on avance, une action après l'autre.`)};
 renderVoices();
