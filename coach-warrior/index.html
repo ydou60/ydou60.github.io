@@ -87,8 +87,8 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <p class="sm" style="margin:0 0 10px">Ton coach a besoin d'une clé gratuite de Google pour réfléchir et te parler. Une seule fois.</p>
     <p style="margin:0 0 6px"><b>1.</b> Ouvre ce lien avec ton compte Google, puis touche « Create API key » :</p>
     <a class="done" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none;margin:0 0 12px">Ouvrir Google AI Studio</a>
-    <p style="margin:0 0 6px"><b>2.</b> Copie la clé (elle commence par AIza), reviens ici et colle-la :</p>
-    <div class="grid2"><input class="inp" id="keyIn2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"><button class="done" id="keySave2" type="button" style="margin:0">Valider</button></div>
+    <p style="margin:0 0 6px"><b>2.</b> Copie la clé (elle commence par AQ. ou AIza), reviens ici et colle-la :</p>
+    <div class="grid2"><input class="inp" id="keyIn2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AQ.…"><button class="done" id="keySave2" type="button" style="margin:0">Valider</button></div>
     <p class="sm" id="keyMsg2" style="margin:8px 0 0"></p>
   </div>
   <div class="micwrap">
@@ -603,12 +603,12 @@ function showSetup(focus){const k=!!getKey();$('#setup').hidden=k;$('.micwrap').
 async function saveKey(v,msgEl){
   v=(v||'').trim().replace(/\s+/g,'');
   if(!v){msgEl.textContent='Colle d’abord ta clé dans la case.';return false}
-  if(!/^AIza[\w-]{20,}$/.test(v)){msgEl.textContent='Cette clé ne ressemble pas à une clé Google (elle commence par AIza). Recopie-la en entier.';return false}
+  if(!/^(AIza[\w-]{20,}|AQ\.[\w.-]{20,})$/.test(v)){msgEl.textContent='Cette clé ne ressemble pas à une clé Google (elle commence par AQ. ou AIza). Recopie-la en entier.';return false}
   msgEl.textContent='Vérification de la clé…';
-  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(v));
-    if(r.status===400||r.status===401||r.status===403){msgEl.textContent='Google refuse cette clé. Vérifie que tu l’as copiée en entier.';return false}}catch(e){msgEl.textContent='Pas de connexion internet pour vérifier la clé. Réessaie.';return false}
+  try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':v}});
+    var refused=(r.status===400||r.status===401||r.status===403)}catch(e){msgEl.textContent='Pas de connexion internet pour vérifier la clé. Réessaie.';return false}
   try{localStorage.setItem('coachKey',v)}catch(e){msgEl.textContent='Ton téléphone bloque l’enregistrement. Ouvre l’appli depuis Safari ou l’icône.';return false}
-  msgEl.textContent='Clé validée. Ton coach est réveillé.';keyInfo();showSetup();return true;
+  msgEl.textContent=refused?'Clé enregistrée. Google ne l’a pas encore confirmée : touche le bouton orange pour essayer. Si ça bloque, recrée une clé.':'Clé validée. Ton coach est réveillé.';keyInfo();showSetup();return true;
 }
 $('#keySave2').onclick=async()=>{if(await saveKey($('#keyIn2').value,$('#keyMsg2'))){$('#keyIn2').value='';setLine('Je suis réveillé. Touche le bouton orange, et on commence.')}};
 function keyInfo(){const k=getKey();$('#keyInfo').textContent=k?'Clé enregistrée ('+k.slice(0,4)+'…'+k.slice(-4)+'). Ton coach est prêt.':'Aucune clé pour l’instant.'}
@@ -636,11 +636,11 @@ async function gemini(prompt,{onText,images,json}={}){
   let last=null;
   for(const m of [S.profile.model].concat(MODELS).filter((x,i,a)=>x&&a.indexOf(x)===i)){
     const stream=!!onText&&!json;
-    const url=`https://generativelanguage.googleapis.com/v1beta/models/${m}:${stream?'streamGenerateContent?alt=sse&':'generateContent?'}key=${encodeURIComponent(key)}`;
-    let r; try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw {code:'network'}}
+    const url=`https://generativelanguage.googleapis.com/v1beta/models/${m}:${stream?'streamGenerateContent?alt=sse':'generateContent'}`;
+    let r; try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)})}catch(e){throw {code:'network'}}
     if(r.status===404){last={code:'model'};continue}
     if(r.status===429) throw {code:'rate_limited'};
-    if(r.status===400||r.status===401||r.status===403){let t='';try{t=await r.text()}catch(e){} throw {code:/API_KEY|key/i.test(t)?'bad_key':'error',message:t}}
+    if(r.status===400||r.status===401||r.status===403){let t='';try{t=await r.text()}catch(e){} if(/API_KEY_INVALID/.test(t)) throw {code:'bad_key',message:t}; last={code:r.status===400?'error':'bad_key',message:t}; continue}
     if(!r.ok){last={code:'error'};continue}
     if(m!==S.profile.model){S.profile.model=m;saveProfile()}
     if(!stream){const j=await r.json();return {text:(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}}
