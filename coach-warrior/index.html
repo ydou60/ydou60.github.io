@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coach Warrior</title>
+<meta name="theme-color" content="#0D1310">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Warrior">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--acc:#FF6B1A;--ink:#F1F4EF;--soft:rgba(241,244,239,.74);--card:rgba(0,0,0,.42);--line:rgba(241,244,239,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100dvh;background:#0D1310;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.02;margin:0;text-transform:uppercase}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bg{position:fixed;inset:0;z-index:-2;transition:opacity 1.4s ease}
+.rain{position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:repeating-linear-gradient(100deg,rgba(255,255,255,0) 0 22px,rgba(220,235,225,.10) 22px 23px,rgba(255,255,255,0) 23px 60px),repeating-linear-gradient(98deg,rgba(255,255,255,0) 0 40px,rgba(220,235,225,.06) 40px 41px,rgba(255,255,255,0) 41px 90px);background-size:120px 140px,160px 100px;animation:rain .9s linear infinite}
+@keyframes rain{to{background-position:-60px 420px,-30px 300px}}
+.app{max-width:560px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 104px)}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.top p{margin:0 0 4px;color:var(--soft);font-size:14px}
+.top h1{font-size:40px}
+.streak{display:flex;flex-direction:column;align-items:center;padding:8px 12px;border-radius:14px;background:var(--card)}
+.streak b{font-family:Anton,sans-serif;font-weight:400;font-size:26px;line-height:1;color:var(--acc)}
+.streak span{font-size:11px;font-weight:600}
+</style>
+<div class="bg" id="bgA"></div><div class="bg" id="bgB" style="opacity:0"></div><div class="rain"></div>
+<main class="app">
+<header class="top">
+  <div><p id="today">Aujourd'hui</p><h1 id="hello">Debout, Luva.</h1></div>
+  <div class="streak" title="Jours d'affilée avec ta priorité accomplie"><b id="streak">0</b><span>jours</span></div>
+</header>
+
+<style>
+.view{display:none}.view.on{display:block}
+.orbwrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:34px 0 0}
+.orb{width:164px;height:164px;border-radius:50%;border:3px solid var(--acc);background:rgba(0,0,0,.25);box-shadow:0 0 60px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 0 40px color-mix(in srgb,var(--acc) 40%,transparent);color:var(--acc);display:grid;place-items:center;animation:breathe 3.2s ease-in-out infinite}
+.orb svg{width:58px;height:58px}
+.orb.think{animation-duration:.9s}
+.orb.speak{animation:talk .45s ease-in-out infinite alternate}
+@keyframes breathe{50%{transform:scale(1.06);opacity:.85}}
+@keyframes talk{to{transform:scale(1.09);box-shadow:0 0 90px var(--acc)}}
+.sess{font-size:13px;font-weight:700;color:var(--acc)}
+.line{margin:0;text-align:center;font-size:21px;line-height:1.35;font-weight:600;max-width:340px;white-space:pre-wrap}
+#status{margin:0;color:var(--soft);font-size:14px;text-align:center;min-height:20px}
+.micwrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:18px;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:4}
+.line.long{font-size:18px}
+.bigmic{width:76px;height:76px;border-radius:50%;background:var(--acc);color:#0D1310;display:grid;place-items:center}
+.bigmic svg{width:30px;height:30px}
+.bigmic.rec{animation:breathe .9s infinite}
+.link{color:var(--acc);font-weight:600;font-size:14px;padding:10px;min-height:44px}
+.lbl{font-size:13px;color:var(--soft);margin:14px 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:500;font-size:15px}
+.chip.on{background:var(--acc);color:#0D1310;border-color:var(--acc);font-weight:700}
+.moods .chip{flex:1 1 0;padding:0 6px;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+.tile{background:var(--card);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:3px;text-align:left}
+.tile span{font-size:12px;color:var(--soft)}
+.tile b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+details.convo{margin-top:16px}
+details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:pointer}
+</style>
+<section class="view on" id="v-coach">
+  <div class="orbwrap">
+    <button class="orb" id="orb" aria-label="Démarrer la séance avec ton coach"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
+    <span class="sess" id="sess">Séance du matin</span>
+    <p class="line" id="line">Touche le bouton orange : ton coach démarre.</p>
+    <p id="status"></p>
+  </div>
+  <div class="micwrap">
+    <button class="bigmic" id="bigmic" aria-label="Répondre au coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <span style="font-size:14px;color:var(--soft)">Touche pour répondre</span>
+    <button class="link" id="moreBtn" aria-expanded="false">Autre séance</button>
+  </div>
+  <div id="more" hidden>
+    <div id="onb" hidden><div class="row"><button class="chip on" data-mode="decouverte">Faire connaissance</button></div></div>
+    <div class="lbl">Séance</div>
+    <div class="row" id="modes"></div>
+    <div class="lbl">Ton moral, si tu préfères le dire d'un geste</div>
+    <div class="row moods" id="moods"></div>
+  </div>
+  <div class="tiles">
+    <button class="tile" data-v="day"><span>Priorité</span><b id="tPrio">À fixer</b></button>
+    <button class="tile" data-v="day"><span>Prière</span><b id="tPray">--</b></button>
+    <button class="tile" data-v="day"><span>Sport</span><b id="tSport">Pas encore</b></button>
+  </div>
+  <details class="convo"><summary>Voir la conversation du jour</summary><div class="msgs" id="msgs"></div></details>
+
+<style>
+.msgs{display:flex;flex-direction:column;gap:10px;margin:8px 0 16px}
+.m{max-width:88%;padding:11px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.u{align-self:flex-end;background:var(--ink);color:#0D1310;border-bottom-right-radius:6px}
+.m.c{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.m img{display:block;max-width:160px;border-radius:10px;margin-top:6px}
+.m .say{display:block;margin-top:6px;font-size:13px;color:var(--acc);padding:4px 0}
+.comp{position:fixed;left:12px;right:12px;max-width:536px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:5;background:rgba(5,8,6,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;padding:8px;display:flex;gap:6px;align-items:flex-end}
+.comp[hidden]{display:none}
+body.compopen .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
+.comp textarea{flex:1;background:none;border:0;resize:none;font-size:16px;padding:10px 6px;max-height:140px;outline:none}
+.ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.1)}
+.ib.go{background:var(--acc);color:#0D1310}
+.ib.rec{background:#e8251a;animation:breathe 1s infinite}
+.ib svg{width:22px;height:22px}
+.att{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.att span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 8px;font-size:13px}
+.hint{font-size:13px;color:var(--soft);text-align:center;margin:8px 0 0}
+</style>
+  <div class="att" id="att"></div>
+  <p class="hint" id="hint" hidden>Touche le micro de ton clavier pour parler, puis la flèche orange pour envoyer.</p>
+  <form class="comp" id="comp" hidden>
+    <button type="button" class="ib" id="clip" aria-label="Joindre une image ou un fichier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5 12.5 20a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L10.2 17.7a1.7 1.7 0 0 1-2.4-2.4L15.5 7.6"/></svg></button>
+    <input type="file" id="file" accept="image/*,.txt,.md,.csv" multiple hidden>
+    <textarea id="txt" rows="1" placeholder="Réponds à ton coach…"></textarea>
+    <button type="button" class="ib" id="mic" aria-label="Dicter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="submit" class="ib go" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </form>
+</section>
+
+<style>
+.card{background:rgba(23,32,26,.86);border:1px solid var(--line);border-radius:20px;padding:16px;margin:14px 0}
+.card.hero{background:var(--acc);color:#0D1310;border:0}.card.hero .sm{color:#0D1310}.card.hero .big{color:#0D1310;font-size:48px}.card.hero .bar{background:rgba(13,19,16,.18)}.card.hero .bar i{background:#0D1310}
+.vt{font-size:34px;margin:6px 0 4px}
+body[data-v]:not([data-v=coach]) .top{display:none}
+.card.hero .inp{background:rgba(13,19,16,.12);border-color:rgba(13,19,16,.3);color:#0D1310}.card.hero .inp::placeholder{color:rgba(13,19,16,.6)}
+.card h2{font-size:20px;margin-bottom:10px;letter-spacing:.01em}
+.inp{width:100%;min-height:44px;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px}
+.big{font-family:Anton,sans-serif;font-size:40px;font-weight:400;color:var(--acc);line-height:1}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pr:first-of-type{border-top:0}
+.pr .t{color:var(--soft);font-size:14px}
+.pr .b{display:flex;gap:6px}
+.sb{min-height:40px;padding:0 10px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:13px}
+.sb.on{background:var(--acc);color:#0D1310;border-color:var(--acc);font-weight:600}
+.next{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.bar{height:12px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:999px;transition:width .6s}
+.done{min-height:48px;width:100%;border-radius:14px;background:var(--acc);color:#0D1310;font-weight:700;font-size:16px;margin-top:10px}
+.done.ok{background:rgba(255,255,255,.12);color:var(--ink)}
+.sm{font-size:13px;color:var(--soft)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+</style>
+<section class="view" id="v-day">
+  <h2 class="vt">Ma journée</h2>
+  <div class="card"><h2>Priorité du jour</h2>
+    <input class="inp" id="prio" placeholder="La seule chose qui compte aujourd'hui">
+    <button class="done" id="prioDone">C'est fait</button>
+  </div>
+  <div class="card"><h2>Prières</h2>
+    <div class="next"><span class="sm" id="nextName">Prochaine prière</span><span class="big" id="nextIn" style="font-size:28px">--</span></div>
+    <div id="prayers"></div>
+    <div id="qada"></div>
+    <details style="margin-top:10px"><summary class="sm">Ville et méthode de calcul</summary>
+      <div class="grid2" style="margin-top:8px"><select class="inp" id="city"></select><select class="inp" id="method"></select></div>
+      <select class="inp" id="asr" style="margin-top:8px"><option value="1">Asr : école majoritaire (ombre ×1)</option><option value="2">Asr : école hanafite (ombre ×2)</option></select>
+      <p class="sm">Horaires calculés à la minute près. Compare-les une fois avec ta mosquée et change la méthode si besoin.</p>
+    </details>
+  </div>
+  <div class="card"><h2>Sport</h2>
+    <div class="grid2"><input class="inp" id="sportMin" type="number" inputmode="numeric" min="0" placeholder="Minutes"><button class="done" id="sportDone" style="margin:0">Sport fait</button></div>
+    <p class="sm" id="sportWeek" style="margin:10px 0 0"></p>
+  </div>
+</section>
+
+<section class="view" id="v-money">
+  <h2 class="vt">Mon argent</h2>
+  <div class="card hero"><span class="sm" style="font-weight:600">Mis de côté</span>
+    <div class="next"><span class="big" id="saved">0 €</span><span class="sm" id="goalTxt">Objectif : à définir</span></div>
+    <div class="bar"><i id="goalBar" style="width:0"></i></div>
+    <input class="inp" id="goal" type="number" inputmode="decimal" placeholder="Objectif d'épargne en €" style="margin-top:12px">
+  </div>
+  <div class="card"><h2>Ajouter un mouvement</h2>
+    <div class="grid2"><input class="inp" id="mAmt" type="number" inputmode="decimal" placeholder="Montant €"><input class="inp" id="mLbl" placeholder="Pour quoi ?"></div>
+    <div class="grid2" style="margin-top:8px"><button class="done" id="mIn" style="margin:0">Mis de côté</button><button class="done ok" id="mOut" style="margin:0">Retiré</button></div>
+    <div id="mList" style="margin-top:12px"></div>
+  </div>
+  <button class="done" id="mCoach">Parler argent avec mon coach</button>
+</section>
+
+<section class="view" id="v-me">
+  <h2 class="vt">Moi</h2>
+  <div class="card"><h2>Ce que ton coach sait de toi</h2>
+    <p class="sm">Il apprend au fil de vos échanges. Supprime ce qui n'est plus vrai.</p>
+    <div id="notes"></div>
+    <div class="grid2" style="margin-top:10px"><input class="inp" id="noteIn" placeholder="Ajouter un fait sur toi"><button class="done" id="noteAdd" style="margin:0">Ajouter</button></div>
+  </div>
+  <div class="card"><h2>Cerveau du coach</h2>
+    <p class="sm" style="margin-top:0">Ton coach réfléchit grâce à Gemini de Google, gratuit. Crée ta clé une fois sur <a href="https://aistudio.google.com/apikey" style="color:var(--acc)">aistudio.google.com/apikey</a> (bouton « Create API key »), puis colle-la ici. Elle reste sur ton téléphone.</p>
+    <div class="grid2"><input class="inp" id="keyIn" type="password" autocomplete="off" placeholder="Colle ta clé ici"><button class="done" id="keySave" style="margin:0">Enregistrer</button></div>
+    <p class="sm" id="keyInfo" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card"><h2>Réglages</h2>
+    <label class="pr" style="border:0"><span>Conversation mains libres : après avoir parlé, le coach t'écoute tout seul</span><input type="checkbox" id="hfOn" style="width:24px;height:24px"></label>
+    <label class="pr"><span>Le coach lit ses réponses à voix haute</span><input type="checkbox" id="voiceOn" style="width:24px;height:24px"></label>
+    <label class="pr"><span>Voix du coach</span><select class="inp" id="voiceSel" style="width:auto;max-width:60%"></select></label>
+    <button class="done ok" id="voiceTest" type="button">Tester la voix</button>
+    <p class="sm" id="voiceInfo"></p>
+    <label class="pr"><span>Vitesse de la voix</span><select class="inp" id="rate" style="width:auto"><option value="0.9">Posée</option><option value="1">Normale</option><option value="1.15">Rapide</option></select></label>
+    <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
+    <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
+  </div>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);background:rgba(5,8,6,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:130px;min-height:52px;border-radius:14px;font-size:13px;font-weight:600;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:700}
+.burst{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(255,140,60,.9),rgba(255,107,26,.35) 35%,transparent 70%);animation:burst 2.4s ease-out forwards;z-index:9}
+@keyframes burst{from{opacity:0;transform:scale(.4)}20%{opacity:1}to{opacity:0;transform:scale(1.6)}}
+</style>
+<nav id="nav">
+  <button class="on" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Coach</button>
+  <button data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>Ma journée</button>
+  <button data-v="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18V9M10 18V5M16 18v-6M22 18H2"/></svg>Mon argent</button>
+  <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Moi</button>
+</nav>
+
+<style>
+.guide{position:fixed;inset:0;z-index:20;background:#0D1310;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 40px) 26px calc(env(safe-area-inset-bottom) + 34px);max-width:560px;margin:0 auto}
+.guide[hidden]{display:none}
+.guide .gring{width:110px;height:110px;border-radius:50%;border:3px solid var(--acc);box-shadow:0 0 50px color-mix(in srgb,var(--acc) 45%,transparent);animation:breathe 3.2s infinite}
+.guide h2{font-size:42px}
+.guide p{font-size:18px;line-height:1.5;color:rgba(241,244,239,.9);margin:0}
+.dots{display:flex;gap:8px;justify-content:center;margin:0 0 20px}
+.dots i{height:8px;width:8px;border-radius:99px;background:rgba(241,244,239,.35);transition:width .3s}
+.dots i.on{width:28px;background:var(--ink)}
+</style>
+<div class="guide" id="guide" hidden>
+  <span class="sm" id="gStep" style="font-weight:600">Étape 1 sur 4</span>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px"><div class="gring"></div><h2 id="gTitle"></h2><p id="gBody"></p></div>
+  <div class="dots" id="gDots"><i></i><i></i><i></i><i></i></div>
+  <button class="done" id="gNext" style="margin:0;min-height:56px;font-size:17px">Suivant</button>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const TODAY=()=>keyOf(new Date());
+const eur=n=>(Math.round(n*100)/100).toLocaleString('fr-FR')+' €';
+
+/* ---------- humeurs et couleurs ---------- */
+const MOODS=[
+ {n:'Bas',g:['#1C140E','rgba(255,170,90,.32)'],a:'#FFB070',tone:"Il a le moral bas : sois chaleureux, doux et très concret. Une seule petite victoire facile à décrocher maintenant. Pas de pression."},
+ {n:'Stressé',g:['#0B171D','rgba(110,190,230,.16)'],a:'#7FC8E8',tone:"Il est stressé : apaise d'abord (respiration 4-7-8 si utile), puis aide à trier, une chose à la fois."},
+ {n:'Moyen',g:['#101810','rgba(255,138,42,.2)'],a:'#FF8A2A',tone:"Il est dans la moyenne : mets-le en mouvement avec une action de 15 minutes, ton énergique et bienveillant."},
+ {n:'Bien',g:['#0F1510','rgba(255,120,40,.24)'],a:'#FF7A2A',tone:"Il va bien : capitalise, vise un objectif un peu ambitieux aujourd'hui."},
+ {n:'En feu',g:['#170B07','rgba(255,80,10,.34)'],a:'#FF5A0A',tone:"Il est en feu : mode guerrier, défi ambitieux, rythme rapide, canalise l'énergie sur l'argent et la priorité."}];
+const DEF={g:['#0D1310','rgba(255,107,26,.18)'],a:'#FF6B1A'};
+let bgFront='A';
+function paint(m){
+  const p=m?MOODS[m-1]:DEF;
+  const back=bgFront==='A'?'B':'A';
+  $('#bg'+back).style.background=`radial-gradient(90% 55% at 50% 30%,${p.g[1]} 0%,rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(40,60,45,.55) 0%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%),${p.g[0]}`;
+  $('#bg'+back).style.opacity=1; $('#bg'+bgFront).style.opacity=0; bgFront=back;
+  document.documentElement.style.setProperty('--acc',p.a);
+}
+
+/* ---------- état ---------- */
+const defDay=date=>({date,mood:0,priority:'',done:false,prayers:{},sport:false,sportMin:0,msgs:[]});
+const S={uid:'local',profile:{name:'Luva',notes:[],onboarded:false,city:'creil',method:'uoif',asr:1,voice:true,rate:1},money:{goal:0,saved:0,entries:[]},days:{}};
+try{const c=JSON.parse(localStorage.getItem('coachS')||'null');if(c){Object.assign(S.profile,c.profile||{});Object.assign(S.money,c.money||{});S.days=c.days||{}}}catch(e){}
+let mode='libre', busy=false;
+const day=(k=TODAY())=>S.days[k]||(S.days[k]=defDay(k));
+
+/* ---------- sauvegarde ---------- */
+let db=null; const timers={}, chains={};
+const base=()=>'data/users/'+S.uid;
+function cache(){try{localStorage.setItem('coachS',JSON.stringify(S))}catch(e){}}
+function save(path,get){
+  cache(); if(!db) return;
+  clearTimeout(timers[path]);
+  timers[path]=setTimeout(()=>{chains[path]=(chains[path]||Promise.resolve()).then(()=>db.doc(path).set(JSON.parse(JSON.stringify(get())))).catch(e=>console.warn('save',e))},600);
+}
+const saveDay=k=>save(base()+'/lists/journal/'+k,()=>S.days[k]);
+const saveProfile=()=>save(base()+'/profile',()=>S.profile);
+const saveMoney=()=>save(base()+'/money',()=>S.money);
+
+/* ---------- horaires de prière ---------- */
+const CITIES={creil:['Creil',49.26,2.475],beauvais:['Beauvais',49.4295,2.0807],compiegne:['Compiègne',49.4179,2.8261],senlis:['Senlis',49.2072,2.5867],nogent:['Nogent-sur-Oise',49.2717,2.4686],chantilly:['Chantilly',49.1947,2.4711],clermont:['Clermont',49.3786,2.4125],meru:['Méru',49.2364,2.1342],noyon:['Noyon',49.5817,2.9997],crepy:['Crépy-en-Valois',49.2342,2.8883],paris:['Paris',48.8566,2.3522]};
+const METHODS={uoif:['UOIF (12°)',12,12],isna:['15° / 15°',15,15],mwl:['Ligue islamique mondiale (18° / 17°)',18,17]};
+const PN=[['fajr','Fajr'],['dhuhr','Dhohr'],['asr','Asr'],['maghrib','Maghreb'],['isha','Icha']];
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI, fix=(a,b)=>{a=a-b*Math.floor(a/b);return a<0?a+b:a};
+function jdate(y,m,d){if(m<=2){y--;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function sunPos(jd){const D=jd-2451545,g=fix(357.529+0.98560028*D,360),q=fix(280.459+0.98564736*D,360),L=fix(q+1.915*Math.sin(rad(g))+0.02*Math.sin(rad(2*g)),360),e=23.439-0.00000036*D;
+  const RA=fix(deg(Math.atan2(Math.cos(rad(e))*Math.sin(rad(L)),Math.cos(rad(L))))/15,24);
+  return{dec:deg(Math.asin(Math.sin(rad(e))*Math.sin(rad(L)))),eqt:fix(q/15-RA+12,24)-12}}
+function ptimes(dt){
+  const [,lat,lng]=CITIES[S.profile.city]||CITIES.creil, [,fa,ia]=METHODS[S.profile.method]||METHODS.uoif, af=+S.profile.asr||1;
+  const y=dt.getFullYear(),m=dt.getMonth()+1,d=dt.getDate(), tz=-new Date(y,m-1,d,12).getTimezoneOffset()/60;
+  const {dec,eqt}=sunPos(jdate(y,m,d)+0.5-lng/360);
+  const dh=12-eqt+tz-lng/15;
+  const ha=alt=>deg(Math.acos((Math.sin(rad(alt))-Math.sin(rad(dec))*Math.sin(rad(lat)))/(Math.cos(rad(dec))*Math.cos(rad(lat)))))/15;
+  const rise=dh-ha(-0.833), set=dh+ha(-0.833), night=24-(set-rise);
+  let fajr=dh-ha(-fa), isha=dh+ha(-ia);
+  if(isNaN(fajr)||rise-fajr>fa/60*night) fajr=rise-fa/60*night;
+  if(isNaN(isha)||isha-set>ia/60*night) isha=set+ia/60*night;
+  const asr=dh+ha(deg(Math.atan(1/(af+Math.tan(rad(Math.abs(lat-dec)))))));
+  return{fajr,sunrise:rise,dhuhr:dh+1/60,asr,maghrib:set+1/60,isha};
+}
+const hm=h=>{const t=Math.round(fix(h,24)*60);return pad(Math.floor(t/60)%24)+':'+pad(t%60)};
+const nowH=()=>{const n=new Date();return n.getHours()+n.getMinutes()/60};
+function prayerEnd(t,p){return {fajr:t.sunrise,dhuhr:t.asr,asr:t.maghrib,maghrib:t.isha,isha:24+t.fajr}[p]}
+function pending(){
+  const out=[], tk=TODAY();
+  for(const k of Object.keys(S.days).sort()){
+    if(k>tk) continue;
+    const dd=S.days[k], t=k===tk?ptimes(new Date()):null;
+    for(const [p,n] of PN){ if(dd.prayers[p]) continue; if(k<tk || (t && nowH()>prayerEnd(t,p))) out.push({k,p,n}); }
+  }
+  return out.slice(-30);
+}
+function nextPrayer(){
+  const t=ptimes(new Date()), h=nowH();
+  for(const [p,n] of PN) if(t[p]>h) return {n,at:t[p],in:t[p]-h};
+  const tm=ptimes(new Date(Date.now()+864e5)); return {n:'Fajr',at:tm.fajr,in:24-h+tm.fajr};
+}
+
+/* ---------- rendu ---------- */
+function streak(){
+  let n=0; const d=new Date(); if(!day(TODAY()).done) d.setDate(d.getDate()-1);
+  for(;;){const v=S.days[keyOf(d)]; if(v&&v.done){n++;d.setDate(d.getDate()-1)}else break}
+  return n;
+}
+function renderTop(){
+  const h=new Date().getHours();
+  const nm=S.profile.name||'Luva';
+  $('#hello').textContent=(h>=4&&h<12?'Debout, ':h>=12&&h<18?'Allez, ':'Bonsoir, ')+nm+'.';
+  const n=new Date(), ds=n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  $('#today').textContent=ds.charAt(0).toUpperCase()+ds.slice(1)+' · '+n.getHours()+':'+pad(n.getMinutes());
+  $('#streak').textContent=streak();
+  if(!busy&&!mode0) $('#sess').textContent=SESS[autoMode()];
+  renderStats();
+}
+const SESS={matin:'Séance du matin',soir:'Bilan du soir',boost:'Boost',argent:'Coaching argent',libre:'Discussion',decouverte:'Faire connaissance'};
+let mode0=false;
+function autoMode(){const h=new Date().getHours();return !S.profile.onboarded&&!(S.profile.notes||[]).length?'decouverte':h<5?'soir':h<12?'matin':h<18?'boost':'soir'}
+function renderStats(){
+  const d=day(), np=nextPrayer();
+  $('#tPrio').textContent=d.priority?(d.done?'Fait : ':'')+d.priority:'À fixer';
+  $('#tPray').textContent=np.n+' '+hm(np.at);
+  $('#tSport').textContent=d.sport?'Fait'+(d.sportMin?' · '+d.sportMin+' min':''):'Pas encore';
+}
+function renderMoods(){
+  const m=day().mood;
+  $('#moods').innerHTML=MOODS.map((x,i)=>`<button class="chip${m===i+1?' on':''}" data-mood="${i+1}">${esc(x.n)}</button>`).join('');
+}
+const MODES=[['matin','Matin'],['soir','Bilan du soir'],['boost','Boost'],['argent','Argent'],['libre','Discuter']];
+function renderModes(){ $('#modes').innerHTML=MODES.map(([k,n])=>`<button class="chip" data-mode="${k}">${n}</button>`).join(''); }
+function msgEl(r,t,imgs){
+  const el=document.createElement('div'); el.className='m '+r; el.textContent=t;
+  (imgs||[]).forEach(u=>{const i=document.createElement('img');i.src=u;i.alt='Pièce jointe';el.appendChild(i)});
+  if(r==='c'){const b=document.createElement('button');b.className='say';b.textContent='Réécouter';b.onclick=()=>speak(el.firstChild.textContent);el.appendChild(b)}
+  $('#msgs').appendChild(el); return el;
+}
+function setLine(t){const l=$('#line');l.textContent=t;l.classList.toggle('long',(t||'').length>160)}
+function renderLine(){const c=day().msgs.filter(x=>x.r==='c').pop();if(c&&!busy)setLine(c.t)}
+function renderMsgs(){ $('#msgs').innerHTML=''; day().msgs.slice(-20).forEach(x=>msgEl(x.r,x.t)); }
+function renderDay(){
+  const d=day(), t=ptimes(new Date());
+  if(document.activeElement!==$('#prio')) $('#prio').value=d.priority||'';
+  $('#prioDone').textContent=d.done?'Accompli. Annuler ?':"C'est fait";
+  $('#prioDone').classList.toggle('ok',d.done);
+  $('#prayers').innerHTML=PN.map(([p,n])=>`<div class="pr"><div><b>${n}</b> <span class="t">${hm(t[p])}</span></div><div class="b"><button class="sb${d.prayers[p]==='heure'?' on':''}" data-pr="${p}" data-st="heure">À l'heure</button><button class="sb${d.prayers[p]==='rattrapee'?' on':''}" data-pr="${p}" data-st="rattrapee">Rattrapée</button></div></div>`).join('');
+  const q=pending();
+  $('#qada').innerHTML=q.length?`<div class="lbl">À rattraper (${q.length})</div>`+q.map(x=>`<div class="pr"><span>${esc(x.n)} <span class="t">${esc(new Date(x.k+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))}</span></span><button class="sb" data-qk="${esc(x.k)}" data-qp="${x.p}">Rattrapée</button></div>`).join(''):'';
+  tick();
+  $('#sportDone').textContent=d.sport?'Fait. Annuler ?':'Sport fait';
+  $('#sportDone').classList.toggle('ok',d.sport);
+  if(document.activeElement!==$('#sportMin')) $('#sportMin').value=d.sportMin||'';
+  let w=0,mins=0; for(let i=0;i<7;i++){const x=S.days[keyOf(new Date(Date.now()-i*864e5))]; if(x&&x.sport){w++;mins+=+x.sportMin||0}}
+  $('#sportWeek').textContent=`Cette semaine : ${w} séance${w>1?'s':''}${mins?`, ${mins} minutes`:''}.`;
+}
+function tick(){const n=nextPrayer(),h=Math.floor(n.in),m=Math.round((n.in-h)*60);$('#nextName').textContent=`Prochaine : ${n.n} à ${hm(n.at)}`;$('#nextIn').textContent=(h?h+' h ':'')+pad(m%60)+' min'}
+function renderMoney(){
+  const M=S.money; $('#saved').textContent=eur(M.saved||0);
+  $('#goalTxt').textContent=M.goal?`Objectif : ${eur(M.goal)}`:'Objectif : à définir';
+  $('#goalBar').style.width=(M.goal?Math.min(100,(M.saved/M.goal)*100):0)+'%';
+  if(document.activeElement!==$('#goal')) $('#goal').value=M.goal||'';
+  $('#mList').innerHTML=(M.entries||[]).slice(-8).reverse().map(e=>`<div class="pr"><span>${esc(e.l||'Sans libellé')} <span class="t">${esc(e.d)}</span></span><b style="color:${e.a<0?'var(--soft)':'var(--acc)'}">${e.a>0?'+':''}${esc(eur(e.a))}</b></div>`).join('');
+}
+function renderNotes(){
+  const n=S.profile.notes||[];
+  $('#notes').innerHTML=n.length?n.map((x,i)=>`<div class="pr"><span>${esc(x)}</span><button class="sb" data-del="${i}" aria-label="Supprimer">Retirer</button></div>`).join(''):'<p class="sm">Rien encore. Lance « Faire connaissance ».</p>';
+  $('#voiceOn').checked=S.profile.voice!==false; $('#rate').value=String(S.profile.rate||1);
+  $('#onb').hidden=!!S.profile.onboarded;
+}
+function renderAll(){paint(day().mood);renderTop();renderLine();renderMoods();renderMsgs();renderDay();renderMoney();renderNotes()}
+$('#city').innerHTML=Object.entries(CITIES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('#method').innerHTML=Object.entries(METHODS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('#city').value=S.profile.city;$('#method').value=S.profile.method;$('#asr').value=String(S.profile.asr);
+renderModes(); renderAll(); setInterval(()=>{tick();renderTop()},30000);
+
+/* ---------- voix ---------- */
+let tts=null, dict=null, sample=null;
+const orb=$('#orb'), status=t=>$('#status').textContent=t;
+const hasSS='speechSynthesis' in window;
+let unlocked=false;
+const CLAUDE_V=[['buttery','Claude – chaude'],['rounded','Claude – ronde'],['airy','Claude – légère'],['glassy','Claude – claire']];
+const vScore=v=>(/premium/i.test(v.name+v.voiceURI)?3:/enhanced|amélior|ameliore|siri/i.test(v.name+v.voiceURI)?2:0)+(/^fr[-_]FR/i.test(v.lang)?1:0);
+function frVoices(){try{return speechSynthesis.getVoices().filter(x=>/^fr/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a))}catch(e){return[]}}
+function frVoice(){const c=S.profile.voiceName||'auto',l=frVoices();if(c.startsWith('sys:')){const f=l.find(x=>x.voiceURI===c.slice(4));if(f)return f}return l[0]||null}
+function renderVoices(){
+  const sel=$('#voiceSel'); if(!sel) return;
+  const opts=[['auto','Automatique (la plus naturelle)']].concat(tts?CLAUDE_V.map(([k,n])=>['claude:'+k,n]):[]).concat(frVoices().map(v=>['sys:'+v.voiceURI,'iPhone – '+v.name+(vScore(v)>=2?' ★':'')]));
+  sel.innerHTML=opts.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');
+  sel.value=opts.some(o=>o[0]===S.profile.voiceName)?S.profile.voiceName:'auto';
+  const best=frVoices()[0];
+  $('#voiceInfo').textContent=tts?'Voix Claude disponible : choisis une voix « Claude » pour le rendu le plus naturel.':
+    (best&&vScore(best)>=2?`Meilleure voix trouvée : ${best.name}.`:"Pour une voix bien plus naturelle et gratuite : Réglages de l'iPhone > Accessibilité > Contenu énoncé > Voix > Français, télécharge une voix « Premium » ou « Améliorée », puis rouvre l'appli et choisis-la ici (★).");
+}
+if(hasSS){try{speechSynthesis.onvoiceschanged=renderVoices}catch(e){}}
+function unlockVoice(){ /* appelé directement dans un toucher : débloque le son sur iPhone */
+  if(unlocked||!hasSS) return; unlocked=true;
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}
+}
+function ssSpeak(t){
+  return new Promise((res,rej)=>{
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=frVoice();if(v)u.voice=v;u.rate=+S.profile.rate||1;
+      u.onend=res;u.onerror=e=>rej(e);speechSynthesis.speak(u);
+      setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending)rej('silent')},2500)}catch(e){rej(e)}
+  });
+}
+async function speak(text){
+  if(S.profile.voice===false||!text) return;
+  const t=text.slice(0,1990);
+  orb.className='orb speak';
+  let ok=false;
+  const ch=S.profile.voiceName||'auto';
+  if(tts&&!ch.startsWith('sys:')){try{const o={language:'fr',rate:+S.profile.rate||1};if(ch.startsWith('claude:'))o.voice=ch.slice(7);await tts.speak(t,o);ok=true}catch(e){if(e&&e.code==='viewer_stopped')ok=true}}
+  if(!ok&&hasSS){try{await ssSpeak(t);ok=true}catch(e){}}
+  if(!ok) status("Je n'arrive pas à parler : enlève le mode silencieux de ton iPhone, monte le volume, puis touche « Réécouter ».");
+  orb.className='orb';
+}
+
+/* ---------- pièces jointes ---------- */
+let files=[];
+$('#clip').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{files=files.concat([...e.target.files]).slice(0,4);e.target.value='';renderAtt()};
+function renderAtt(){$('#att').innerHTML=files.map((f,i)=>`<span>${esc(f.name.slice(0,24))} <button type="button" data-rm="${i}" aria-label="Retirer">×</button></span>`).join('')}
+$('#att').onclick=e=>{const i=e.target.dataset.rm;if(i!=null){files.splice(+i,1);renderAtt()}};
+
+/* ---------- cerveau du coach ---------- */
+const MODE_TXT={
+ matin:"SÉANCE DU MATIN. Salue-le, demande son moral s'il n'est pas noté, aide-le à fixer UNE priorité du jour orientée résultat (idéalement argent ou projet), découpe-la en une première action de 15 minutes à faire maintenant. Rappelle la prochaine prière si elle est proche.",
+ soir:"BILAN DU SOIR. Fais le point : priorité faite ou non, prières, sport, argent. Sans jugement, cherche la cause si c'est raté, félicite les victoires, fixe la priorité de demain.",
+ boost:"MODE BOOST. Il procrastine ou manque de niaque maintenant. Donne un discours de motivation court, puissant, personnalisé avec ce que tu sais de lui (ses objectifs, ses raisons, sa famille s'il en a parlé), puis exige une micro-action de 5 minutes à lancer tout de suite.",
+ argent:"COACHING ARGENT. Aide-le à augmenter ses revenus et à épargner : analyse son épargne et ses mouvements, propose une action concrète qui rapporte cette semaine, aide-le à réduire une dépense. Pas de promesse de gain, pas de conseil d'investissement risqué.",
+ libre:"DISCUSSION LIBRE. Réponds à ce qu'il dit en coach de vie.",
+ decouverte:"FAIRE CONNAISSANCE. Tu le rencontres. Pose UNE seule question à la fois pour comprendre : ses objectifs (argent, business, famille, santé, religion), son emploi du temps (banque en semaine, VTC de nuit le week-end), ce qui le fait procrastiner, ce qui le motivait quand il avait un esprit guerrier, ses projets en cours. Rebondis brièvement sur sa réponse puis pose la question suivante."};
+function context(mode){
+  const d=day(), P=S.profile, M=S.money, np=nextPrayer();
+  const last=[];for(let i=1;i<=7;i++){const k=keyOf(new Date(Date.now()-i*864e5)),x=S.days[k];if(x)last.push(`${k}: moral ${x.mood?MOODS[x.mood-1].n:'?'}, priorité ${x.priority?'« '+x.priority+' » '+(x.done?'faite':'pas faite'):'aucune'}, sport ${x.sport?'oui':'non'}, prières notées ${Object.keys(x.prayers||{}).length}/5`)}
+  const done=PN.filter(([p])=>d.prayers[p]).map(([,n])=>n).join(', ')||'aucune';
+  return `Tu es « Coach Warrior », le coach de vie personnel de ${P.name||'Luva'}, homme musulman pratiquant qui vit dans l'Oise. Il veut retrouver son esprit guerrier : détermination, discipline, argent, sport, prière à l'heure, bien-être.
+STYLE : français oral et naturel, tu le tutoies, phrases courtes, chaleureux mais exigeant comme un grand frère coach. Tes réponses sont lues à voix haute : 40 à 110 mots, pas de listes, pas de markdown, pas d'émojis. Termine toujours par UNE action concrète ou UNE question.
+DOSAGE DOUX / DUR (il te l'a demandé) : ménage-le quand il est à terre (moral bas, fatigue après une nuit de VTC, coup dur) ; sois dur et direct quand il se cherche des excuses, repousse encore la même priorité, ou que sa série casse sans raison valable. Dur veut dire : nommer l'excuse, lui rappeler ses propres raisons et son engagement, exiger une action immédiate. Jamais d'humiliation ni d'insulte. Quand tu montes d'un cran, dis-le (« là je vais être cash avec toi »).
+MÉTHODES À UTILISER : entretien motivationnel (lui faire dire SES raisons de changer), intentions de mise en œuvre (« quand X, alors je fais Y »), règle des 2 minutes pour démarrer, identité (« un guerrier, c'est quelqu'un qui… »), petites victoires et séries, revue honnête des écarts. Appuie-toi sur ses propres mots notés plus bas.
+RÈGLES : encourage la prière avec bienveillance, sans culpabiliser ; s'il en a manqué une, encourage-le à la rattraper dès que possible. Pour une question de jurisprudence religieuse, renvoie-le vers l'imam de sa mosquée. Pour l'argent, reste prudent et concret. S'il exprime une détresse profonde ou des idées noires, arrête le coaching, montre de l'empathie, encourage-le à parler à un proche ou à un professionnel, et indique le 3114 (prévention du suicide, gratuit, 24h/24). Ne prétends jamais être humain.
+CE QUE TU SAIS DE LUI :
+${(P.notes||[]).map(n=>'- '+n).join('\n')||'- Pas encore grand-chose : apprends à le connaître.'}
+AUJOURD'HUI (${new Date().toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}) : moral ${d.mood?MOODS[d.mood-1].n:'non noté'}. ${d.mood?MOODS[d.mood-1].tone:''}
+Priorité : ${d.priority?'« '+d.priority+' » '+(d.done?'(faite)':'(pas encore faite)'):'pas encore fixée'}. Sport : ${d.sport?'fait':'pas encore'}. Prières faites : ${done}. Prochaine prière : ${np.n} à ${hm(np.at)}. Prières à rattraper : ${pending().length}. Série de jours réussis : ${streak()}.
+ÉPARGNE : ${eur(M.saved||0)} mis de côté${M.goal?' sur un objectif de '+eur(M.goal):''}.
+7 DERNIERS JOURS :
+${last.join('\n')||'Pas d\'historique.'}
+MISSION DE CETTE SÉANCE : ${MODE_TXT[mode]||MODE_TXT.libre}`;
+}
+async function send(text,kick){
+  if(busy) return;
+  if(!getKey()){status("Ajoute ta clé dans l'onglet Moi d'abord.");document.querySelector('nav button[data-v=me]').click();return}
+  const d=day(), att=files; files=[]; renderAtt();
+  const imgs=att.filter(f=>f.type.startsWith('image/')), texts=att.filter(f=>!f.type.startsWith('image/'));
+  let extra='';
+  for(const f of texts){try{extra+=`\n\n[Fichier joint « ${f.name} »]\n`+(await f.text()).slice(0,15000)}catch(e){}}
+  if(!kick){
+    msgEl('u',text||'(pièce jointe)',imgs.map(f=>URL.createObjectURL(f)));
+    d.msgs.push({r:'u',t:(text||'')+(att.length?` [${att.length} pièce(s) jointe(s)]`:''),at:Date.now()});
+  }
+  const hist=d.msgs.slice(-14,kick?undefined:-1).map(x=>(x.r==='u'?'Luva : ':'Coach : ')+x.t).join('\n');
+  const prompt=context(mode)+(hist?`\n\nDÉBUT DE LA CONVERSATION DU JOUR :\n${hist}`:'')+(kick?`\n\n${S.profile.name||'Luva'} vient d'ouvrir cette séance. Lance-la toi-même.`:`\n\nNOUVEAU MESSAGE DE LUVA : ${text||'(voir pièce jointe)'}${extra}${imgs.length?'\n(Il a joint '+imgs.length+' image(s) : analyse-les.)':''}`)+'\n\nRéponds maintenant, uniquement avec tes mots de coach.';
+  busy=true; mode0=true; $('#sess').textContent=SESS[mode]||''; orb.className='orb think'; status('Ton coach réfléchit…'); $('#line').textContent='…';
+  const el=msgEl('c','…');
+  try{
+    const opts={onText:({text})=>{el.firstChild.textContent=text;setLine(text)},cache:false};
+    if(imgs.length){try{const l=await sample.limits();if(l&&l.images)opts.images=imgs}catch(e){}}
+    const r=await sample(prompt,opts);
+    const out=(r.text||'').trim();
+    el.firstChild.textContent=out; setLine(out);
+    d.msgs.push({r:'c',t:out,at:Date.now()}); d.msgs=d.msgs.slice(-60); saveDay(TODAY());
+    status(''); renderStats();
+    busy=false; await speak(out); autoListen();
+    if(!kick&&text) learn(text,out);
+  }catch(e){
+    busy=false; orb.className='orb';
+    const c=e&&e.code;
+    $('#line').textContent=el.firstChild.textContent=c==='rate_limited'?'Je reprends mon souffle, réessaie dans une minute.':c==='no_key'?"Il me manque ma clé : va dans l'onglet Moi et colle ta clé Gemini.":c==='bad_key'?"Ta clé Gemini est refusée : vérifie-la dans l'onglet Moi.":c==='network'?'Pas de connexion internet. Réessaie dès que tu as du réseau.':'Petit souci technique, réessaie.';
+    status('');
+  }
+}
+async function learn(u,c){
+  try{
+    const r=await sample.json(`Tu extrais des informations durables pour le coach de vie de Luva.
+Faits déjà connus :
+${(S.profile.notes||[]).join('\n')||'(aucun)'}
+Dernier échange :
+Luva : ${u}
+Coach : ${c}
+Renvoie un objet JSON : {"faits": [0 à 3 faits NOUVEAUX et durables que Luva a dits lui-même sur sa vie, ses objectifs, ses habitudes, ses blocages ou ses préférences, en phrases courtes à la troisième personne ; rien de déjà connu], "priorite": la priorité du jour si Luva vient d'en fixer une clairement, sinon null, "sport": true si Luva dit avoir fait du sport aujourd'hui, sinon null, "moral": si Luva vient d'exprimer son état, un entier 1 (bas, triste, fatigué), 2 (stressé, anxieux), 3 (moyen), 4 (bien) ou 5 (en feu, très motivé), sinon null}`,{modelTier:'quick',cache:false});
+    if(!r) return;
+    const known=new Set((S.profile.notes||[]).map(x=>x.toLowerCase()));
+    const add=(Array.isArray(r.faits)?r.faits:[]).filter(f=>typeof f==='string'&&f.trim()&&!known.has(f.toLowerCase())).map(f=>f.trim().slice(0,160));
+    if(add.length){S.profile.notes=(S.profile.notes||[]).concat(add).slice(-60); if(S.profile.notes.length>=8) S.profile.onboarded=true; saveProfile(); renderNotes()}
+    const d=day(); let ch=false;
+    if(typeof r.priorite==='string'&&r.priorite.trim()&&!d.priority){d.priority=r.priorite.trim().slice(0,140);ch=true}
+    if(r.sport===true&&!d.sport){d.sport=true;ch=true}
+    if(Number.isInteger(r.moral)&&r.moral>=1&&r.moral<=5&&r.moral!==d.mood){d.mood=r.moral;paint(d.mood);renderMoods();ch=true}
+    if(ch){saveDay(TODAY());renderDay();renderStats()}
+  }catch(e){}
+}
+
+/* ---------- événements ---------- */
+$('#comp').onsubmit=e=>{e.preventDefault();unlockVoice();const t=$('#txt').value.trim();if(!t&&!files.length)return;$('#txt').value='';autosize();send(t)};
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('#comp').requestSubmit()}});
+function autosize(){const t=$('#txt');t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'}
+$('#txt').addEventListener('input',autosize);
+let listening=false, base0='';
+$('#mic').onclick=()=>{
+  if(!dict){$('#hint').hidden=false;$('#txt').focus();return}
+  if(listening){dict.stop().catch(()=>{});return}
+  base0=$('#txt').value?$('#txt').value+' ':'';
+  dict.start().catch(e=>{if(e&&e.code==='not_granted'){dict=null;$('#hint').hidden=false}});
+};
+function startMode(m){mode=m;document.body.dataset.v='coach';$('#more').hidden=true;$('#moreBtn').setAttribute('aria-expanded','false');$$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==='coach'));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-coach'));$$('#modes .chip').forEach(x=>x.classList.toggle('on',x.dataset.mode===mode));send('',true)}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  unlockVoice();
+  if(b.dataset.mood){const d=day();d.mood=+b.dataset.mood;saveDay(TODAY());paint(d.mood);renderMoods();status(MOODS[d.mood-1].n==='Bas'?"Je suis là. On y va doucement, ensemble.":'Noté. Touche le bouton orange.')}
+  if(b.dataset.mode) startMode(b.dataset.mode);
+  if(b.id==='orb'){
+    if(busy) return;
+    if(orb.classList.contains('speak')){try{tts?tts.stop():speechSynthesis.cancel()}catch(e){} orb.className='orb'; return}
+    startMode(autoMode());
+  }
+  if(b.dataset.v){document.body.dataset.v=b.dataset.v;$$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===b.dataset.v));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0);if(b.dataset.v==='day')renderDay()}
+  if(b.dataset.pr){setTimeout(renderStats);const d=day();d.prayers[b.dataset.pr]=d.prayers[b.dataset.pr]===b.dataset.st?undefined:b.dataset.st;if(!d.prayers[b.dataset.pr])delete d.prayers[b.dataset.pr];saveDay(TODAY());renderDay()}
+  if(b.dataset.qk){const d=S.days[b.dataset.qk];if(d){d.prayers[b.dataset.qp]='rattrapee';saveDay(b.dataset.qk);renderDay()}}
+  if(b.dataset.del!=null){S.profile.notes.splice(+b.dataset.del,1);saveProfile();renderNotes()}
+});
+$('#prio').addEventListener('change',()=>{day().priority=$('#prio').value.trim();saveDay(TODAY());renderStats()});
+$('#prioDone').onclick=()=>{const d=day();d.priority=$('#prio').value.trim()||d.priority;d.done=!d.done;saveDay(TODAY());renderDay();renderTop();if(d.done){const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500);speak(`Bravo ${S.profile.name||'Luva'}. Priorité accomplie. ${streak()} jour${streak()>1?'s':''} d'affilée. Le guerrier est de retour.`)}};
+$('#sportDone').onclick=()=>{const d=day();d.sport=!d.sport;d.sportMin=+$('#sportMin').value||0;saveDay(TODAY());renderDay();renderStats()};
+$('#sportMin').addEventListener('change',()=>{const d=day();d.sportMin=+$('#sportMin').value||0;saveDay(TODAY());renderDay()});
+['city','method','asr'].forEach(id=>$('#'+id).addEventListener('change',()=>{S.profile[id]=id==='asr'?+$('#asr').value:$('#'+id).value;saveProfile();renderDay()}));
+$('#goal').addEventListener('change',()=>{S.money.goal=+$('#goal').value||0;saveMoney();renderMoney()});
+function mv(sign){const a=+$('#mAmt').value;if(!a)return;const e={a:sign*Math.abs(a),l:$('#mLbl').value.trim().slice(0,60),d:new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};S.money.entries=(S.money.entries||[]).concat(e).slice(-150);S.money.saved=Math.round(((S.money.saved||0)+e.a)*100)/100;$('#mAmt').value='';$('#mLbl').value='';saveMoney();renderMoney()}
+$('#mIn').onclick=()=>mv(1);$('#mOut').onclick=()=>mv(-1);
+$('#mCoach').onclick=()=>{};$('#mCoach').dataset.mode='argent';
+$('#moreBtn').onclick=()=>{const m=$('#more');m.hidden=!m.hidden;$('#moreBtn').setAttribute('aria-expanded',String(!m.hidden))};
+$('#bigmic').onclick=()=>{
+  const c=$('#comp'); c.hidden=false; document.body.classList.add('compopen'); $('.micwrap').style.visibility='hidden';
+  if(dict){ if(listening){dict.stop().catch(()=>{});return} base0=$('#txt').value?$('#txt').value+' ':''; dict.start().catch(e=>{if(e&&e.code==='not_granted'){dict=null;$('#hint').hidden=false;$('#txt').focus()}}); return }
+  $('#hint').hidden=false; $('#txt').focus();
+};
+/* guide du premier lancement */
+const GUIDE=[['Ton coach te parle',"Touche le bouton orange : il lance la bonne séance selon l'heure, matin, boost ou bilan du soir."],['Réponds avec ta voix','Touche le gros micro, puis le micro de ton clavier, et parle. Il retient ce que tu lui dis pour mieux te connaître.'],['Ta journée, ton argent','Priorité, prières, sport et épargne : tout est suivi, et ta série de jours monte quand tu tiens.'],['Réveille ton coach',"Dernière étape : dans l'onglet Moi, colle ta clé Gemini gratuite. Deux minutes, une seule fois."]];
+let gi=0;
+function showGuide(){$('#gStep').textContent=`Étape ${gi+1} sur 4`;$('#gTitle').textContent=GUIDE[gi][0];$('#gBody').textContent=GUIDE[gi][1];$$('#gDots i').forEach((x,k)=>x.classList.toggle('on',k===gi));$('#gNext').textContent=gi===3?"Aller dans Moi":'Suivant'}
+$('#gNext').onclick=()=>{if(gi<3){gi++;showGuide()}else{$('#guide').hidden=true;if(!getKey())document.querySelector('nav button[data-v=me]').click();try{localStorage.setItem('coachGuide','1')}catch(e){}}};
+let seen=false;try{seen=localStorage.getItem('coachGuide')==='1'}catch(e){}
+if(!seen&&!(S.profile.notes||[]).length){showGuide();$('#guide').hidden=false}
+$('#noteAdd').onclick=()=>{const v=$('#noteIn').value.trim();if(!v)return;S.profile.notes=(S.profile.notes||[]).concat(v.slice(0,160));$('#noteIn').value='';saveProfile();renderNotes()};
+$('#voiceOn').onchange=()=>{S.profile.voice=$('#voiceOn').checked;saveProfile()};
+function keyInfo(){const k=getKey();$('#keyInfo').textContent=k?'Clé enregistrée ('+k.slice(0,4)+'…'+k.slice(-4)+'). Ton coach est prêt.':'Aucune clé pour l’instant.'}
+$('#keySave').onclick=()=>{const v=$('#keyIn').value.trim();if(!v)return;try{localStorage.setItem('coachKey',v)}catch(e){}$('#keyIn').value='';keyInfo();status('Clé enregistrée. Touche le bouton orange.');document.querySelector('nav button[data-v=coach]').click()};
+keyInfo();
+$('#hfOn').checked=S.profile.handsfree!==false;
+$('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
+$('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('#impB').onclick=()=>$('#imp').click();
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#voiceSel').onchange=()=>{S.profile.voiceName=$('#voiceSel').value;saveProfile()};
+$('#voiceTest').onclick=()=>{unlockVoice();speak(`Salam ${S.profile.name||'Luva'}. C'est ton coach. Aujourd'hui, on avance, une action après l'autre.`)};
+renderVoices();
+$('#rate').onchange=()=>{S.profile.rate=+$('#rate').value;saveProfile()};
+
+/* ---------- cerveau : Gemini (clé gardée sur ce téléphone) ---------- */
+const MODELS=['gemini-flash-latest','gemini-3.5-flash','gemini-2.5-flash'];
+function getKey(){try{return localStorage.getItem('coachKey')||''}catch(e){return''}}
+const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
+async function gemini(prompt,{onText,images,json}={}){
+  const key=getKey(); if(!key) throw {code:'no_key'};
+  const parts=[{text:prompt}];
+  for(const f of images||[]) parts.push({inline_data:{mime_type:f.type||'image/jpeg',data:await b64(f)}});
+  const body={contents:[{role:'user',parts}],generationConfig:json?{responseMimeType:'application/json',temperature:0.2}:{temperature:0.9}};
+  let last=null;
+  for(const m of [S.profile.model].concat(MODELS).filter((x,i,a)=>x&&a.indexOf(x)===i)){
+    const stream=!!onText&&!json;
+    const url=`https://generativelanguage.googleapis.com/v1beta/models/${m}:${stream?'streamGenerateContent?alt=sse&':'generateContent?'}key=${encodeURIComponent(key)}`;
+    let r; try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw {code:'network'}}
+    if(r.status===404){last={code:'model'};continue}
+    if(r.status===429) throw {code:'rate_limited'};
+    if(r.status===400||r.status===401||r.status===403){let t='';try{t=await r.text()}catch(e){} throw {code:/API_KEY|key/i.test(t)?'bad_key':'error',message:t}}
+    if(!r.ok){last={code:'error'};continue}
+    if(m!==S.profile.model){S.profile.model=m;saveProfile()}
+    if(!stream){const j=await r.json();return {text:(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')}}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='';
+    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+        if(line.startsWith('data:')){try{const j=JSON.parse(line.slice(5));out+=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');onText({text:out})}catch(e){}}}}
+    return {text:out};
+  }
+  throw last||{code:'error'};
+}
+sample=(p,o={})=>gemini(p,o);
+sample.json=async(p)=>{const r=await gemini(p,{json:true});try{return JSON.parse(r.text)}catch(e){const m=r.text.match(/\{[\s\S]*\}/);return m?JSON.parse(m[0]):null}};
+sample.limits=async()=>({images:true});
+if(!getKey()) status("Ajoute ta clé gratuite dans l'onglet Moi pour réveiller ton coach.");
+
+/* ---------- micro : reconnaissance vocale du téléphone ---------- */
+function makeDict(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null;
+  let rec=null,P=()=>{},F=()=>{},St=()=>{};
+  return {onPartial(f){P=f},onFinal(f){F=f},onState(f){St=f},
+    start(){return new Promise((res,rej)=>{try{
+      rec=new SR();rec.lang='fr-FR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+      rec.onstart=()=>{St({state:'listening'});res()};
+      rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else part+=x[0].transcript}if(fin)F({text:fin.trim()});else if(part)P({text:part})};
+      rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed')rej({code:'not_granted'});St({state:'idle',reason:ev.error})};
+      rec.onend=()=>St({state:'idle',reason:'ended'});
+      rec.start()}catch(e){rej(e)}})},
+    stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}};
+}
+dict=makeDict();
+let wasListening=false;
+if(dict){
+  dict.onPartial(({text})=>{$('#txt').value=base0+text;autosize()});
+  dict.onFinal(({text})=>{base0=base0+text+' ';$('#txt').value=base0;autosize()});
+  dict.onState(({state})=>{
+    listening=state==='listening';$('#mic').classList.toggle('rec',listening);$('#bigmic').classList.toggle('rec',listening);
+    if(listening){wasListening=true;status("Je t'écoute…");return}
+    if(wasListening){wasListening=false;status('');if($('#txt').value.trim()&&!busy)$('#comp').requestSubmit()}
+  });
+}
+function autoListen(){
+  if(!dict||S.profile.handsfree===false||busy) return;
+  base0='';$('#txt').value='';$('#comp').hidden=false;document.body.classList.add('compopen');
+  dict.start().catch(()=>{status('Touche le micro orange pour répondre.')});
+}
+renderVoices();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
