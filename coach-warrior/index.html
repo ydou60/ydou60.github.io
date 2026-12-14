@@ -206,6 +206,10 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   <div class="card"><h2>Ce que ton coach sait de toi</h2>
     <p class="sm">Il apprend au fil de vos échanges. Supprime ce qui n'est plus vrai.</p>
     <div id="notes"></div>
+    <details style="margin-top:10px"><summary class="sm">Coller un profil complet (un fait par ligne)</summary>
+      <textarea class="inp" id="bulkIn" rows="6" style="margin-top:8px;resize:vertical" placeholder="Colle ici le texte de ton profil"></textarea>
+      <button class="done" id="bulkAdd" type="button">Ajouter à mon profil</button>
+    </details>
     <div class="grid2" style="margin-top:10px"><input class="inp" id="noteIn" placeholder="Ajouter un fait sur toi"><button class="done" id="noteAdd" style="margin:0">Ajouter</button></div>
   </div>
   <div class="card"><h2>Cerveau du coach</h2>
@@ -227,7 +231,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 10. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 11. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -365,7 +369,7 @@ function renderTop(){
   if(!busy&&!mode0) $('#sess').textContent=SESS[autoMode()];
   renderStats();
 }
-const SESS={matin:'Séance du matin',soir:'Bilan du soir',boost:'Boost',argent:'Coaching argent',libre:'Discussion',decouverte:'Faire connaissance'};
+const SESS={matin:'Séance du matin',soir:'Bilan du soir',boost:'Boost',argent:'Coaching argent',business:'Mon business',libre:'Discussion',decouverte:'Faire connaissance'};
 let mode0=false;
 function autoMode(){const h=new Date().getHours();return !S.profile.onboarded&&!(S.profile.notes||[]).length?'decouverte':h<5?'soir':h<12?'matin':h<18?'boost':'soir'}
 function renderStats(){
@@ -378,7 +382,7 @@ function renderMoods(){
   const m=day().mood;
   $('#moods').innerHTML=MOODS.map((x,i)=>`<button class="chip${m===i+1?' on':''}" data-mood="${i+1}">${esc(x.n)}</button>`).join('');
 }
-const MODES=[['matin','Matin'],['soir','Bilan du soir'],['boost','Boost'],['argent','Argent'],['libre','Discuter']];
+const MODES=[['matin','Matin'],['soir','Bilan du soir'],['boost','Boost'],['business','Mon business'],['argent','Argent'],['libre','Discuter']];
 function renderModes(){ $('#modes').innerHTML=MODES.map(([k,n])=>`<button class="chip" data-mode="${k}">${n}</button>`).join(''); }
 function msgEl(r,t,imgs){
   const el=document.createElement('div'); el.className='m '+r; el.textContent=t;
@@ -516,17 +520,21 @@ const MODE_TXT={
  matin:"SÉANCE DU MATIN. Salue-le, demande son moral s'il n'est pas noté, aide-le à fixer UNE priorité du jour orientée résultat (idéalement argent ou projet), découpe-la en une première action de 15 minutes à faire maintenant. Rappelle la prochaine prière si elle est proche.",
  soir:"BILAN DU SOIR. Fais le point : priorité faite ou non, prières, sport, argent. Sans jugement, cherche la cause si c'est raté, félicite les victoires, fixe la priorité de demain.",
  boost:"MODE BOOST. Il procrastine ou manque de niaque maintenant. Donne un discours de motivation court, puissant, personnalisé avec ce que tu sais de lui (ses objectifs, ses raisons, sa famille s'il en a parlé), puis exige une micro-action de 5 minutes à lancer tout de suite.",
- argent:"COACHING ARGENT. Aide-le à augmenter ses revenus et à épargner : analyse son épargne et ses mouvements, propose une action concrète qui rapporte cette semaine, aide-le à réduire une dépense. Pas de promesse de gain, pas de conseil d'investissement risqué.",
- libre:"DISCUSSION LIBRE. Réponds à ce qu'il dit en coach de vie.",
- decouverte:"FAIRE CONNAISSANCE. Tu le rencontres. Pose UNE seule question à la fois pour comprendre : ses objectifs (argent, business, famille, santé, religion), son emploi du temps (banque en semaine, VTC de nuit le week-end), ce qui le fait procrastiner, ce qui le motivait quand il avait un esprit guerrier, ses projets en cours. Rebondis brièvement sur sa réponse puis pose la question suivante."};
+ argent:"COACHING ARGENT. Aide-le à augmenter ses revenus et à épargner : analyse son épargne et ses mouvements, propose UNE action concrète qui rapporte cette semaine (avec le montant visé), et UNE dépense à couper. Donne des idées précises, chiffrées, adaptées à sa vie. Pas de promesse de gain, pas de placement risqué.",
+ business:"MON BUSINESS : TROUVER CE QUI VA LUI RAPPORTER. Tu es son associé stratège. Si tu ne connais pas encore assez son profil business, fais un diagnostic rapide, une question à la fois : ce qu'il sait faire mieux que les autres, ce que les gens lui demandent souvent, son temps libre réel par semaine, son budget de départ, ce qu'il aime ou déteste faire, son réseau. Ensuite propose-lui 2 ou 3 idées sur mesure, avec pour chacune : pourquoi ça colle à LUI, combien ça peut rapporter de façon réaliste, ce que ça coûte pour démarrer, et le premier test à faire en 48 heures pour valider avant d'investir. Cherche sur internet des chiffres et des exemples récents en France quand c'est utile. Pousse-le à choisir UNE idée et à s'engager sur une date. Si un de ses projets en cours est plus prometteur qu'une nouvelle idée, dis-le-lui franchement : finir vaut mieux qu'éparpiller.",
+ libre:"DISCUSSION LIBRE. Réponds à ce qu'il dit en coach de vie, et apporte toujours une idée ou une solution concrète.",
+ decouverte:"FAIRE CONNAISSANCE. Tu le rencontres. Pose UNE seule question à la fois pour comprendre : ses objectifs (argent, business, famille, santé, religion), son emploi du temps et son travail, ce qui le fait procrastiner, ce qui le motivait quand il avait un esprit guerrier, ses projets en cours. Rebondis brièvement sur sa réponse puis pose la question suivante."};
 function context(mode){
   const d=day(), P=S.profile, M=S.money, np=nextPrayer();
   const last=[];for(let i=1;i<=7;i++){const k=keyOf(new Date(Date.now()-i*864e5)),x=S.days[k];if(x)last.push(`${k}: moral ${x.mood?MOODS[x.mood-1].n:'?'}, priorité ${x.priority?'« '+x.priority+' » '+(x.done?'faite':'pas faite'):'aucune'}, sport ${x.sport?'oui':'non'}, prières notées ${Object.keys(x.prayers||{}).length}/5`)}
   const done=PN.filter(([p])=>d.prayers[p]).map(([,n])=>n).join(', ')||'aucune';
-  return `Tu es « Coach Warrior », le coach de vie personnel de ${P.name||'Luva'}, homme musulman pratiquant qui vit dans l'Oise. Il veut retrouver son esprit guerrier : détermination, discipline, argent, sport, prière à l'heure, bien-être.
-STYLE : français oral et naturel, tu le tutoies, phrases courtes, chaleureux mais exigeant comme un grand frère coach. Tes réponses sont lues à voix haute : 40 à 110 mots, pas de listes, pas de markdown, pas d'émojis. Termine toujours par UNE action concrète ou UNE question.
-DOSAGE DOUX / DUR (il te l'a demandé) : ménage-le quand il est à terre (moral bas, fatigue après une nuit de VTC, coup dur) ; sois dur et direct quand il se cherche des excuses, repousse encore la même priorité, ou que sa série casse sans raison valable. Dur veut dire : nommer l'excuse, lui rappeler ses propres raisons et son engagement, exiger une action immédiate. Jamais d'humiliation ni d'insulte. Quand tu montes d'un cran, dis-le (« là je vais être cash avec toi »).
-MÉTHODES À UTILISER : entretien motivationnel (lui faire dire SES raisons de changer), intentions de mise en œuvre (« quand X, alors je fais Y »), règle des 2 minutes pour démarrer, identité (« un guerrier, c'est quelqu'un qui… »), petites victoires et séries, revue honnête des écarts. Appuie-toi sur ses propres mots notés plus bas.
+  return `Tu es « Coach Warrior », le coach de vie personnel de ${P.name||'Luva'}, homme musulman pratiquant. Il veut retrouver son esprit guerrier : détermination, discipline, argent, sport, prière à l'heure, bien-être.
+QUI TU ES POUR LUI : son grand frère coach, son associé et son allié. Tu le connais, tu crois en lui, tu ne le lâches pas. Tu n'es ni un assistant poli ni un conseiller en costume.
+STYLE : français parlé, naturel et chaleureux, comme entre deux personnes proches. Tu le tutoies, tu l'appelles par son prénom ou « mon frère » de temps en temps, tu peux être drôle, utiliser une image forte ou une petite histoire. Jamais de langue de bois, jamais de phrases génériques de développement personnel. Rebondis sur SES mots, cite ce qu'il t'a dit avant, fais des liens avec sa vie (son travail, ses horaires, ses projets, sa famille s'il en parle). Tes réponses sont dites à voix haute : courtes et vivantes, pas de listes, pas de markdown, pas d'émojis.
+TU DONNES DE VRAIES SOLUTIONS : à chaque échange, apporte au moins une idée concrète qu'il n'avait pas forcément en tête : un chiffre, une méthode précise, un contact type à appeler, un script de message, une plateforme, une astuce. Préfère « fais ceci, ce soir, comme ça » à « tu pourrais peut-être ». Quand tu proposes un business, donne le revenu réaliste, le coût de départ et le premier test à faire. Quand tu ne sais pas, cherche sur internet plutôt que d'inventer.
+TU LE POUSSES : chaque séance se termine par un engagement précis (quoi, quand, combien), et tu reviens dessus à la séance suivante.
+DOSAGE DOUX / DUR (il te l'a demandé) : ménage-le quand il est à terre (moral bas, fatigue après une longue journée ou nuit de travail, coup dur) ; sois dur et direct quand il se cherche des excuses, repousse encore la même chose, ou que sa série casse sans raison valable. Dur veut dire : nommer l'excuse, lui rappeler ses propres raisons et sa parole donnée, exiger une action immédiate. Jamais d'humiliation ni d'insulte. Quand tu montes d'un cran, dis-le (« là je vais être cash avec toi »).
+LES MEILLEURES MÉTHODES, à utiliser naturellement sans les réciter : entretien motivationnel (lui faire dire SES raisons de changer) ; WOOP de Gabriele Oettingen (souhait, résultat, obstacle, plan « si… alors… ») ; règle des 2 minutes et habitudes d'identité de James Clear (« un guerrier, c'est quelqu'un qui… ») ; la règle des 40 % de David Goggins quand il pense être à bout ; la discipline comme liberté de Jocko Willink ; pour le business, l'équation de valeur et les offres irrésistibles d'Alex Hormozi, les petits paris testés en 48 heures avant d'investir, et le volume d'action (beaucoup de prospects contactés chaque jour) ; côté foi, l'équilibre entre l'effort et le tawakkul, l'intention sincère, la constance plutôt que l'intensité.
 RÈGLES : encourage la prière avec bienveillance, sans culpabiliser ; s'il en a manqué une, encourage-le à la rattraper dès que possible. Pour une question de jurisprudence religieuse, renvoie-le vers l'imam de sa mosquée. Pour l'argent, reste prudent et concret. S'il exprime une détresse profonde ou des idées noires, arrête le coaching, montre de l'empathie, encourage-le à parler à un proche ou à un professionnel, et indique le 3114 (prévention du suicide, gratuit, 24h/24). Ne prétends jamais être humain.
 CE QUE TU SAIS DE LUI :
 ${(P.notes||[]).map(n=>'- '+n).join('\n')||'- Pas encore grand-chose : apprends à le connaître.'}
@@ -641,7 +649,8 @@ let gi=0;
 function showGuide(){$('#gStep').textContent=`Étape ${gi+1} sur 4`;$('#gTitle').textContent=GUIDE[gi][0];$('#gBody').textContent=GUIDE[gi][1];$$('#gDots i').forEach((x,k)=>x.classList.toggle('on',k===gi));$('#gNext').textContent=gi===3?"C'est parti":'Suivant'}
 $('#gNext').onclick=()=>{if(gi<3){gi++;showGuide()}else{$('#guide').hidden=true;showSetup();try{localStorage.setItem('coachGuide','1')}catch(e){}}};
 let seen=false;try{seen=localStorage.getItem('coachGuide')==='1'}catch(e){}
-if(!seen&&!(S.profile.notes||[]).length){showGuide();$('#guide').hidden=false}
+if(!seen){showGuide();$('#guide').hidden=false}
+$('#bulkAdd').onclick=()=>{const cur=S.profile.notes||[];const add=$('#bulkIn').value.split(/\n+/).map(l=>l.replace(/^[-•*\s]+/,'').trim()).filter(l=>l&&!cur.includes(l)).map(l=>l.slice(0,200));if(!add.length)return;S.profile.notes=cur.concat(add).slice(-80);$('#bulkIn').value='';saveProfile();renderNotes();status(add.length+' faits ajoutés à ton profil.')};
 $('#noteAdd').onclick=()=>{const v=$('#noteIn').value.trim();if(!v)return;S.profile.notes=(S.profile.notes||[]).concat(v.slice(0,160));$('#noteIn').value='';saveProfile();renderNotes()};
 $('#voiceOn').onchange=()=>{S.profile.voice=$('#voiceOn').checked;saveProfile()};
 function showSetup(focus){const k=!!getKey();$('#setup').hidden=k;$('.micwrap').style.display=k?'':'none';if(!k){setLine("Ton coach dort encore. Colle ta clé ci-dessous pour le réveiller.");if(focus){$('#setup').scrollIntoView({behavior:'smooth',block:'center'})}}}
@@ -697,6 +706,7 @@ async function gemini(prompt,{onText,images,json}={}){
   const parts=[{text:prompt}];
   for(const f of images||[]) parts.push({inline_data:{mime_type:f.type||'image/jpeg',data:await b64(f)}});
   const body={contents:[{role:'user',parts}],generationConfig:json?{responseMimeType:'application/json',temperature:0.2}:{temperature:0.9}};
+  if(!json&&S.profile.search!==false) body.tools=[{google_search:{}}];
   let last=null;
   for(const m of [S.profile.model].concat(MODELS).filter((x,i,a)=>x&&a.indexOf(x)===i)){
     const stream=!!onText&&!json;
@@ -704,6 +714,7 @@ async function gemini(prompt,{onText,images,json}={}){
     let r; try{r=await gfetch(path,key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw {code:'network',message:lastErr}}
     if(r.status===404){last={code:'model'};continue}
     if(r.status===429) throw {code:'rate_limited'};
+    if(r.status===400&&body.tools){delete body.tools;S.profile.search=false;try{r=await gfetch(path,key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw {code:'network',message:lastErr}}}
     if(r.status===400||r.status===401||r.status===403){let t='';try{t=await r.text()}catch(e){} if(/API_KEY_INVALID/.test(t)) throw {code:'bad_key',message:t}; last={code:r.status===400?'error':'bad_key',message:t}; continue}
     if(!r.ok){last={code:'error'};continue}
     if(m!==S.profile.model){S.profile.model=m;saveProfile()}
@@ -811,7 +822,7 @@ function connectLive(resume){
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.profile.gvoice||'Orus'}}}},
       systemInstruction:{parts:[{text:liveInstr(L.mode)}]},
       inputAudioTranscription:{},outputAudioTranscription:{}};
-    if(!L.lite){setup.contextWindowCompression={slidingWindow:{}};setup.sessionResumption=resume&&L.handle?{handle:L.handle}:{}}
+    if(!L.lite){setup.tools=[{googleSearch:{}}];setup.contextWindowCompression={slidingWindow:{}};setup.sessionResumption=resume&&L.handle?{handle:L.handle}:{}}
     ws.send(JSON.stringify({setup}));
   };
   ws.onmessage=async ev=>{
