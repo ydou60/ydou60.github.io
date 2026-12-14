@@ -215,6 +215,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   </div>
   <div class="card"><h2>Réglages</h2>
     <label class="pr" style="border:0"><span>Appel en direct (réponses instantanées, voix naturelle)</span><input type="checkbox" id="liveOn" style="width:24px;height:24px"></label>
+    <label class="pr"><span>Garder l'écran allumé tant que l'appli est ouverte</span><input type="checkbox" id="awakeOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Conversation mains libres : après avoir parlé, le coach t'écoute tout seul</span><input type="checkbox" id="hfOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Le coach lit ses réponses à voix haute</span><input type="checkbox" id="voiceOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Type de voix</span><select class="inp" id="engine" style="width:auto;max-width:60%"><option value="google">Voix Google naturelle</option><option value="iphone">Voix de l'iPhone</option></select></label>
@@ -226,7 +227,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <button class="done ok" data-mode="decouverte" id="reOnb">Refaire connaissance</button>
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 8. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 9. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -659,6 +660,7 @@ function keyInfo(){const k=getKey();$('#keyInfo').textContent=k?'Clé enregistr�
 $('#keySave').onclick=async()=>{if(await saveKey($('#keyIn').value,$('#keyInfo'))){$('#keyIn').value='';document.querySelector('nav button[data-v=coach]').click();setLine('Je suis réveillé. Touche le bouton orange, et on commence.')}};
 keyInfo();
 $('#hfOn').checked=S.profile.handsfree!==false;
+$('#awakeOn').checked=S.profile.awake!==false;$('#awakeOn').onchange=()=>{S.profile.awake=$('#awakeOn').checked;saveProfile();if(S.profile.awake)keepAwake();else{try{wake&&wake.release()}catch(e){}wake=null;try{ns.pause()}catch(e){}}};
 $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile.live=$('#liveOn').checked;saveProfile()};
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
@@ -852,13 +854,24 @@ function endCall(){
   liveUI();status('');
 }
 /* garder l'écran allumé pendant l'appel */
-let wake=null;
-async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
-function letSleep(){try{wake&&wake.release()}catch(e){}wake=null}
+/* écran toujours allumé tant que l'appli est ouverte (réglable dans Moi) */
+let wake=null; const ns=document.createElement('video');
+ns.setAttribute('playsinline','');ns.setAttribute('muted','');ns.muted=true;ns.loop=true;ns.src='nosleep.mp4';
+ns.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:0;top:0';document.body.appendChild(ns);
+async function keepAwake(){
+  if(S.profile.awake===false) return;
+  let ok=false;
+  try{if('wakeLock' in navigator){if(!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}ok=true}}catch(e){}
+  if(!ok||/iPhone|iPad/.test(navigator.userAgent)){try{const p=ns.play();if(p)p.catch(()=>{})}catch(e){}}
+}
+function letSleep(){ if(S.profile.awake!==false) return; try{wake&&wake.release()}catch(e){}wake=null;try{ns.pause()}catch(e){} }
+document.addEventListener('touchend',()=>keepAwake(),{passive:true});
+document.addEventListener('click',()=>keepAwake());
 let wasInCall=false;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&L.on){wasInCall=true;flushTurn();endCall()}
-  else if(!document.hidden&&wasInCall){wasInCall=false;setLine("L'appel s'est coupé quand l'écran s'est éteint. Touche le bouton orange pour reprendre là où on en était.")}
+  else if(!document.hidden) keepAwake();
+  if(!document.hidden&&wasInCall){wasInCall=false;setLine("L'appel s'est coupé quand l'écran s'est éteint. Touche le bouton orange pour reprendre là où on en était.")}
 });
 }
 </script>
