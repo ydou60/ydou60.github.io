@@ -41,7 +41,7 @@ button{cursor:pointer;border:0;background:none}
 <div class="bg" id="bgA"></div><div class="bg" id="bgB" style="opacity:0"></div><div class="rain"></div>
 <main class="app">
 <header class="top">
-  <div><p id="today">Aujourd'hui</p><h1 id="hello">Debout, Luva.</h1></div>
+  <div><p id="today">Aujourd'hui</p><h1 id="hello">Debout, Luva.</h1><p id="energyLine" hidden style="margin:6px 0 0;font-weight:600"></p></div>
   <div class="streak" title="Jours d'affilée avec ta priorité accomplie"><b id="streak">0</b><span>jours</span></div>
 </header>
 
@@ -184,6 +184,32 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <input class="inp" id="prio" placeholder="La seule chose qui compte aujourd'hui">
     <button class="done" id="prioDone">C'est fait</button>
   </div>
+  <div class="card" id="hwCard"><h2>Ma montre</h2>
+    <div class="next"><span class="big" id="hwScore">--</span><span class="sm" id="hwLabel">Pas encore de données aujourd'hui</span></div>
+    <div class="bar"><i id="hwBar" style="width:0"></i></div>
+    <div id="hwStats" class="sm" style="margin-top:10px"></div>
+    <button class="done" id="hwSync" type="button">Synchroniser ma montre</button>
+    <p class="sm" id="hwMsg" style="margin:8px 0 0"></p>
+    <div id="hwPasteBox" hidden><textarea class="inp" id="hwPaste" rows="4" style="margin-top:8px;resize:vertical" placeholder="Colle ici le texte copié par le raccourci « Santé Warrior »"></textarea><button class="done ok" id="hwPasteGo" type="button">Analyser</button></div>
+    <details style="margin-top:10px"><summary class="sm">Saisir à la main</summary>
+      <div class="grid2" style="margin-top:8px"><input class="inp" id="hwSleep" type="number" step="0.1" inputmode="decimal" placeholder="Sommeil (heures)"><input class="inp" id="hwSteps" type="number" inputmode="numeric" placeholder="Pas"></div>
+      <div class="grid2" style="margin-top:8px"><input class="inp" id="hwRhr" type="number" inputmode="numeric" placeholder="Cœur au repos (bpm)"><input class="inp" id="hwEx" type="number" inputmode="numeric" placeholder="Minutes d'exercice"></div>
+      <button class="done ok" id="hwManual" type="button">Enregistrer</button>
+    </details>
+    <details style="margin-top:12px"><summary class="sm">Créer le raccourci « Santé Warrior » (une seule fois, 5 minutes)</summary>
+      <p class="sm">Les noms exacts peuvent varier un peu selon ta version d'iOS.</p>
+      <ol class="sm" style="padding-left:18px;margin:6px 0">
+        <li>Ouvre l'app <b>Raccourcis</b>, touche <b>+</b> et nomme le raccourci <b>Santé Warrior</b>.</li>
+        <li>Ajoute l'action <b>« Rechercher des échantillons de santé »</b> : type <b>Analyse du sommeil</b>, date de début <b>dans les dernières 1 jour(s)</b>.</li>
+        <li>Ajoute la même action pour : <b>Pas</b> (aujourd'hui), <b>Fréquence cardiaque au repos</b>, <b>Variabilité de la fréquence cardiaque</b>, <b>Énergie active</b>, <b>Minutes d'exercice</b> (dernier jour), et <b>Entraînements</b> (dernier jour).</li>
+        <li>Ajoute l'action <b>« Texte »</b> et écris : « Sommeil : » puis la variable du 1er résultat, retour à la ligne, « Pas : » puis la 2e variable, et ainsi de suite pour chacune.</li>
+        <li>Ajoute <b>« Copier dans le presse-papiers »</b>, puis enregistre.</li>
+        <li><b>Automatique chaque matin</b> : onglet <b>Automatisation</b>, <b>+</b>, choisis <b>Réveil</b> (« quand le réveil est arrêté ») ou <b>Heure de la journée</b>, puis <b>Exécuter immédiatement</b> et le raccourci Santé Warrior.</li>
+        <li>Le matin, ouvre Warrior et touche <b>« Synchroniser ma montre »</b>, puis <b>« Coller »</b>.</li>
+      </ol>
+      <p class="sm">Pas de panique si le texte est un peu en vrac : ton coach sait le lire.</p>
+    </details>
+  </div>
   <div class="card" id="agCard"><h2>Mon agenda</h2>
     <div id="agList"></div>
     <button class="link" id="agMore" type="button" style="padding-left:0"></button>
@@ -316,7 +342,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 20. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 21. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -509,7 +535,7 @@ function renderNotes(){
   $('#voiceOn').checked=S.profile.voice!==false; $('#rate').value=String(S.profile.rate||1);
   $('#onb').hidden=!!S.profile.onboarded;
 }
-function renderAll(){paint(day().mood);renderTop();renderLine();renderMoods();renderMsgs();renderDay();renderMoney();renderNotes();renderProject();if($('#evoCard'))renderEvo()}
+function renderAll(){paint(day().mood);renderTop();renderLine();renderMoods();renderMsgs();renderDay();renderMoney();renderNotes();renderProject();if($('#evoCard'))renderEvo();try{renderHealth()}catch(e){}}
 $('#city').innerHTML=Object.entries(CITIES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#method').innerHTML=Object.entries(METHODS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#city').value=S.profile.city;$('#method').value=S.profile.method;$('#asr').value=String(S.profile.asr);
@@ -632,6 +658,7 @@ LES MEILLEURES MÉTHODES, à utiliser naturellement sans les réciter : entretie
 RÈGLES : encourage la prière avec bienveillance, sans culpabiliser ; s'il en a manqué une, encourage-le à la rattraper dès que possible. Pour une question de jurisprudence religieuse, renvoie-le vers l'imam de sa mosquée. Pour l'argent, reste prudent et concret. S'il exprime une détresse profonde ou des idées noires, arrête le coaching, montre de l'empathie, encourage-le à parler à un proche ou à un professionnel, et indique le 3114 (prévention du suicide, gratuit, 24h/24). Ne prétends jamais être humain.
 CE QUE TU SAIS DE LUI :
 ${(P.notes||[]).map(n=>'- '+n).join('\n')||'- Pas encore grand-chose : apprends à le connaître.'}
+${hwCtx()}
 ${agCtx()}
 AUJOURD'HUI (${new Date().toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}) : moral ${d.mood?MOODS[d.mood-1].n:'non noté'}. ${d.mood?MOODS[d.mood-1].tone:''}
 Priorité : ${d.priority?'« '+d.priority+' » '+(d.done?'(faite)':'(pas encore faite)'):'pas encore fixée'}. Sport : ${d.sport?'fait':'pas encore'}. Prières faites : ${done}. Prochaine prière : ${np.n} à ${hm(np.at)}. Prières à rattraper : ${pending().length}. Série de jours réussis : ${streak()}.
@@ -782,7 +809,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.weekPlan=d.weekPlan||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.weekPlan=d.weekPlan||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -951,7 +978,7 @@ function daysSince(k){return k?Math.floor((new Date(TODAY()+'T12:00')-new Date(k
 function evoDue(){const E=EVO(),n=Object.keys(S.days).length;return n>=3&&daysSince(E.last)>=7}
 function weekSummary(){
   const out=[];for(let i=13;i>=0;i--){const k=keyOf(new Date(Date.now()-i*864e5)),x=S.days[k];if(!x)continue;
-    out.push(`${k}: moral ${x.mood?MOODS[x.mood-1].n:'?'}, priorité ${x.priority?'« '+x.priority+' » '+(x.done?'faite':'pas faite'):'aucune'}, sport ${x.sport?'oui'+(x.sportMin?' '+x.sportMin+' min':''):'non'}, prières ${Object.values(x.prayers||{}).filter(v=>v==='heure').length} à l'heure / ${Object.keys(x.prayers||{}).length} notées, ${(x.msgs||[]).filter(m=>m.r==='u').length} messages au coach`)}
+    out.push(`${k}: moral ${x.mood?MOODS[x.mood-1].n:'?'}, priorité ${x.priority?'« '+x.priority+' » '+(x.done?'faite':'pas faite'):'aucune'}, sport ${x.sport?'oui'+(x.sportMin?' '+x.sportMin+' min':''):'non'}, prières ${Object.values(x.prayers||{}).filter(v=>v==='heure').length} à l'heure / ${Object.keys(x.prayers||{}).length} notées, ${(x.msgs||[]).filter(m=>m.r==='u').length} messages au coach${(S.health||{})[k]?', montre : '+hwShort(S.health[k]):''}`)}
   return out.join('\n');
 }
 function renderEvo(){
@@ -981,8 +1008,8 @@ DONNÉES DES 14 DERNIERS JOURS :
 ${weekSummary()||'peu de données'}
 PROPOSITIONS DÉJÀ REFUSÉES (ne pas reproposer) : ${E.props.filter(x=>x.etat==='non').map(x=>x.titre).join(' ; ')||'aucune'}
 Renvoie uniquement un objet JSON :
-{"bilan": "bilan oral franc et chaleureux, 80 à 150 mots, en le tutoyant : ce qui progresse, ce qui bloque, la cause probable, et le cap pour la semaine",
- "propositions": [2 à 4 objets {"titre": "changement proposé, court", "pourquoi": "une phrase basée sur ses données", "type": "intensite" | "defi" | "regle_coach" | "horaire_rappel" | "etape_projet", "valeur": pour intensite "doux" ou "equilibre" ou "exigeant" ; pour defi le défi de la semaine en une phrase ; pour regle_coach une règle sur la façon de le coacher ; pour horaire_rappel une heure "HH:MM" pour son rappel quotidien ; pour etape_projet une nouvelle étape à insérer avant l'étape en cours}],
+{"bilan": "bilan oral franc et chaleureux, 80 à 150 mots, en le tutoyant : ce qui progresse, ce qui bloque, la cause probable, les liens que tu repères dans ses données (par exemple sommeil ou énergie de la montre et priorités tenues, jours ou moments où il réussit le mieux, effet du sport sur son moral), et le cap pour la semaine",
+ "propositions": [2 à 4 objets {"titre": "changement proposé, court", "pourquoi": "une phrase basée sur ses données", "type": "intensite" | "defi" | "regle_coach" | "horaire_rappel" | "etape_projet", "valeur": pour intensite "doux" ou "equilibre" ou "exigeant" ; pour defi le défi de la semaine en une phrase ; pour regle_coach une règle sur la façon de le coacher, tirée de ce que ses données montrent (ex. « après moins de 6 h de sommeil, alléger la priorité ») ; pour horaire_rappel une heure "HH:MM" pour son rappel quotidien ; pour etape_projet une nouvelle étape à insérer avant l'étape en cours}],
  "idees_fonctions": [0 à 2 objets {"titre": "nouvelle fonction qui manque à l'appli pour mieux l'aider", "pourquoi": "une phrase"}]}`);
     if(!r||!r.bilan) throw 0;
     const today=TODAY();
@@ -1126,6 +1153,86 @@ function weekCommit(toCal){const W=S.weekPlan;if(!W)return;W.items.forEach(x=>{x
 $('#weekCal').onclick=()=>weekCommit(true);
 $('#weekKeep').onclick=()=>weekCommit(false);
 renderAgenda();
+
+/* ---------- APPLE WATCH : sommeil, fatigue, activité ---------- */
+function HL(){return S.health||(S.health={})}
+const num=v=>(v===null||v===undefined||v===''||isNaN(+v))?null:+v;
+function hwShort(h){return [h.sleep!=null?'sommeil '+h.sleep+' h':'',h.rhr!=null?'cœur repos '+h.rhr:'',h.hrv!=null?'VFC '+h.hrv:'',h.steps!=null?h.steps+' pas':'',h.ex!=null?h.ex+' min exercice':'',h.score!=null?'énergie '+h.score+'/100':''].filter(Boolean).join(', ')}
+function baseline(field){const v=Object.entries(HL()).filter(([k])=>k<TODAY()).sort().slice(-14).map(([,h])=>h[field]).filter(x=>x!=null);return v.length>=3?v.reduce((a,b)=>a+b,0)/v.length:null}
+function energy(h){
+  let sc=70,parts=0;
+  if(h.sleep!=null){sc+= h.sleep>=7&&h.sleep<=9?10:h.sleep>=6?0:h.sleep>=5?-15:-30;parts++}
+  const bh=baseline('hrv'); if(h.hrv!=null&&bh){const r=h.hrv/bh;sc+=r>=1.05?10:r>=0.9?0:r>=0.75?-10:-20;parts++}
+  const br=baseline('rhr'); if(h.rhr!=null&&br){const d=h.rhr-br;sc+=d<=-2?5:d<=3?0:d<=7?-10:-20;parts++}
+  if(h.ex!=null&&h.ex>=20) sc+=5;
+  if(!parts) return null;
+  return Math.max(5,Math.min(100,Math.round(sc)));
+}
+const ELABEL=s=>s==null?'':s>=75?'En forme':s>=55?'Correct':s>=35?'Fatigué':'À plat';
+function hwCtx(){
+  const h=HL()[TODAY()]; if(!h) return 'MONTRE : pas encore de données aujourd\'hui.';
+  return `MONTRE (aujourd'hui) : ${hwShort(h)}${h.workouts&&h.workouts.length?', séances : '+h.workouts.join(' ; '):''}. Niveau d'énergie : ${ELABEL(h.score)||'inconnu'}. ADAPTE-TOI : s'il est fatigué ou à plat, allège la journée, propose récupération, sieste courte ou coucher plus tôt, et garde l'exigence pour l'essentiel ; s'il est en forme, pousse plus fort ; s'il a peu marché, propose de bouger.`;
+}
+function renderHealth(){
+  if(!$('#hwCard')) return;
+  const h=HL()[TODAY()];
+  $('#hwScore').textContent=h&&h.score!=null?h.score:'--';
+  $('#hwLabel').textContent=h?(h.score!=null?'Énergie : '+ELABEL(h.score):'Données reçues'):"Pas encore de données aujourd'hui";
+  $('#hwBar').style.width=(h&&h.score!=null?h.score:0)+'%';
+  $('#hwStats').textContent=h?hwShort(h)+(h.workouts&&h.workouts.length?' · '+h.workouts.join(' ; '):''):'';
+  const el=$('#energyLine'); el.hidden=!(h&&h.score!=null); if(h&&h.score!=null){el.textContent='Énergie '+h.score+'/100 · '+ELABEL(h.score);el.style.color='var(--acc)'}
+}
+function hwSave(h,src){
+  const k=TODAY(); h.at=Date.now(); h.src=src; h.score=energy(h); HL()[k]=h;
+  const d=day(); if((h.ex!=null&&h.ex>=20)||(h.workouts&&h.workouts.length)){d.sport=true;d.sportMin=Math.max(+d.sportMin||0,h.ex||0);saveDay(k)}
+  cache(); renderHealth(); renderDay(); renderStats();
+  $('#hwMsg').textContent='Données de ta montre enregistrées.';
+  speak(h.score==null?'Données reçues.':h.score>=75?`Énergie à ${h.score}. T'es en forme, on attaque fort aujourd'hui.`:h.score>=55?`Énergie à ${h.score}. Correct, on avance à bon rythme.`:`Énergie à ${h.score}. Ton corps a besoin de récupérer : on garde l'essentiel et on se ménage.`);
+}
+async function hwParse(txt){
+  txt=String(txt||'').trim().slice(0,9000);
+  if(!txt){$('#hwMsg').textContent='Rien à analyser. Lance d’abord le raccourci « Santé Warrior ».';return}
+  if(!getKey()){$('#hwMsg').textContent="Ajoute d'abord ta clé Google.";return}
+  $('#hwMsg').textContent='Ton coach lit les données de ta montre…';
+  try{
+    const r=await sample.json(`Voici des données de santé exportées d'un iPhone et d'une Apple Watch, peut-être en vrac (listes d'échantillons, dates, unités).
+---
+${txt}
+---
+Ne fais AUCUN calcul : recopie seulement les valeurs, je ferai les totaux. Garde la dernière nuit et la journée en cours. Renvoie uniquement un objet JSON :
+{"sommeil_segments": [chaque période de la dernière nuit : {"debut": "HH:MM", "fin": "HH:MM", "type": "endormi" pour toute phase de sommeil (cœur, profond, paradoxal, endormi), "eveille" ou "au_lit"}],
+ "sommeil_total_texte": la durée totale de sommeil si elle est écrite telle quelle (ex. « 6 h 29 min »), sinon null,
+ "pas_valeurs": [chaque valeur de pas d'aujourd'hui, en nombres],
+ "fc_repos": fréquence cardiaque au repos la plus récente en bpm, ou null,
+ "vfc": variabilité de la fréquence cardiaque la plus récente en ms, ou null,
+ "kcal_valeurs": [chaque valeur d'énergie active d'aujourd'hui en kcal],
+ "exercice_valeurs": [chaque valeur de minutes d'exercice d'aujourd'hui, sans compter les entraînements],
+ "seances": [chaque entraînement d'aujourd'hui, ex. « Course 30 min »]}
+N'invente rien : mets null si une donnée manque.`);
+    if(!r) throw 0;
+    const sumv=v=>{const a=(Array.isArray(v)?v:[]).map(x=>+String(x).replace(/[^\d.,-]/g,'').replace(',','.')).filter(x=>!isNaN(x));return a.length?Math.round(a.reduce((p,q)=>p+q,0)):null};
+    const mins=t=>{const m=String(t||'').match(/(\d{1,2})[:h](\d{2})/);return m?(+m[1])*60+(+m[2]):null};
+    let sl=0,segs=0;for(const g of (Array.isArray(r.sommeil_segments)?r.sommeil_segments:[])){if(!g||g.type!=='endormi')continue;const a=mins(g.debut),b=mins(g.fin);if(a==null||b==null)continue;let d=b-a;if(d<0)d+=1440;if(d>0&&d<900){sl+=d;segs++}}
+    let sleep=segs?Math.round(sl/6)/10:null;
+    if(sleep==null&&r.sommeil_total_texte){const m=String(r.sommeil_total_texte).match(/(\d+)\s*h\D*(\d+)?/);if(m)sleep=Math.round(((+m[1])+(+(m[2]||0))/60)*10)/10}
+    const h={sleep,rhr:num(r.fc_repos),hrv:num(r.vfc),steps:sumv(r.pas_valeurs),kcal:sumv(r.kcal_valeurs),ex:sumv(r.exercice_valeurs),workouts:Array.isArray(r.seances)?r.seances.map(String).slice(0,5):[]};
+    const wm=h.workouts.reduce((p,w)=>{const m=String(w).match(/(\d+)\s*min/);return p+(m?+m[1]:0)},0); if(wm&&(h.ex==null||h.ex<wm)) h.ex=(h.ex||0)>wm?h.ex:Math.max(h.ex||0,wm);
+    if([h.sleep,h.rhr,h.hrv,h.steps,h.kcal,h.ex].every(v=>v==null)&&!h.workouts.length){$('#hwMsg').textContent="Je n'ai trouvé aucune donnée de santé dans ce texte. Vérifie le raccourci.";return}
+    $('#hwPasteBox').hidden=true; hwSave(h,'montre');
+  }catch(e){$('#hwMsg').textContent="Je n'ai pas pu lire les données. Réessaie."+(e&&e.message?' ('+String(e.message).slice(0,90)+')':'')}
+}
+$('#hwSync').onclick=async()=>{
+  let t='';
+  try{ if(navigator.clipboard&&navigator.clipboard.readText) t=await navigator.clipboard.readText(); }catch(e){}
+  if(t&&/sommeil|sleep|pas|steps|cardiaque|heart|bpm|kcal|exercice|entra[iî]nement/i.test(t)) return hwParse(t);
+  $('#hwPasteBox').hidden=false; $('#hwPaste').focus();
+  $('#hwMsg').textContent=t?"Le presse-papiers ne contient pas de données de santé. Lance le raccourci « Santé Warrior », puis colle ici.":"Colle ici le texte copié par le raccourci « Santé Warrior » (appui long, puis Coller).";
+};
+$('#hwPasteGo').onclick=()=>hwParse($('#hwPaste').value);
+$('#hwManual').onclick=()=>{const h={sleep:num($('#hwSleep').value),steps:num($('#hwSteps').value),rhr:num($('#hwRhr').value),ex:num($('#hwEx').value),hrv:null,kcal:null,workouts:[]};
+  if([h.sleep,h.steps,h.rhr,h.ex].every(v=>v==null)){$('#hwMsg').textContent='Remplis au moins une case.';return}
+  const old=HL()[TODAY()]||{}; for(const k in h) if(h[k]==null&&old[k]!=null) h[k]=old[k]; hwSave(h,'manuel')};
+renderHealth();
 
 /* ---------- PRIÈRES DANS LE CALENDRIER ---------- */
 function icsDate(d,h){const t=Math.round(fix(h,24)*60),dd=new Date(d);return dd.getFullYear()+pad(dd.getMonth()+1)+pad(dd.getDate())+'T'+pad(Math.floor(t/60)%24)+pad(t%60)+'00'}
