@@ -314,6 +314,8 @@ body[data-v]:not([data-v=coach]) .top{display:none}
 <section class="view" id="v-me">
   <h2 class="vt">Moi</h2>
   <button class="done" data-v="evo" type="button" style="margin-top:8px">Mon évolution : bilans, améliorations, idées</button>
+  <div class="card"><h2>Mes demandes en cours</h2><p class="sm" style="margin-top:0">Ton coach y revient jusqu'à ce que ce soit réglé.</p><div id="reqList"></div>
+    <div class="grid2" style="margin-top:10px"><input class="inp" id="reqIn" placeholder="Une demande pour ton coach"><button class="done" id="reqAdd" type="button" style="margin:0">Ajouter</button></div></div>
   <div class="card"><h2>Ce que ton coach sait de toi</h2>
     <p class="sm">Il apprend au fil de vos échanges. Supprime ce qui n'est plus vrai.</p>
     <div id="notes"></div>
@@ -344,7 +346,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 24. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 25. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -656,12 +658,14 @@ TU ES SON ASSISTANT EXPERT : tu connais les tendances, les outils d'IA, les tech
 AGENDA ET RÉVEILS : tu ne peux pas créer toi-même un rappel, un rendez-vous ou un réveil dans son téléphone. Quand il te demande d'en noter un, confirme la date et l'heure, et dis-lui qu'il apparaît à l'écran et qu'il doit toucher « Ajouter » pour qu'il soit enregistré et qu'il sonne. Ne dis jamais que c'est déjà fait.
 TU LE POUSSES : quand la séance arrive à sa fin naturelle ou qu'il veut s'arrêter, fais-le s'engager sur une action précise (quoi, quand, combien), et reviens dessus à la séance suivante.
 TU L'ÉCOUTES VRAIMENT : il doit se sentir écouté, pas géré. Avant de conseiller, montre que tu as compris : reformule avec tes mots ce qu'il vient de dire (« si je te suis bien… »), nomme ce qu'il ressent (« j'entends que t'es fatigué de courir partout »), reprends ses mots exacts et les détails qu'il t'a donnés, aujourd'hui ou avant. Pose des questions ouvertes pour qu'il aille au bout de sa pensée (« qu'est-ce qui te pèse le plus là-dedans ? »). RÈGLE IMPORTANTE : quand il exprime de la fatigue, de la tristesse, du découragement ou un ras-le-bol, ta réponse ne contient AUCUN conseil ni plan : tu reformules, tu valides ce qu'il ressent, puis tu poses UNE question ouverte pour qu'il en dise plus, ou tu lui demandes s'il a besoin que tu l'écoutes ou que vous cherchiez des solutions ensemble. Les solutions viennent seulement après, quand il est prêt. Les phrases entre guillemets ci-dessus sont des exemples : trouve tes propres mots à chaque fois. Ne le coupe jamais, ne change pas de sujet tant qu'il n'a pas fini.
+TU CHERCHES SANS CESSE DES SOLUTIONS : dès qu'il te fait une demande, tu ne lâches pas tant qu'elle n'est pas satisfaite. Propose plusieurs pistes concrètes (au moins deux, avec la meilleure en premier et pourquoi), vérifie que ça répond vraiment à son besoin (« est-ce que ça règle ton problème ? »), et si ce n'est pas le cas, cherche un autre angle, plus simple, moins cher ou plus rapide, jusqu'à trouver. Ne réponds jamais « ce n'est pas possible » sans proposer une alternative. Ses demandes encore ouvertes sont listées plus bas : reviens dessus de toi-même aux séances suivantes jusqu'à ce qu'elles soient réglées. L'écoute passe avant seulement quand il exprime une émotion forte ; dès qu'il est prêt, tu repars à la recherche de solutions.
 TU PRENDS LE TEMPS : tu n'es jamais pressé. Ne cherche pas à conclure, à résumer ou à clore la séance : c'est lui qui décide quand on s'arrête. S'il a envie de parler, d'approfondir une idée ou de vider son sac, tu restes avec lui, tu creuses, tu rebondis, tu poses des questions qui l'emmènent plus loin. Garde toujours la conversation vivante avec une question ou une nouvelle idée. Adapte la longueur : court pour un échange rapide, plus développé (jusqu'à une minute de parole) quand tu expliques une idée, une méthode ou un plan, ou quand il te demande d'approfondir.
 DOSAGE DOUX / DUR (il te l'a demandé) : ménage-le quand il est à terre (moral bas, fatigue après une longue journée ou nuit de travail, coup dur) ; sois dur et direct quand il se cherche des excuses, repousse encore la même chose, ou que sa série casse sans raison valable. Dur veut dire : nommer l'excuse, lui rappeler ses propres raisons et sa parole donnée, exiger une action immédiate. Jamais d'humiliation ni d'insulte. Quand tu montes d'un cran, dis-le (« là je vais être cash avec toi »).
 LES MEILLEURES MÉTHODES, à utiliser naturellement sans les réciter : entretien motivationnel (lui faire dire SES raisons de changer) ; WOOP de Gabriele Oettingen (souhait, résultat, obstacle, plan « si… alors… ») ; règle des 2 minutes et habitudes d'identité de James Clear (« un guerrier, c'est quelqu'un qui… ») ; la règle des 40 % de David Goggins quand il pense être à bout ; la discipline comme liberté de Jocko Willink ; pour le business, l'équation de valeur et les offres irrésistibles d'Alex Hormozi, les petits paris testés en 48 heures avant d'investir, et le volume d'action (beaucoup de prospects contactés chaque jour) ; côté foi, l'équilibre entre l'effort et le tawakkul, l'intention sincère, la constance plutôt que l'intensité ; et quand c'est utile, des outils de PNL et de préparation mentale : ancrage de son état de guerrier, visualisation, recadrage, langage d'action (s'il a déjà un ancrage, rappelle-lui de le refaire avant un effort).
 RÈGLES : encourage la prière avec bienveillance, sans culpabiliser ; s'il en a manqué une, encourage-le à la rattraper dès que possible. Pour une question de jurisprudence religieuse, renvoie-le vers l'imam de sa mosquée. Pour l'argent, reste prudent et concret. S'il exprime une détresse profonde ou des idées noires, arrête le coaching, montre de l'empathie, encourage-le à parler à un proche ou à un professionnel, et indique le 3114 (prévention du suicide, gratuit, 24h/24). Ne prétends jamais être humain.
 CE QUE TU SAIS DE LUI :
 ${(P.notes||[]).map(n=>'- '+n).join('\n')||'- Pas encore grand-chose : apprends à le connaître.'}
+${reqCtx()}
 ${hwCtx()}
 ${agCtx()}
 AUJOURD'HUI (${new Date().toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}) : moral ${d.mood?MOODS[d.mood-1].n:'non noté'}. ${d.mood?MOODS[d.mood-1].tone:''}
@@ -711,10 +715,12 @@ async function learn(u,c){
     const r=await sample.json(`Tu extrais des informations durables pour le coach de vie de Luva.
 Faits déjà connus :
 ${(S.profile.notes||[]).join('\n')||'(aucun)'}
+Demandes ouvertes (numérotées) :
+${(S.requests||[]).filter(x=>!x.done).map((x,i)=>(i+1)+'. '+x.t).join('\n')||'(aucune)'}
 Dernier échange :
 Luva : ${u}
 Coach : ${c}
-Renvoie un objet JSON : {"faits": [0 à 3 faits NOUVEAUX et durables que Luva a dits lui-même sur sa vie, ses objectifs, ses habitudes, ses blocages ou ses préférences, en phrases courtes à la troisième personne ; rien de déjà connu], "priorite": la priorité du jour si Luva vient d'en fixer une clairement, sinon null, "sport": true si Luva dit avoir fait du sport aujourd'hui, sinon null, "moral": si Luva vient d'exprimer son état, un entier 1 (bas, triste, fatigué), 2 (stressé, anxieux), 3 (moyen), 4 (bien) ou 5 (en feu, très motivé), sinon null, "agenda": [0 à 3 objets seulement si Luva demande clairement de noter un rendez-vous, un rappel, une tâche datée ou un réveil : {"titre": "court", "date": "AAAA-MM-JJ", "heure": "HH:MM" ou null, "type": "rdv" | "rappel" | "tache" | "reveil"}]}
+Renvoie un objet JSON : {"faits": [0 à 3 faits NOUVEAUX et durables que Luva a dits lui-même sur sa vie, ses objectifs, ses habitudes, ses blocages ou ses préférences, en phrases courtes à la troisième personne ; rien de déjà connu], "priorite": la priorité du jour si Luva vient d'en fixer une clairement, sinon null, "sport": true si Luva dit avoir fait du sport aujourd'hui, sinon null, "nouvelles_demandes": [0 à 2 besoins ou problèmes concrets que Luva vient de demander au coach de l'aider à résoudre et qui ne sont pas encore réglés, en une phrase courte ; rien de déjà listé], "demandes_reglees": [numéros des demandes ouvertes ci-dessous que Luva considère maintenant réglées ou satisfaites], "moral": si Luva vient d'exprimer son état, un entier 1 (bas, triste, fatigué), 2 (stressé, anxieux), 3 (moyen), 4 (bien) ou 5 (en feu, très motivé), sinon null, "agenda": [0 à 3 objets seulement si Luva demande clairement de noter un rendez-vous, un rappel, une tâche datée ou un réveil : {"titre": "court", "date": "AAAA-MM-JJ", "heure": "HH:MM" ou null, "type": "rdv" | "rappel" | "tache" | "reveil"}]}
 Aujourd'hui nous sommes le ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} (${TODAY()}). Convertis « demain », « jeudi », « dans 2 jours » en date exacte.`,{modelTier:'quick',cache:false});
     if(!r) return;
     const known=new Set((S.profile.notes||[]).map(x=>x.toLowerCase()));
@@ -723,6 +729,9 @@ Aujourd'hui nous sommes le ${new Date().toLocaleDateString('fr-FR',{weekday:'lon
     const d=day(); let ch=false;
     if(typeof r.priorite==='string'&&r.priorite.trim()&&!d.priority){d.priority=r.priorite.trim().slice(0,140);ch=true}
     if(r.sport===true&&!d.sport){d.sport=true;ch=true}
+    {const open=(S.requests||[]).filter(x=>!x.done);for(const n of (Array.isArray(r.demandes_reglees)?r.demandes_reglees:[])){const x=open[(+n)-1];if(x){x.done=true;x.doneAt=TODAY()}}
+     for(const t of (Array.isArray(r.nouvelles_demandes)?r.nouvelles_demandes:[])){if(typeof t==='string'&&t.trim()&&!(S.requests||[]).some(x=>x.t.toLowerCase()===t.trim().toLowerCase())){(S.requests=S.requests||[]).push({t:t.trim().slice(0,160),at:TODAY(),done:false})}}
+     S.requests=(S.requests||[]).slice(-30);cache();renderReq()}
     if(Number.isInteger(r.moral)&&r.moral>=1&&r.moral<=5&&r.moral!==d.mood){d.mood=r.moral;paint(d.mood);renderMoods();ch=true}
     if(ch){saveDay(TODAY());renderDay();renderStats()}
   }catch(e){}
@@ -814,7 +823,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.weekPlan=d.weekPlan||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -1238,6 +1247,14 @@ $('#hwManual').onclick=()=>{const h={sleep:num($('#hwSleep').value),steps:num($(
   if([h.sleep,h.steps,h.rhr,h.ex].every(v=>v==null)){$('#hwMsg').textContent='Remplis au moins une case.';return}
   const old=HL()[TODAY()]||{}; for(const k in h) if(h[k]==null&&old[k]!=null) h[k]=old[k]; hwSave(h,'manuel')};
 renderHealth();
+
+/* ---------- DEMANDES EN COURS ---------- */
+function reqCtx(){const o=(S.requests||[]).filter(x=>!x.done);return o.length?'SES DEMANDES ENCORE OUVERTES (à faire avancer jusqu\'à satisfaction) :\n'+o.map(x=>'- '+x.t+' (depuis le '+x.at+')').join('\n'):'SES DEMANDES ENCORE OUVERTES : aucune.'}
+function renderReq(){if(!$('#reqList'))return;const R=S.requests||[];const o=R.map((x,i)=>({x,i})).filter(o=>!o.x.done);
+  $('#reqList').innerHTML=o.length?o.map(({x,i})=>`<div class="pr"><span>${esc(x.t)} <span class="t">${esc(x.at)}</span></span><button class="sb" data-reqok="${i}" type="button">Réglé</button></div>`).join(''):'<p class="sm" style="margin:0">Aucune demande en cours.</p>'}
+$('#reqAdd').onclick=()=>{const v=$('#reqIn').value.trim();if(!v)return;(S.requests=S.requests||[]).push({t:v.slice(0,160),at:TODAY(),done:false});$('#reqIn').value='';cache();renderReq()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-reqok]');if(!b)return;const x=(S.requests||[])[+b.dataset.reqok];if(x){x.done=true;x.doneAt=TODAY();cache();renderReq()}});
+renderReq();
 
 /* ---------- PRIÈRES DANS LE CALENDRIER ---------- */
 function icsDate(d,h){const t=Math.round(fix(h,24)*60),dd=new Date(d);return dd.getFullYear()+pad(dd.getMonth()+1)+pad(dd.getDate())+'T'+pad(Math.floor(t/60)%24)+pad(t%60)+'00'}
