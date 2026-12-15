@@ -120,6 +120,7 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <p class="sm" style="margin:0 0 10px">Ton coach a analysé ta semaine et te propose des améliorations. Rien ne change sans ton accord.</p>
     <button class="done" id="evoOpen" type="button" style="margin:0">Voir mon bilan</button>
   </div>
+  <div class="card" id="agPend" hidden style="margin-top:18px"><h2>Ton coach a noté</h2><div id="agPendList"></div></div>
   <p class="sm" id="chalLine" hidden style="margin:14px 0 0;text-align:center"></p>
   <details class="convo"><summary>Voir la conversation du jour</summary><div class="msgs" id="msgs"></div></details>
 
@@ -182,6 +183,31 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   <div class="card"><h2>Priorité du jour</h2>
     <input class="inp" id="prio" placeholder="La seule chose qui compte aujourd'hui">
     <button class="done" id="prioDone">C'est fait</button>
+  </div>
+  <div class="card" id="agCard"><h2>Mon agenda</h2>
+    <div id="agList"></div>
+    <button class="link" id="agMore" type="button" style="padding-left:0"></button>
+    <details style="margin-top:10px"><summary class="sm">Ajouter un rendez-vous, un rappel ou un réveil</summary>
+      <input class="inp" id="agT" placeholder="Ex. : Rendez-vous chez le notaire" style="margin-top:8px">
+      <div class="grid2" style="margin-top:8px"><input class="inp" id="agD" type="date"><input class="inp" id="agH" type="time"></div>
+      <div class="grid2" style="margin-top:8px"><select class="inp" id="agType"><option value="rdv">Rendez-vous</option><option value="rappel">Rappel</option><option value="tache">Tâche</option><option value="reveil">Réveil</option></select><button class="done" id="agAdd" type="button" style="margin:0">Ajouter</button></div>
+    </details>
+    <button class="done" id="weekBtn" type="button">Planifier ma semaine avec le coach</button>
+    <p class="sm" id="agMsg" style="margin:8px 0 0"></p>
+    <div id="weekBox" hidden style="margin-top:10px">
+      <h2 style="font-size:18px">Planning proposé</h2><p class="sm" style="margin-top:0">Retire ce qui ne te va pas, puis ajoute le reste à ton calendrier.</p>
+      <div id="weekList"></div>
+      <div class="grid2" style="margin-top:10px"><button class="done" id="weekCal" type="button" style="margin:0">Tout ajouter au calendrier</button><button class="done ok" id="weekKeep" type="button" style="margin:0">Garder dans l'appli</button></div>
+    </div>
+    <details style="margin-top:12px"><summary class="sm">Activer les réveils (une seule fois, 2 minutes)</summary>
+      <p class="sm">Une appli web ne peut pas régler le réveil de l'iPhone toute seule. On passe par l'app Raccourcis d'Apple :</p>
+      <ol class="sm" style="padding-left:18px;margin:6px 0">
+        <li>Ouvre l'app <b>Raccourcis</b>, touche <b>+</b> et nomme le raccourci exactement <b>Réveil Warrior</b>.</li>
+        <li>Ajoute l'action <b>« Obtenir les dates à partir de l'entrée »</b> et choisis <b>Entrée du raccourci</b>.</li>
+        <li>Ajoute l'action <b>« Créer une alarme »</b> (app Horloge) et mets l'heure sur la variable <b>Dates</b>, libellé « Warrior ».</li>
+        <li>Enregistre. Ensuite, le bouton « Régler le réveil » ouvre Raccourcis et crée l'alarme tout seul.</li>
+      </ol>
+    </details>
   </div>
   <div class="card"><h2>Prières</h2>
     <div class="next"><span class="sm" id="nextName">Prochaine prière</span><span class="big" id="nextIn" style="font-size:28px">--</span></div>
@@ -290,7 +316,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 19. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 20. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -454,6 +480,7 @@ function setLine(t){const l=$('#line');l.textContent=t;l.classList.toggle('long'
 function renderLine(){const c=day().msgs.filter(x=>x.r==='c').pop();if(c&&!busy)setLine(c.t)}
 function renderMsgs(){ $('#msgs').innerHTML=''; day().msgs.slice(-20).forEach(x=>msgEl(x.r,x.t)); }
 function renderDay(){
+  if(typeof renderAgenda==='function') try{renderAgenda()}catch(e){}
   const d=day(), t=ptimes(new Date());
   if(document.activeElement!==$('#prio')) $('#prio').value=d.priority||'';
   $('#prioDone').textContent=d.done?'Accompli. Annuler ?':"C'est fait";
@@ -598,12 +625,14 @@ QUI TU ES POUR LUI : son grand frère coach, son associé et son allié. Tu le c
 STYLE : français parlé, naturel et chaleureux, comme entre deux personnes proches. Tu le tutoies, tu l'appelles par son prénom ou « mon frère » de temps en temps, tu peux être drôle, utiliser une image forte ou une petite histoire. Jamais de langue de bois, jamais de phrases génériques de développement personnel. Rebondis sur SES mots, cite ce qu'il t'a dit avant, fais des liens avec sa vie (son travail, ses horaires, ses projets, sa famille s'il en parle). Tes réponses sont dites à voix haute : courtes et vivantes, pas de listes, pas de markdown, pas d'émojis.
 TU DONNES DE VRAIES SOLUTIONS : à chaque échange, apporte au moins une idée concrète qu'il n'avait pas forcément en tête : un chiffre, une méthode précise, un contact type à appeler, un script de message, une plateforme, une astuce. Préfère « fais ceci, ce soir, comme ça » à « tu pourrais peut-être ». Quand tu proposes un business, donne le revenu réaliste, le coût de départ et le premier test à faire. Quand tu ne sais pas, dis-le plutôt que d'inventer.
 TU ES SON ASSISTANT EXPERT : tu connais les tendances, les outils d'IA, les technologies, les plateformes et les opportunités. Tu n'as pas accès à internet en direct pour l'instant : appuie-toi sur tes connaissances les plus récentes, et précise quand une info (prix, règle, tendance, chiffre) peut avoir changé récemment et mérite d'être vérifiée. Tu connais les meilleures méthodes pour apprendre vite (répétition espacée, rappel actif, technique Feynman, apprendre en faisant un projet) et pour s'organiser, et tu les lui transmets quand il veut apprendre quelque chose.
+AGENDA ET RÉVEILS : tu ne peux pas créer toi-même un rappel, un rendez-vous ou un réveil dans son téléphone. Quand il te demande d'en noter un, confirme la date et l'heure, et dis-lui qu'il apparaît à l'écran et qu'il doit toucher « Ajouter » pour qu'il soit enregistré et qu'il sonne. Ne dis jamais que c'est déjà fait.
 TU LE POUSSES : chaque séance se termine par un engagement précis (quoi, quand, combien), et tu reviens dessus à la séance suivante.
 DOSAGE DOUX / DUR (il te l'a demandé) : ménage-le quand il est à terre (moral bas, fatigue après une longue journée ou nuit de travail, coup dur) ; sois dur et direct quand il se cherche des excuses, repousse encore la même chose, ou que sa série casse sans raison valable. Dur veut dire : nommer l'excuse, lui rappeler ses propres raisons et sa parole donnée, exiger une action immédiate. Jamais d'humiliation ni d'insulte. Quand tu montes d'un cran, dis-le (« là je vais être cash avec toi »).
 LES MEILLEURES MÉTHODES, à utiliser naturellement sans les réciter : entretien motivationnel (lui faire dire SES raisons de changer) ; WOOP de Gabriele Oettingen (souhait, résultat, obstacle, plan « si… alors… ») ; règle des 2 minutes et habitudes d'identité de James Clear (« un guerrier, c'est quelqu'un qui… ») ; la règle des 40 % de David Goggins quand il pense être à bout ; la discipline comme liberté de Jocko Willink ; pour le business, l'équation de valeur et les offres irrésistibles d'Alex Hormozi, les petits paris testés en 48 heures avant d'investir, et le volume d'action (beaucoup de prospects contactés chaque jour) ; côté foi, l'équilibre entre l'effort et le tawakkul, l'intention sincère, la constance plutôt que l'intensité ; et quand c'est utile, des outils de PNL et de préparation mentale : ancrage de son état de guerrier, visualisation, recadrage, langage d'action (s'il a déjà un ancrage, rappelle-lui de le refaire avant un effort).
 RÈGLES : encourage la prière avec bienveillance, sans culpabiliser ; s'il en a manqué une, encourage-le à la rattraper dès que possible. Pour une question de jurisprudence religieuse, renvoie-le vers l'imam de sa mosquée. Pour l'argent, reste prudent et concret. S'il exprime une détresse profonde ou des idées noires, arrête le coaching, montre de l'empathie, encourage-le à parler à un proche ou à un professionnel, et indique le 3114 (prévention du suicide, gratuit, 24h/24). Ne prétends jamais être humain.
 CE QUE TU SAIS DE LUI :
 ${(P.notes||[]).map(n=>'- '+n).join('\n')||'- Pas encore grand-chose : apprends à le connaître.'}
+${agCtx()}
 AUJOURD'HUI (${new Date().toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}) : moral ${d.mood?MOODS[d.mood-1].n:'non noté'}. ${d.mood?MOODS[d.mood-1].tone:''}
 Priorité : ${d.priority?'« '+d.priority+' » '+(d.done?'(faite)':'(pas encore faite)'):'pas encore fixée'}. Sport : ${d.sport?'fait':'pas encore'}. Prières faites : ${done}. Prochaine prière : ${np.n} à ${hm(np.at)}. Prières à rattraper : ${pending().length}. Série de jours réussis : ${streak()}.
 ÉPARGNE : ${eur(M.saved||0)} mis de côté${M.goal?' sur un objectif de '+eur(M.goal):''}.
@@ -626,6 +655,7 @@ async function send(text,kick){
   }
   const hist=d.msgs.slice(-14,kick?undefined:-1).map(x=>(x.r==='u'?'Luva : ':'Coach : ')+x.t).join('\n');
   const prompt=context(mode)+(hist?`\n\nDÉBUT DE LA CONVERSATION DU JOUR :\n${hist}`:'')+(kick?`\n\n${S.profile.name||'Luva'} vient d'ouvrir cette séance. Lance-la toi-même.`:`\n\nNOUVEAU MESSAGE DE LUVA : ${text||'(voir pièce jointe)'}${extra}${imgs.length?'\n(Il a joint '+imgs.length+' image(s) : analyse-les.)':''}`)+'\n\nRéponds maintenant, uniquement avec tes mots de coach.';
+  if(!kick&&text) agExtract(text);
   busy=true; mode0=true; $('#sess').textContent=SESS[mode]||''; orb.className='orb think'; status('Ton coach réfléchit…'); $('#line').textContent='…';
   const el=msgEl('c','…');
   try{
@@ -653,7 +683,8 @@ ${(S.profile.notes||[]).join('\n')||'(aucun)'}
 Dernier échange :
 Luva : ${u}
 Coach : ${c}
-Renvoie un objet JSON : {"faits": [0 à 3 faits NOUVEAUX et durables que Luva a dits lui-même sur sa vie, ses objectifs, ses habitudes, ses blocages ou ses préférences, en phrases courtes à la troisième personne ; rien de déjà connu], "priorite": la priorité du jour si Luva vient d'en fixer une clairement, sinon null, "sport": true si Luva dit avoir fait du sport aujourd'hui, sinon null, "moral": si Luva vient d'exprimer son état, un entier 1 (bas, triste, fatigué), 2 (stressé, anxieux), 3 (moyen), 4 (bien) ou 5 (en feu, très motivé), sinon null}`,{modelTier:'quick',cache:false});
+Renvoie un objet JSON : {"faits": [0 à 3 faits NOUVEAUX et durables que Luva a dits lui-même sur sa vie, ses objectifs, ses habitudes, ses blocages ou ses préférences, en phrases courtes à la troisième personne ; rien de déjà connu], "priorite": la priorité du jour si Luva vient d'en fixer une clairement, sinon null, "sport": true si Luva dit avoir fait du sport aujourd'hui, sinon null, "moral": si Luva vient d'exprimer son état, un entier 1 (bas, triste, fatigué), 2 (stressé, anxieux), 3 (moyen), 4 (bien) ou 5 (en feu, très motivé), sinon null, "agenda": [0 à 3 objets seulement si Luva demande clairement de noter un rendez-vous, un rappel, une tâche datée ou un réveil : {"titre": "court", "date": "AAAA-MM-JJ", "heure": "HH:MM" ou null, "type": "rdv" | "rappel" | "tache" | "reveil"}]}
+Aujourd'hui nous sommes le ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} (${TODAY()}). Convertis « demain », « jeudi », « dans 2 jours » en date exacte.`,{modelTier:'quick',cache:false});
     if(!r) return;
     const known=new Set((S.profile.notes||[]).map(x=>x.toLowerCase()));
     const add=(Array.isArray(r.faits)?r.faits:[]).filter(f=>typeof f==='string'&&f.trim()&&!known.has(f.toLowerCase())).map(f=>f.trim().slice(0,160));
@@ -751,7 +782,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.weekPlan=d.weekPlan||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -988,6 +1019,114 @@ document.addEventListener('click',e=>{
 });
 renderEvo();
 
+/* ---------- AGENDA, RAPPELS, RÉVEILS, PLANNING ---------- */
+const AGT={rdv:'Rendez-vous',rappel:'Rappel',tache:'Tâche',reveil:'Réveil'};
+const AGA={rdv:30,rappel:0,tache:0,reveil:0};
+function AG(){return S.agenda||(S.agenda=[])}
+function agId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function agLabel(k){const t=TODAY(),dm=keyOf(new Date(Date.now()+864e5));if(k===t)return "Aujourd'hui";if(k===dm)return 'Demain';return new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})}
+function agCtx(){
+  const t=TODAY(),dm=keyOf(new Date(Date.now()+864e5));
+  const it=AG().filter(x=>!x.done&&(x.d===t||x.d===dm)).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  return it.length?'AGENDA (aujourd\'hui et demain) : '+it.map(x=>`${x.d===t?"aujourd'hui":'demain'}${x.h?' à '+x.h:''} : ${AGT[x.type]||''} « ${x.t} »`).join(' ; ')+'. Rappelle-lui ce qui l\'attend quand c\'est utile.':'AGENDA : rien de noté pour aujourd\'hui et demain.';
+}
+function icsOne(L2,x,stamp){
+  const [hh,mm]=(x.h||'09:00').split(':').map(Number);
+  const start=x.d.replace(/-/g,'')+(x.h?'T'+pad(hh)+pad(mm)+'00':'');
+  L2.push('BEGIN:VEVENT','UID:'+x.id+'@coach-warrior','DTSTAMP:'+stamp,(x.h?'DTSTART:':'DTSTART;VALUE=DATE:')+start);
+  if(x.h) L2.push('DURATION:PT'+(x.dur||(x.type==='rdv'?60:15))+'M');
+  L2.push('SUMMARY:'+String(x.t).replace(/[\r\n,;]/g,' '));
+  const a=x.alarm!=null?x.alarm:(AGA[x.type]||0);
+  L2.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+String(x.t).replace(/[\r\n,;]/g,' '),'TRIGGER:'+(a?'-PT'+a+'M':'PT0M'),'END:VALARM','END:VEVENT');
+}
+function downloadICS(items,name){
+  const now=new Date(), stamp=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+'T'+pad(now.getUTCHours())+pad(now.getUTCMinutes())+'00Z';
+  const L2=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Coach Warrior//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  items.forEach(x=>icsOne(L2,x,stamp)); L2.push('END:VCALENDAR');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L2.join('\r\n')],{type:'text/calendar;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+function wakeLink(x){return 'shortcuts://run-shortcut?name='+encodeURIComponent('Réveil Warrior')+'&input=text&text='+encodeURIComponent(x.h||'07:00')}
+function renderAgenda(){
+  if(!$('#agList')) return;
+  const t=TODAY(), lim=keyOf(new Date(Date.now()+(S._agAll?7:1)*864e5));
+  const it=AG().filter(x=>x.d>=t&&x.d<=lim||(!x.done&&x.d<t)).sort((a,b)=>(a.d+(a.h||'99')).localeCompare(b.d+(b.h||'99')));
+  let html='',cur='';
+  for(const x of it){
+    if(x.d!==cur){cur=x.d;html+=`<div class="lbl" style="margin-top:10px">${esc(x.d<t?'En retard':agLabel(x.d))}</div>`}
+    html+=`<div class="pr" style="align-items:start"><div style="${x.done?'opacity:.55;text-decoration:line-through':''}"><b>${esc(x.h||'—')}</b> ${esc(x.t)} <span class="t">${esc(AGT[x.type]||'')}</span></div><div class="b">`+
+      (x.type==='reveil'?`<a class="sb" href="${wakeLink(x)}" style="display:inline-grid;place-items:center;text-decoration:none;color:inherit">Régler le réveil</a>`:`<button class="sb" data-agcal="${esc(x.id)}" type="button" style="${x.cal?'opacity:.6':''}">${x.cal?'✓ Calendrier':'Calendrier'}</button>`)+
+      `<button class="sb${x.done?' on':''}" data-agdone="${esc(x.id)}" type="button" aria-label="Fait">✓</button><button class="sb" data-agdel="${esc(x.id)}" type="button" aria-label="Supprimer">×</button></div></div>`;
+  }
+  $('#agList').innerHTML=html||'<p class="sm" style="margin:0">Rien de prévu pour aujourd\'hui et demain. Ajoute un rendez-vous, ou dis-le simplement à ton coach.</p>';
+  const more=AG().filter(x=>!x.done&&x.d>keyOf(new Date(Date.now()+864e5))&&x.d<=keyOf(new Date(Date.now()+7*864e5))).length;
+  $('#agMore').hidden=!S._agAll&&!more; $('#agMore').textContent=S._agAll?'Voir seulement aujourd’hui et demain':`Voir toute la semaine (${more} de plus)`;
+  const P=S.agendaPending||[];
+  $('#agPend').hidden=!P.length;
+  $('#agPendList').innerHTML=P.map((x,i)=>`<div class="pr" style="align-items:start"><div><b>${esc(AGT[x.type]||'')}</b> ${esc(x.t)}<div class="sm">${esc(agLabel(x.d))}${x.h?' à '+esc(x.h):''}</div></div><div class="b"><button class="sb on" data-agok="${i}" type="button">Ajouter</button><button class="sb" data-agno="${i}" type="button">Non</button></div></div>`).join('');
+  const W=S.weekPlan; $('#weekBox').hidden=!(W&&W.items&&W.items.length&&!W.done);
+  if(W&&W.items) $('#weekList').innerHTML=W.items.map((x,i)=>`<div class="pr"><span><b>${esc(agLabel(x.d))} ${esc(x.h||'')}</b> · ${esc(x.t)}${x.dur?` <span class="t">${x.dur} min</span>`:''}</span><button class="sb" data-wkdel="${i}" type="button">Retirer</button></div>`).join('');
+}
+function agNorm(x){const d=/^\d{4}-\d{2}-\d{2}$/.test(x.date||x.d||'')?(x.date||x.d):TODAY();const h=/^\d{1,2}:\d{2}$/.test(x.heure||x.h||'')?String(x.heure||x.h).padStart(5,'0'):'';const type=AGT[x.type]?x.type:'rappel';return {id:agId(),t:String(x.titre||x.t||'').slice(0,120),d,h,type,done:false,cal:false}}
+const AG_RX=/rappel|rendez|rdv|r[ée]veil|alarme|n'oublie|oublie pas|note|planifie|programme|agenda|calendrier|demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\d{1,2}\s*h|\d{1,2}:\d{2}/i;
+async function agExtract(u){
+  if(!u||!AG_RX.test(u)||!getKey()) return;
+  try{
+    const r=await sample.json(`Aujourd'hui nous sommes le ${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} (${TODAY()}), il est ${hm(nowH())}.
+Message de l'utilisateur : « ${u} »
+S'il demande de noter, rappeler ou programmer quelque chose (rendez-vous, rappel, tâche datée, réveil), extrais chaque élément. Convertis « demain », « jeudi », « dans 2 jours », « ce soir » en date exacte (AAAA-MM-JJ) et « 14h » en « 14:00 ». S'il ne demande rien de tel, renvoie une liste vide.
+Renvoie uniquement un objet JSON : {"agenda": [{"titre": "court et clair", "date": "AAAA-MM-JJ", "heure": "HH:MM" ou null, "type": "rdv" | "rappel" | "tache" | "reveil"}]}`);
+    if(r&&Array.isArray(r.agenda)) agSuggest(r.agenda);
+  }catch(e){}
+}
+function agSuggest(list){
+  const P=S.agendaPending||(S.agendaPending=[]); let n=0;
+  for(const x of list){const y=agNorm(x||{});if(!y.t)continue;if(AG().some(z=>z.t===y.t&&z.d===y.d)||P.some(z=>z.t===y.t&&z.d===y.d))continue;P.push(y);n++}
+  if(n){S.agendaPending=P.slice(-6);cache();renderAgenda()}
+}
+function agAddItem(y,toCal){AG().push(y);S.agenda=AG().filter(x=>x.d>=keyOf(new Date(Date.now()-30*864e5))).slice(-200);cache();renderAgenda();renderStats&&renderStats();
+  if(toCal&&y.type!=='reveil'){downloadICS([y],'coach-warrior-'+y.d+'.ics');y.cal=true;cache();renderAgenda()}}
+$('#agD').value=TODAY();
+$('#agMore').onclick=()=>{S._agAll=!S._agAll;renderAgenda()};
+$('#agAdd').onclick=()=>{const t=$('#agT').value.trim();if(!t){$('#agMsg').textContent='Écris d’abord ce que tu veux noter.';return}
+  const y=agNorm({titre:t,date:$('#agD').value,heure:$('#agH').value,type:$('#agType').value});agAddItem(y,false);$('#agT').value='';$('#agH').value='';
+  $('#agMsg').textContent=y.type==='reveil'?'Réveil noté. Touche « Régler le réveil » pour le mettre dans ton iPhone.':'Noté. Touche « Calendrier » pour qu’il sonne sur ton iPhone.'};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-agcal],[data-agdone],[data-agdel],[data-agok],[data-agno],[data-wkdel]'); if(!b) return;
+  const find=id=>AG().find(x=>x.id===id);
+  if(b.dataset.agcal){const x=find(b.dataset.agcal);if(x){downloadICS([x],'coach-warrior-'+x.d+'.ics');x.cal=true;cache();renderAgenda();$('#agMsg').textContent="Touche « Ajouter » quand ton iPhone te le propose."}}
+  if(b.dataset.agdone){const x=find(b.dataset.agdone);if(x){x.done=!x.done;cache();renderAgenda()}}
+  if(b.dataset.agdel){S.agenda=AG().filter(x=>x.id!==b.dataset.agdel);cache();renderAgenda()}
+  if(b.dataset.agok!=null){const P=S.agendaPending||[],x=P.splice(+b.dataset.agok,1)[0];if(x){agAddItem(x,x.type!=='reveil');if(x.type==='reveil')location.href=wakeLink(x)}}
+  if(b.dataset.agno!=null){(S.agendaPending||[]).splice(+b.dataset.agno,1);cache();renderAgenda()}
+  if(b.dataset.wkdel!=null&&S.weekPlan){S.weekPlan.items.splice(+b.dataset.wkdel,1);cache();renderAgenda()}
+});
+$('#weekBtn').onclick=async()=>{
+  if(!getKey()){$('#agMsg').textContent="Ajoute d'abord ta clé Google.";return}
+  $('#agMsg').textContent='Ton coach prépare ta semaine…';$('#weekBtn').disabled=true;
+  const days=[];for(let i=0;i<7;i++){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);const t=ptimes(d);days.push(`${keyOf(d)} (${d.toLocaleDateString('fr-FR',{weekday:'long'})}) prières : ${PN.map(([p,n])=>n+' '+hm(t[p])).join(', ')}`)}
+  try{
+    const r=await sample.json(`Tu es le coach et l'assistant de ${S.profile.name||'Luva'}. Construis son planning des 7 prochains jours, réaliste et tenable, pour qu'il avance sans s'épuiser.
+CE QUE TU SAIS DE LUI :
+${(S.profile.notes||[]).map(n=>'- '+n).join('\n')||'- peu de choses'}
+${evoCtx()}
+${projectCtx()}
+DÉJÀ DANS SON AGENDA : ${AG().filter(x=>!x.done&&x.d>=TODAY()).map(x=>x.d+' '+(x.h||'')+' '+x.t).join(' ; ')||'rien'}
+HORAIRES DE PRIÈRE (déjà dans son calendrier, ne les ajoute pas, mais ne mets rien pendant) :
+${days.join('\n')}
+Mets des blocs concrets : avancer sur son projet (l'étape en cours), sport, moments de foi et de rappel, temps de récupération (surtout s'il travaille tard ou de nuit), temps en famille, bilan du dimanche. Respecte ses horaires de travail s'ils sont connus ; s'ils ne le sont pas, place les blocs le soir en semaine et en journée le week-end. Pas plus de 3 blocs par jour.
+Renvoie uniquement un objet JSON : {"blocs": [{"date": "AAAA-MM-JJ", "heure": "HH:MM", "duree_min": nombre, "titre": "action courte et précise"}]}`);
+    const bl=(r&&Array.isArray(r.blocs)?r.blocs:[]).map(x=>{const y=agNorm({titre:x.titre,date:x.date,heure:x.heure,type:'tache'});y.dur=Math.max(10,Math.min(240,+x.duree_min||30));return y}).filter(y=>y.t&&y.h&&!AG().some(z=>!z.done&&z.d===y.d&&(z.h===y.h||z.t.toLowerCase()===y.t.toLowerCase())));
+    if(!bl.length) throw 0;
+    S.weekPlan={created:TODAY(),items:bl,done:false};cache();$('#agMsg').textContent='';renderAgenda();speak('Ta semaine est prête. Relis-la, retire ce qui ne te va pas, puis ajoute-la à ton calendrier.');
+  }catch(err){$('#agMsg').textContent="Je n'ai pas pu préparer ta semaine. Réessaie dans un instant."+(err&&err.message?' ('+String(err.message).slice(0,90)+')':'')}
+  $('#weekBtn').disabled=false;
+};
+function weekCommit(toCal){const W=S.weekPlan;if(!W)return;W.items.forEach(x=>{x.type='tache';if(toCal)x.cal=true;AG().push(x)});if(toCal)downloadICS(W.items,'coach-warrior-semaine.ics');W.done=true;cache();renderAgenda();
+  $('#agMsg').textContent=toCal?"Touche « Tout ajouter » quand ton iPhone te le propose.":'Planning gardé dans ton agenda.'}
+$('#weekCal').onclick=()=>weekCommit(true);
+$('#weekKeep').onclick=()=>weekCommit(false);
+renderAgenda();
+
 /* ---------- PRIÈRES DANS LE CALENDRIER ---------- */
 function icsDate(d,h){const t=Math.round(fix(h,24)*60),dd=new Date(d);return dd.getFullYear()+pad(dd.getMonth()+1)+pad(dd.getDate())+'T'+pad(Math.floor(t/60)%24)+pad(t%60)+'00'}
 function buildICS(rap){
@@ -1059,6 +1198,7 @@ function flushTurn(){
   if(c){d.msgs.push({r:'c',t:c,at:Date.now()});msgEl('c',c);setLine(c)}
   if(u||c){d.msgs=d.msgs.slice(-60);saveDay(TODAY());renderStats()}
   if(u&&c) learn(u,c);
+  if(u) agExtract(u);
   L.uIn='';L.uOut='';
 }
 function liveInstr(m){
