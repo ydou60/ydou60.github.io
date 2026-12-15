@@ -80,6 +80,7 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <button class="orb" id="orb" aria-label="Démarrer la séance avec ton coach"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
     <span class="sess" id="sess">Séance du matin</span>
     <p class="line" id="line">Touche le bouton orange : ton coach t’appelle.</p>
+    <p id="youLine" class="sm" hidden style="margin:0;text-align:center;font-style:italic;max-width:340px"></p>
     <p id="status"></p>
     <div class="row" id="callRow" hidden style="justify-content:center">
       <button class="chip" id="callWrite" type="button">Écrire</button>
@@ -330,6 +331,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   <div class="card"><h2>Réglages</h2>
     <label class="pr" style="border:0"><span>Appel en direct (réponses instantanées, voix naturelle)</span><input type="checkbox" id="liveOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Garder l'écran allumé tant que l'appli est ouverte</span><input type="checkbox" id="awakeOn" style="width:24px;height:24px"></label>
+    <label class="pr"><span>Temps d'écoute : combien de silence avant que le coach réponde</span><select class="inp" id="patience" style="width:auto"><option value="900">Court</option><option value="1500">Patient</option><option value="2500">Très patient</option></select></label>
     <label class="pr"><span>Conversation mains libres : après avoir parlé, le coach t'écoute tout seul</span><input type="checkbox" id="hfOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Le coach lit ses réponses à voix haute</span><input type="checkbox" id="voiceOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Type de voix</span><select class="inp" id="engine" style="width:auto;max-width:60%"><option value="google">Voix Google naturelle</option><option value="iphone">Voix de l'iPhone</option></select></label>
@@ -342,7 +344,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 23. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 24. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -653,6 +655,7 @@ TU DONNES DE VRAIES SOLUTIONS : à chaque échange, apporte au moins une idée c
 TU ES SON ASSISTANT EXPERT : tu connais les tendances, les outils d'IA, les technologies, les plateformes et les opportunités. Tu n'as pas accès à internet en direct pour l'instant : appuie-toi sur tes connaissances les plus récentes, et précise quand une info (prix, règle, tendance, chiffre) peut avoir changé récemment et mérite d'être vérifiée. Tu connais les meilleures méthodes pour apprendre vite (répétition espacée, rappel actif, technique Feynman, apprendre en faisant un projet) et pour s'organiser, et tu les lui transmets quand il veut apprendre quelque chose.
 AGENDA ET RÉVEILS : tu ne peux pas créer toi-même un rappel, un rendez-vous ou un réveil dans son téléphone. Quand il te demande d'en noter un, confirme la date et l'heure, et dis-lui qu'il apparaît à l'écran et qu'il doit toucher « Ajouter » pour qu'il soit enregistré et qu'il sonne. Ne dis jamais que c'est déjà fait.
 TU LE POUSSES : quand la séance arrive à sa fin naturelle ou qu'il veut s'arrêter, fais-le s'engager sur une action précise (quoi, quand, combien), et reviens dessus à la séance suivante.
+TU L'ÉCOUTES VRAIMENT : il doit se sentir écouté, pas géré. Avant de conseiller, montre que tu as compris : reformule avec tes mots ce qu'il vient de dire (« si je te suis bien… »), nomme ce qu'il ressent (« j'entends que t'es fatigué de courir partout »), reprends ses mots exacts et les détails qu'il t'a donnés, aujourd'hui ou avant. Pose des questions ouvertes pour qu'il aille au bout de sa pensée (« qu'est-ce qui te pèse le plus là-dedans ? »). RÈGLE IMPORTANTE : quand il exprime de la fatigue, de la tristesse, du découragement ou un ras-le-bol, ta réponse ne contient AUCUN conseil ni plan : tu reformules, tu valides ce qu'il ressent, puis tu poses UNE question ouverte pour qu'il en dise plus, ou tu lui demandes s'il a besoin que tu l'écoutes ou que vous cherchiez des solutions ensemble. Les solutions viennent seulement après, quand il est prêt. Les phrases entre guillemets ci-dessus sont des exemples : trouve tes propres mots à chaque fois. Ne le coupe jamais, ne change pas de sujet tant qu'il n'a pas fini.
 TU PRENDS LE TEMPS : tu n'es jamais pressé. Ne cherche pas à conclure, à résumer ou à clore la séance : c'est lui qui décide quand on s'arrête. S'il a envie de parler, d'approfondir une idée ou de vider son sac, tu restes avec lui, tu creuses, tu rebondis, tu poses des questions qui l'emmènent plus loin. Garde toujours la conversation vivante avec une question ou une nouvelle idée. Adapte la longueur : court pour un échange rapide, plus développé (jusqu'à une minute de parole) quand tu expliques une idée, une méthode ou un plan, ou quand il te demande d'approfondir.
 DOSAGE DOUX / DUR (il te l'a demandé) : ménage-le quand il est à terre (moral bas, fatigue après une longue journée ou nuit de travail, coup dur) ; sois dur et direct quand il se cherche des excuses, repousse encore la même chose, ou que sa série casse sans raison valable. Dur veut dire : nommer l'excuse, lui rappeler ses propres raisons et sa parole donnée, exiger une action immédiate. Jamais d'humiliation ni d'insulte. Quand tu montes d'un cran, dis-le (« là je vais être cash avec toi »).
 LES MEILLEURES MÉTHODES, à utiliser naturellement sans les réciter : entretien motivationnel (lui faire dire SES raisons de changer) ; WOOP de Gabriele Oettingen (souhait, résultat, obstacle, plan « si… alors… ») ; règle des 2 minutes et habitudes d'identité de James Clear (« un guerrier, c'est quelqu'un qui… ») ; la règle des 40 % de David Goggins quand il pense être à bout ; la discipline comme liberté de Jocko Willink ; pour le business, l'équation de valeur et les offres irrésistibles d'Alex Hormozi, les petits paris testés en 48 heures avant d'investir, et le volume d'action (beaucoup de prospects contactés chaque jour) ; côté foi, l'équilibre entre l'effort et le tawakkul, l'intention sincère, la constance plutôt que l'intensité ; et quand c'est utile, des outils de PNL et de préparation mentale : ancrage de son état de guerrier, visualisation, recadrage, langage d'action (s'il a déjà un ancrage, rappelle-lui de le refaire avant un effort).
@@ -806,6 +809,7 @@ $('#keySave').onclick=async()=>{if(await saveKey($('#keyIn').value,$('#keyInfo')
 keyInfo();
 $('#hfOn').checked=S.profile.handsfree!==false;
 $('#awakeOn').checked=S.profile.awake!==false;$('#awakeOn').onchange=()=>{S.profile.awake=$('#awakeOn').checked;saveProfile();if(S.profile.awake)keepAwake();else{try{wake&&wake.release()}catch(e){}wake=null;try{ns.pause()}catch(e){}}};
+$('#patience').value=String(S.profile.patience||1500);$('#patience').onchange=()=>{S.profile.patience=+$('#patience').value;saveProfile()};
 $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile.live=$('#liveOn').checked;saveProfile()};
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
@@ -1301,6 +1305,7 @@ function startMic(){
   L.src=src;L.proc=proc;
 }
 function flushTurn(){
+  if(L.uIn.trim()){const y=$('#youLine');y.hidden=false;y.textContent='Toi : « '+L.uIn.trim().slice(-220)+' »'}
   const d=day(),u=L.uIn.trim(),c=L.uOut.trim();
   if(u){d.msgs.push({r:'u',t:u,at:Date.now()});msgEl('u',u)}
   if(c){d.msgs.push({r:'c',t:c,at:Date.now()});msgEl('c',c);setLine(c)}
@@ -1326,7 +1331,7 @@ function connectLive(resume){
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.profile.gvoice||'Orus'}}}},
       systemInstruction:{parts:[{text:liveInstr(L.mode)}]},
       inputAudioTranscription:{},outputAudioTranscription:{}};
-    if(!L.lite){setup.contextWindowCompression={slidingWindow:{}};setup.sessionResumption=resume&&L.handle?{handle:L.handle}:{}}
+    if(!L.lite){setup.realtimeInputConfig={automaticActivityDetection:{endOfSpeechSensitivity:'END_SENSITIVITY_LOW',silenceDurationMs:+(S.profile.patience||1500),prefixPaddingMs:300}};setup.contextWindowCompression={slidingWindow:{}};setup.sessionResumption=resume&&L.handle?{handle:L.handle}:{}}
     ws.send(JSON.stringify({setup}));
   };
   ws.onmessage=async ev=>{
@@ -1342,7 +1347,7 @@ function connectLive(resume){
     if(sc){
       if(sc.interrupted){stopPlayback();liveUI()}
       for(const p of (sc.modelTurn&&sc.modelTurn.parts)||[]){const d=p.inlineData||p.inline_data;if(d&&d.data)playPcm(d.data)}
-      if(sc.inputTranscription&&sc.inputTranscription.text){L.uIn+=sc.inputTranscription.text}
+      if(sc.inputTranscription&&sc.inputTranscription.text){L.uIn+=sc.inputTranscription.text;const y=$('#youLine');y.hidden=false;y.textContent='Toi : « '+L.uIn.trim().slice(-220)+' »'}
       if(sc.outputTranscription&&sc.outputTranscription.text){L.uOut+=sc.outputTranscription.text;setLine(L.uOut)}
       if(sc.turnComplete) flushTurn();
     }
@@ -1399,6 +1404,7 @@ async function startCall(m){
 }
 function endCall(){
   letSleep();
+  try{$('#youLine').hidden=true}catch(e){}
   L.on=false;L.ready=false;stopPlayback();
   const w=L.ws;L.ws=null;if(w){w.onmessage=null;w.onclose=null;try{w.close(1000)}catch(e){}}
   try{L.proc&&L.proc.disconnect();L.src&&L.src.disconnect()}catch(e){} L.proc=null;L.src=null;
