@@ -42,7 +42,7 @@ button{cursor:pointer;border:0;background:none}
 <main class="app">
 <header class="top">
   <div><p id="today">Aujourd'hui</p><h1 id="hello">Debout, Luva.</h1><p id="energyLine" hidden style="margin:6px 0 0;font-weight:600"></p></div>
-  <div class="streak" title="Jours d'affilée avec ta priorité accomplie"><b id="streak">0</b><span>jours</span></div>
+  <div style="display:flex;gap:8px;align-items:center"><div class="streak" title="Jours d'affilée avec ta priorité accomplie"><b id="streak">0</b><span>jours</span></div><button class="gear" data-v="me" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 14.6H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.4 4V4a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8"/></svg></button></div>
 </header>
 
 <style>
@@ -57,7 +57,7 @@ button{cursor:pointer;border:0;background:none}
 .sess{font-size:13px;font-weight:700;color:var(--acc)}
 .line{margin:0;text-align:center;font-size:21px;line-height:1.35;font-weight:600;max-width:340px;white-space:pre-wrap}
 #status{margin:0;color:var(--soft);font-size:14px;text-align:center;min-height:20px}
-.micwrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:18px;position:sticky;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:4}
+.micwrap{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:14px}
 .line.long{font-size:18px}
 .bigmic{width:76px;height:76px;border-radius:50%;background:var(--acc);color:#0D1310;display:grid;place-items:center}
 .bigmic svg{width:30px;height:30px}
@@ -98,10 +98,11 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <div class="grid2"><input class="inp" id="keyIn2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AQ.…"><button class="done" id="keySave2" type="button" style="margin:0">Valider</button></div>
     <p class="sm" id="keyMsg2" style="margin:8px 0 0"></p>
   </div>
+  <div class="nowc" id="nowCard"><span class="k">Maintenant</span><div class="a"><b id="nowMain">--</b><span id="nowAt"></span></div><div class="sm" id="nowNext" style="margin-top:4px"></div></div>
   <div class="micwrap">
-    <button class="bigmic" id="bigmic" aria-label="Répondre au coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    <span style="font-size:14px;color:var(--soft)">Touche pour répondre</span>
-    <button class="chip" id="writeBtn" type="button" style="margin-top:6px">Écrire au coach (mode discret)</button>
+    <div id="micOnly" style="display:flex;flex-direction:column;align-items:center;gap:6px"><button class="bigmic" id="bigmic" aria-label="Répondre au coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <span style="font-size:14px;color:var(--soft)">Touche pour répondre</span></div>
+    <div class="row quick" id="quickRow"><button class="ghost" id="writeBtn" type="button">Écrire</button><button class="ghost sos" data-v="sos" type="button">SOS envie</button></div>
     <button class="link" id="moreBtn" aria-expanded="false">Autre séance</button>
   </div>
   <div id="more" hidden>
@@ -111,11 +112,7 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <div class="lbl">Ton moral, si tu préfères le dire d'un geste</div>
     <div class="row moods" id="moods"></div>
   </div>
-  <div class="tiles">
-    <button class="tile" data-v="day"><span>Priorité</span><b id="tPrio">À fixer</b></button>
-    <button class="tile" data-v="day"><span>Prière</span><b id="tPray">--</b></button>
-    <button class="tile" data-v="day"><span>Sport</span><b id="tSport">Pas encore</b></button>
-  </div>
+  <div hidden><b id="tPrio"></b><b id="tPray"></b><b id="tSport"></b></div>
   <div class="card" id="evoCard" hidden style="border:2px solid var(--acc);margin-top:18px">
     <h2>Ton bilan de la semaine est prêt</h2>
     <p class="sm" style="margin:0 0 10px">Ton coach a analysé ta semaine et te propose des améliorations. Rien ne change sans ton accord.</p>
@@ -180,12 +177,14 @@ body[data-v]:not([data-v=coach]) .top{display:none}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 </style>
 <section class="view" id="v-day">
-  <h2 class="vt">Ma journée</h2>
+  <div class="next" style="margin-top:6px"><h2 class="vt" style="margin:0">Aujourd'hui</h2><span class="sm" id="dayDate"></span></div>
+  <div class="stats3"><div class="st"><span>Énergie</span><b id="stE" style="color:var(--acc)">--</b></div><div class="st"><span>Calories restantes</span><b id="stK">--</b></div><div class="st"><span>Pas</span><b id="stS">--</b></div></div>
+  <div class="card tl" id="tl"></div>
   <div class="card"><h2>Priorité du jour</h2>
     <input class="inp" id="prio" placeholder="La seule chose qui compte aujourd'hui">
     <button class="done" id="prioDone">C'est fait</button>
   </div>
-  <div class="card" id="hwCard"><h2>Ma montre · Apple Watch</h2>
+  <details class="card fold" id="hwCard"><summary><h2>Ma montre · Apple Watch</h2></summary>
     <div class="next"><span class="big" id="hwScore">--</span><span class="sm" id="hwLabel">Pas encore de données aujourd'hui</span></div>
     <div class="bar"><i id="hwBar" style="width:0"></i></div>
     <div id="hwStats" class="sm" style="margin-top:10px"></div>
@@ -210,8 +209,8 @@ body[data-v]:not([data-v=coach]) .top{display:none}
       </ol>
       <p class="sm">Pas de panique si le texte est un peu en vrac : ton coach sait le lire.</p>
     </details>
-  </div>
-  <div class="card" id="agCard"><h2>Mon agenda</h2>
+  </details>
+  <details class="card fold" id="agCard"><summary><h2>Agenda et semaine</h2></summary>
     <div id="agList"></div>
     <button class="link" id="agMore" type="button" style="padding-left:0"></button>
     <details style="margin-top:10px"><summary class="sm">Ajouter un rendez-vous, un rappel ou un réveil</summary>
@@ -235,8 +234,8 @@ body[data-v]:not([data-v=coach]) .top{display:none}
         <li>Enregistre. Ensuite, le bouton « Régler le réveil » ouvre Raccourcis et crée l'alarme tout seul.</li>
       </ol>
     </details>
-  </div>
-  <div class="card"><h2>Prières</h2>
+  </details>
+  <details class="card fold"><summary><h2>Prières et rattrapages</h2></summary>
     <div class="next"><span class="sm" id="nextName">Prochaine prière</span><span class="big" id="nextIn" style="font-size:28px">--</span></div>
     <div id="prayers"></div>
     <div id="qada"></div>
@@ -245,20 +244,21 @@ body[data-v]:not([data-v=coach]) .top{display:none}
       <select class="inp" id="asr" style="margin-top:8px"><option value="1">Asr : école majoritaire (ombre ×1)</option><option value="2">Asr : école hanafite (ombre ×2)</option></select>
       <p class="sm">Horaires calculés à la minute près. Compare-les une fois avec ta mosquée et change la méthode si besoin.</p>
     </details>
-  </div>
-  <div class="card"><h2>Rappels dans ton calendrier</h2>
+  </details>
+  <details class="card fold"><summary><h2>Rappels dans ton calendrier</h2></summary>
     <p class="sm" style="margin-top:0">Les 5 prières des 30 prochains jours, avec une alarme à chaque fois, directement dans le Calendrier de ton iPhone. Elles sonnent même appli fermée.</p>
     <label class="pr" style="border:0"><span>Ajouter aussi mon rappel du jour (15 min) à</span><input class="inp" id="rapTime" type="time" style="width:auto"></label>
     <button class="done" id="icsBtn" type="button">Ajouter à mon calendrier</button>
     <p class="sm" id="icsMsg" style="margin:8px 0 0"></p>
-  </div>
-  <div class="card"><h2>Sport</h2>
+  </details>
+  <details class="card fold"><summary><h2>Sport fait sans programme</h2></summary>
     <div class="grid2"><input class="inp" id="sportMin" type="number" inputmode="numeric" min="0" placeholder="Minutes"><button class="done" id="sportDone" style="margin:0">Sport fait</button></div>
     <p class="sm" id="sportWeek" style="margin:10px 0 0"></p>
-  </div>
+  </details>
 </section>
 
 <section class="view" id="v-project">
+  <button class="back" data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Progrès</button>
   <h2 class="vt">Mon projet</h2>
   <div class="card" id="pjEmpty">
     <h2>Lance ton projet</h2>
@@ -285,6 +285,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
 </section>
 
 <section class="view" id="v-evo">
+  <button class="back" data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Progrès</button>
   <h2 class="vt">Mon évolution</h2>
   <div class="card"><h2>Bilan de la semaine</h2><p id="evoText" style="margin:0;white-space:pre-wrap">Aucun bilan pour l'instant.</p>
     <button class="done ok" id="evoListen" type="button">Écouter le bilan</button>
@@ -297,6 +298,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
 </section>
 
 <section class="view" id="v-money">
+  <button class="back" data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Progrès</button>
   <h2 class="vt">Mon argent</h2>
   <div class="card hero"><span class="sm" style="font-weight:600">Mis de côté</span>
     <div class="next"><span class="big" id="saved">0 €</span><span class="sm" id="goalTxt">Objectif : à définir</span></div>
@@ -312,8 +314,8 @@ body[data-v]:not([data-v=coach]) .top{display:none}
 </section>
 
 <section class="view" id="v-me">
-  <h2 class="vt">Moi</h2>
-  <button class="done" data-v="evo" type="button" style="margin-top:8px">Mon évolution : bilans, améliorations, idées</button>
+  <button class="back" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Coach</button>
+  <h2 class="vt">Réglages</h2>
   <div class="card"><h2>Mes demandes en cours</h2><p class="sm" style="margin-top:0">Ton coach y revient jusqu'à ce que ce soit réglé.</p><div id="reqList"></div>
     <div class="grid2" style="margin-top:10px"><input class="inp" id="reqIn" placeholder="Une demande pour ton coach"><button class="done" id="reqAdd" type="button" style="margin:0">Ajouter</button></div></div>
   <div class="card"><h2>Ce que ton coach sait de toi</h2>
@@ -346,8 +348,225 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 27. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 28. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
+
+<style>
+[hidden]{display:none!important}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;color:var(--soft);font-size:14px;font-weight:600}
+.back svg{width:20px;height:20px}
+.gear{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ink)}
+.gear svg{width:22px;height:22px}
+.ghost{min-height:48px;border-radius:14px;border:1px solid var(--line);background:transparent;font-weight:600;font-size:15px;padding:0 14px}
+.ghost.sos{border-color:rgba(127,200,232,.45);color:#9FD6EE}
+.quick{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-top:4px}
+body.incall #quickRow,body.incall #nowCard,body.incall #moreBtn{display:none!important}
+.nowc{background:rgba(23,32,26,.86);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:20px}
+.nowc .k{font-size:12px;font-weight:600;color:var(--soft)}
+.nowc .a{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
+.nowc .a b{font-size:17px}
+.nowc .a span{font-family:Anton,sans-serif;font-size:20px;color:var(--acc)}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.st{background:rgba(23,32,26,.86);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left}
+.st span{font-size:11px;color:var(--soft);display:block}
+.st b{font-family:Anton,sans-serif;font-weight:400;font-size:22px;line-height:1.1}
+.tl{padding:4px 14px}
+.tli{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);width:100%;text-align:left}
+.tli:first-child{border-top:0}
+.tli .h{width:44px;flex:none;font-size:13px;font-weight:600;color:var(--soft)}
+.tli .c{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--k);display:grid;place-items:center}
+.tli.dn .c{background:var(--k)}
+.tli .c svg{width:14px;height:14px;opacity:0}
+.tli.dn .c svg{opacity:1}
+.tli .x{display:flex;flex-direction:column;flex:1}
+.tli .x b{font-size:15px;font-weight:600}
+.tli .x i{font-style:normal;font-size:12px;color:var(--k)}
+.tli.dn{opacity:.55}.tli.dn .x b{text-decoration:line-through}
+.fab{position:fixed;right:max(20px,calc(50% - 260px));bottom:calc(env(safe-area-inset-bottom) + 92px);width:60px;height:60px;border-radius:50%;background:var(--acc);color:#0D1310;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:6}
+.fab svg{width:28px;height:28px}
+body:not([data-v=day]) .fab{display:none}
+body:not([data-v]) .fab{display:none}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0}
+details.fold>summary::after{content:'+';font-size:22px;color:var(--soft)}
+details.fold[open]>summary{margin-bottom:10px}
+details.fold[open]>summary::after{content:'–'}
+.sheet{position:fixed;inset:0;z-index:15;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:560px;background:#141C17;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+.sheet .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0 6px;border-top:1px solid var(--line);font-size:16px;font-weight:600;text-align:left}
+.sheet .opt:first-of-type{border-top:0}
+.sheet .opt i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:18px;background:rgba(255,255,255,.07)}
+.verdict{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.v-bon{background:rgba(155,210,122,.16);color:#9BD27A}.v-moyen{background:rgba(242,193,78,.16);color:#F2C14E}.v-eviter{background:rgba(255,90,78,.16);color:#FF8A80}
+.photo{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:18px;background:#1E2A22;display:block;margin-top:12px}
+body.sosmode .bg{background:#0B171D!important}
+.ring{width:110px;height:110px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:Anton,sans-serif;font-size:28px}
+.halt .chip.on{background:#7FC8E8;border-color:#7FC8E8;color:#0B171D}
+.blue{background:#7FC8E8!important;color:#0B171D!important}
+.exr{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);width:100%;text-align:left}
+.exr:first-child{border-top:0}
+.exr .fig{width:56px;height:56px;flex:none;border-radius:14px;background:rgba(242,193,78,.12)}
+.exr .x{flex:1;display:flex;flex-direction:column}
+.exr .x b{font-size:15px}
+.exr .x span{font-size:12px;color:var(--soft)}
+.exr .s{font-size:13px;font-weight:600;white-space:nowrap;text-align:right}
+.exr.dn{opacity:.55}
+.bigfig{width:100%;height:auto;display:block;background:rgba(242,193,78,.07);border-radius:16px}
+.cue{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.4}
+.cue:first-child{border-top:0}
+.cue em{width:22px;height:22px;flex:none;border-radius:50%;background:#F2C14E;color:#0D1310;font-size:12px;font-weight:700;font-style:normal;display:grid;place-items:center}
+.cam{position:fixed;inset:0;z-index:12;background:#050807;display:flex;flex-direction:column}
+.cam .stage{position:relative;flex:1;overflow:hidden}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .hud{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 12px);display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cam .pill{background:rgba(5,8,7,.72);border-radius:14px;padding:8px 12px}
+.cam .reps{font-family:Anton,sans-serif;font-size:44px;line-height:1;text-align:center}
+.cam .say{position:absolute;left:14px;right:14px;bottom:14px;border-radius:16px;padding:12px 14px;font-weight:700;font-size:17px;line-height:1.35;background:rgba(5,8,7,.8)}
+.cam .say.bad{background:rgba(255,90,78,.95);color:#fff}
+.cam .say.good{background:rgba(155,210,122,.95);color:#0D1310}
+.cam .ctl{padding:12px 14px calc(env(safe-area-inset-bottom) + 14px);display:flex;flex-direction:column;gap:10px;background:#0D1310}
+.cam .chk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cam .chk div{background:#17201A;border-radius:12px;padding:8px 10px;font-size:11px;color:var(--soft)}
+.cam .chk b{display:block;font-size:14px;color:var(--ink)}
+</style>
+
+<section class="view" id="v-prog">
+  <h2 class="vt">Progrès</h2>
+  <div class="card" id="pgProj"></div>
+  <div class="card" id="pgBody">
+    <div class="next"><span class="sm" style="font-weight:600">Mon poids</span><span class="sm" id="wRate" style="color:#9BD27A"></span></div>
+    <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="big" id="wNow" style="color:var(--ink)">--</span><span class="sm" id="wGoalTxt"></span></div>
+    <svg id="wChart" viewBox="0 0 300 70" style="display:block;width:100%;height:70px;margin-top:8px" role="img" aria-label="Courbe de poids"></svg>
+    <div class="grid2" style="margin-top:10px"><input class="inp" id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="Pesée du jour (kg)"><button class="done" id="wAdd" type="button" style="margin:0">Enregistrer</button></div>
+    <p class="sm" style="margin:8px 0 0">Pèse-toi le matin, à jeun, une fois par semaine : c'est la tendance qui compte.</p>
+    <details class="fold" id="nGoalBox" style="margin-top:12px"><summary><span style="font-weight:600">Mon objectif calories</span></summary>
+      <div class="grid2"><input class="inp" id="nAge" type="number" inputmode="numeric" placeholder="Âge"><input class="inp" id="nH" type="number" inputmode="numeric" placeholder="Taille (cm)"></div>
+      <div class="grid2" style="margin-top:8px"><input class="inp" id="nW" type="number" step="0.1" inputmode="decimal" placeholder="Poids actuel (kg)"><input class="inp" id="nG" type="number" step="0.1" inputmode="decimal" placeholder="Poids visé (kg)"></div>
+      <div class="grid2" style="margin-top:8px"><select class="inp" id="nSex"><option value="h">Homme</option><option value="f">Femme</option></select>
+      <select class="inp" id="nAct"><option value="1.2">Peu actif</option><option value="1.375">Un peu actif</option><option value="1.55" selected>Actif</option><option value="1.725">Très actif</option></select></div>
+      <button class="done" id="nSave" type="button">Calculer mon objectif</button>
+      <p class="sm" id="nInfo" style="margin:8px 0 0"></p>
+    </details>
+  </div>
+  <div class="grid2">
+    <button class="card" data-v="money" style="margin:0;text-align:left"><span class="sm" style="font-weight:600">Argent</span><div class="big" id="pgMoney" style="font-size:26px;color:var(--ink)">0 €</div><span class="sm">épargne et projet</span></button>
+    <div class="card" style="margin:0"><span class="sm" style="font-weight:600">Défi de la semaine</span><div id="pgChal" style="font-weight:700;font-size:14px;margin-top:4px">Pas de défi en cours</div></div>
+  </div>
+  <div class="card" style="margin-top:10px"><div class="next"><span class="sm" style="font-weight:600">Sport · 7 derniers jours</span><span class="sm" id="pgSportN"></span></div><div id="pgVol" class="sm"></div></div>
+  <button class="card" data-v="evo" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center"><span><b id="pgEvoT">Mon évolution</b><br><span class="sm" id="pgEvoS">Bilans, améliorations, idées</span></span><span style="font-size:22px;color:var(--soft)">›</span></button>
+</section>
+
+<section class="view" id="v-meal">
+  <button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button>
+  <h2 class="vt" id="mealTitle">Mon repas</h2>
+  <div id="mealStart">
+    <div class="card"><div class="next"><span class="sm" style="font-weight:600">Reste aujourd'hui</span><span class="big" id="mealLeft" style="font-size:28px;color:#9BD27A">--</span></div><div class="bar"><i id="mealBar" style="width:0;background:#9BD27A"></i></div><p class="sm" id="mealEaten" style="margin:8px 0 0"></p></div>
+    <button class="done" id="mealShot" type="button">Prendre mon assiette en photo</button>
+    <button class="done ok" id="fridgeShot" type="button">Photo du frigo : qu'est-ce que je cuisine ?</button>
+    <input type="file" id="mealFile" accept="image/*" capture="environment" hidden>
+    <div class="card"><h2 style="font-size:17px">Pas de photo ?</h2><div class="grid2"><input class="inp" id="mealTxt" placeholder="Ex. : kebab frites coca"><button class="done ok" id="mealTxtGo" type="button" style="margin:0">Analyser</button></div></div>
+    <div class="card" id="mealToday"></div>
+  </div>
+  <div id="mealRes" hidden>
+    <img class="photo" id="mealImg" alt="Ton repas">
+    <p class="sm" id="mealWait" style="text-align:center;margin:10px 0 0"></p>
+    <div id="mealOut" hidden>
+      <div class="next" style="margin-top:14px;align-items:flex-start;gap:10px"><div><b id="mName" style="font-size:17px"></b><div class="sm" id="mRange"></div></div><span class="verdict" id="mVerdict"></span></div>
+      <div class="stats3"><div class="st"><span>Calories</span><b id="mK"></b></div><div class="st"><span>Protéines</span><b id="mP"></b></div><div class="st"><span>Reste après</span><b id="mLeft" style="color:#9BD27A"></b></div></div>
+      <div class="card"><span class="sm" style="font-weight:600;color:var(--acc)">Le conseil du coach</span><p id="mTip" style="margin:4px 0 0;font-size:15px;line-height:1.45"></p></div>
+      <button class="done" id="mAddDay" type="button">Ajouter à ma journée</button>
+      <button class="done ok" id="mRetry" type="button">Reprendre la photo</button>
+    </div>
+    <div id="fridgeOut" class="card" hidden><span class="sm" style="font-weight:600;color:var(--acc)">Ta recette</span><p id="fTxt" style="margin:4px 0 0;white-space:pre-wrap;font-size:15px;line-height:1.5"></p><button class="done ok" id="fBack" type="button">Retour</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-sos">
+  <button class="back" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Fermer</button>
+  <h2 class="vt" style="font-size:36px">L'envie va passer.<br>On la laisse filer.</h2>
+  <div style="display:flex;align-items:center;gap:16px;margin-top:16px">
+    <div class="ring" id="sosRing">10:00</div>
+    <p style="margin:0;font-size:15px;line-height:1.45">Une envie monte, plafonne, puis redescend en 10 à 20 minutes. Tu n'as rien à faire contre elle : tu la regardes passer. Je reste là.</p>
+  </div>
+  <div class="card" style="background:rgba(127,200,232,.08)"><span class="sm" style="color:#9FD6EE;font-weight:600">1 · Tout de suite</span><p style="margin:4px 0 0;font-weight:600">Un grand verre d'eau, puis sors de la pièce où il y a la nourriture. Respire : 4 secondes, bloque 4, souffle 6.</p></div>
+  <div class="card halt" style="background:rgba(127,200,232,.08)"><span class="sm" style="color:#9FD6EE;font-weight:600">2 · C'est quoi, vraiment ?</span>
+    <div class="row" id="halt" style="margin-top:8px"><button class="chip" data-halt="faim">Vraie faim</button><button class="chip" data-halt="fatigue">Fatigue</button><button class="chip" data-halt="stress">Stress</button><button class="chip" data-halt="ennui">Ennui</button><button class="chip" data-halt="colere">Énervé</button></div>
+    <p id="haltTip" style="margin:10px 0 0;font-size:15px;line-height:1.45" hidden></p></div>
+  <div class="card" style="background:rgba(127,200,232,.08)"><span class="sm" style="color:#9FD6EE;font-weight:600">3 · Si tu dois manger</span><p style="margin:4px 0 0;font-weight:600">Yaourt grec ou skyr + un fruit, ou 2 œufs durs. Environ 150 à 200 kcal, ça cale vraiment.</p></div>
+  <button class="done blue" id="sosOk" type="button">C'est passé, j'ai tenu</button>
+  <button class="done ok" id="sosKo" type="button">J'ai craqué</button>
+  <button class="link" id="sosTalk" type="button" style="width:100%;color:#9FD6EE">Parler à mon coach maintenant</button>
+  <p class="sm" id="sosMsg" style="text-align:center"></p>
+</section>
+
+<section class="view" id="v-sport">
+  <button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button>
+  <span class="sm" id="spWeek" style="color:#F2C14E;font-weight:600;display:block"></span>
+  <h2 class="vt" id="spTitle">Ma séance</h2>
+  <div class="card" id="spSetup">
+    <h2 style="font-size:18px">Ton programme sur mesure</h2>
+    <label class="lbl" style="display:block">Ton objectif</label>
+    <select class="inp" id="spGoal"><option value="muscle">Prendre du muscle</option><option value="perte">Perdre du gras en gardant le muscle</option><option value="force">Devenir plus fort</option></select>
+    <label class="lbl" style="display:block">Le muscle à travailler en priorité</label>
+    <select class="inp" id="spFocus"><option value="">Tout le corps</option><option value="pecs">Pectoraux</option><option value="dos">Dos</option><option value="epaules">Épaules</option><option value="bras">Bras</option><option value="jambes">Jambes</option><option value="fessiers">Fessiers</option><option value="abdos">Abdos</option></select>
+    <div class="grid2" style="margin-top:10px"><select class="inp" id="spEq"><option value="maison">Maison, sans matériel</option><option value="halteres">Maison avec haltères</option><option value="salle">Salle de sport</option></select><select class="inp" id="spDays"><option value="2">2 séances / sem.</option><option value="3" selected>3 séances / sem.</option><option value="4">4 séances / sem.</option></select></div>
+    <button class="done" id="spMake" type="button">Créer mon programme</button>
+  </div>
+  <div id="spBox" hidden>
+    <div class="card" id="spProg" style="padding:12px 14px"></div>
+    <div class="card" style="padding:4px 14px" id="spList"></div>
+    <div class="stats3" id="spStats"></div>
+    <button class="done" id="spGo" type="button">Commencer la séance</button>
+    <button class="done ok" id="spEnd" type="button">Terminer la séance</button>
+    <details class="fold card"><summary><h2 style="font-size:16px">Les règles qui font vraiment progresser</h2></summary>
+      <div class="sm" style="line-height:1.55;color:var(--ink)">
+      <p style="margin:0 0 8px"><b>1. Surcharge progressive.</b> Chaque semaine, un peu plus : une répétition ou un peu plus de poids. Sans ça, le muscle n'a aucune raison de grandir.</p>
+      <p style="margin:0 0 8px"><b>2. Assez de séries.</b> Environ 10 à 20 séries par muscle et par semaine, réparties sur 2 séances au moins.</p>
+      <p style="margin:0 0 8px"><b>3. Proche de l'échec.</b> Arrête chaque série quand il te reste 1 à 3 répétitions dans le réservoir. Les séries faciles ne comptent presque pas.</p>
+      <p style="margin:0 0 8px"><b>4. Amplitude complète, descente lente.</b> Descends en 2 à 3 secondes et va loin dans l'étirement : c'est là que le muscle travaille le plus.</p>
+      <p style="margin:0 0 8px"><b>5. Récupération.</b> 48 à 72 h entre deux séances du même muscle, 7 h de sommeil.</p>
+      <p style="margin:0"><b>6. Protéines.</b> Environ 1,6 à 2 g par kilo de poids par jour.</p></div>
+    </details>
+    <button class="link" id="spRedo" type="button" style="width:100%">Changer de programme</button>
+  </div>
+</section>
+
+<section class="view" id="v-demo">
+  <button class="back" data-v="sport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Ma séance</button>
+  <span class="sm" id="dmMuscle" style="color:#F2C14E;font-weight:600;display:block"></span>
+  <h2 class="vt" id="dmName"></h2>
+  <div class="card" style="padding:10px"><div id="dmFig"></div><p class="sm" style="text-align:center;margin:6px 0 0" id="dmPlace"></p></div>
+  <div class="card" id="dmCues" style="padding:6px 14px"></div>
+  <div class="card" style="background:rgba(255,90,78,.12);border-color:rgba(255,90,78,.3)"><b style="color:#FF8A80">Erreur fréquente</b> : <span id="dmErr"></span></div>
+  <div class="card" id="dmSets"></div>
+  <div class="grid2"><button class="done ok" id="dmListen" type="button" style="margin:0">Écouter l'explication</button><button class="done" id="dmGo" type="button" style="margin:0">Avec la caméra</button></div>
+  <button class="done ok" id="dmManual" type="button">Sans caméra : noter ma série</button>
+</section>
+
+<div class="cam" id="cam" hidden>
+  <div class="stage"><video id="camV" playsinline muted autoplay></video><canvas id="camC"></canvas>
+    <div class="hud"><div class="pill"><span class="sm" style="color:#F2C14E;font-weight:600" id="camEx"></span><div class="sm" id="camSet"></div></div><div class="pill"><div class="reps" id="camReps">0</div><div class="sm" id="camTarget" style="text-align:center"></div></div></div>
+    <div class="say" id="camSay">Prépare-toi…</div>
+  </div>
+  <div class="ctl">
+    <div class="chk"><div>Amplitude<b id="ck1">--</b></div><div>Vitesse<b id="ck2">--</b></div><div>Posture<b id="ck3">--</b></div></div>
+    <div class="grid2"><input class="inp" id="camKg" type="number" step="0.5" inputmode="decimal" placeholder="Charge (kg)"><button class="done" id="camDone" type="button" style="margin:0">Série finie</button></div>
+    <button class="done ok" id="camQuit" type="button" style="margin:0">Arrêter la caméra</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden><div>
+  <h2 style="font-size:20px;margin:0 0 8px">Ajouter</h2>
+  <button class="opt" data-add="meal"><i>🍽</i>Photo d'un repas</button>
+  <button class="opt" data-add="rdv"><i>📅</i>Rendez-vous, rappel ou réveil</button>
+  <button class="opt" data-add="sport"><i>💪</i>Ma séance de sport</button>
+  <button class="opt" data-add="poids"><i>⚖</i>Ma pesée</button>
+  <button class="opt" data-add="sos"><i>🌊</i>Envie de craquer</button>
+  <button class="done ok" data-add="close" type="button">Fermer</button>
+</div></div>
+<button class="fab" id="fab" aria-label="Ajouter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+
 </main>
 
 <style>
@@ -360,10 +579,8 @@ nav button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,trans
 </style>
 <nav id="nav">
   <button class="on" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Coach</button>
-  <button data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>Ma journée</button>
-  <button data-v="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18V9M10 18V5M16 18v-6M22 18H2"/></svg>Mon argent</button>
-  <button data-v="project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Projet</button>
-  <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Moi</button>
+  <button data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Aujourd'hui</button>
+  <button data-v="prog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg>Progrès</button>
 </nav>
 
 <style>
@@ -412,7 +629,7 @@ function paint(m){
 /* ---------- état ---------- */
 const defDay=date=>({date,mood:0,priority:'',done:false,prayers:{},sport:false,sportMin:0,msgs:[]});
 const S={uid:'local',profile:{name:'Luva',notes:[],onboarded:false,city:'creil',method:'uoif',asr:1,voice:true,rate:1},money:{goal:0,saved:0,entries:[]},days:{}};
-try{const c=JSON.parse(localStorage.getItem('coachS')||'null');if(c){Object.assign(S.profile,c.profile||{});Object.assign(S.money,c.money||{});S.days=c.days||{}}}catch(e){}
+try{const c=JSON.parse(localStorage.getItem('coachS')||'null');if(c){Object.assign(S.profile,c.profile||{});Object.assign(S.money,c.money||{});S.days=c.days||{};for(const k of Object.keys(c))if(!['profile','money','days','uid'].includes(k))S[k]=c[k]}}catch(e){}
 let mode='libre', busy=false;
 const day=(k=TODAY())=>S.days[k]||(S.days[k]=defDay(k));
 
@@ -524,6 +741,7 @@ function renderDay(){
   if(document.activeElement!==$('#sportMin')) $('#sportMin').value=d.sportMin||'';
   let w=0,mins=0; for(let i=0;i<7;i++){const x=S.days[keyOf(new Date(Date.now()-i*864e5))]; if(x&&x.sport){w++;mins+=+x.sportMin||0}}
   $('#sportWeek').textContent=`Cette semaine : ${w} séance${w>1?'s':''}${mins?`, ${mins} minutes`:''}.`;
+  try{renderTimeline()}catch(e){}
 }
 function tick(){const n=nextPrayer(),h=Math.floor(n.in),m=Math.round((n.in-h)*60);$('#nextName').textContent=`Prochaine : ${n.n} à ${hm(n.at)}`;$('#nextIn').textContent=(h?h+' h ':'')+pad(m%60)+' min'}
 function renderMoney(){
@@ -685,6 +903,8 @@ ${(P.notes||[]).map(n=>'- '+n).join('\n')||'- Pas encore grand-chose : apprends 
 ${reqCtx()}
 ${hwCtx()}
 ${agCtx()}
+${typeof nutriCtx==='function'?nutriCtx():''}
+${typeof sportCtx==='function'?sportCtx():''}
 AUJOURD'HUI (${new Date().toLocaleString('fr-FR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}) : moral ${d.mood?MOODS[d.mood-1].n:'non noté'}. ${d.mood?MOODS[d.mood-1].tone:''}
 Priorité : ${d.priority?'« '+d.priority+' » '+(d.done?'(faite)':'(pas encore faite)'):'pas encore fixée'}. Sport : ${d.sport?'fait':'pas encore'}. Prières faites : ${done}. Prochaine prière : ${np.n} à ${hm(np.at)}. Prières à rattraper : ${pending().length}. Série de jours réussis : ${streak()}.
 ÉPARGNE : ${eur(M.saved||0)} mis de côté${M.goal?' sur un objectif de '+eur(M.goal):''}.
@@ -781,7 +1001,7 @@ document.addEventListener('click',e=>{
     if(orb.classList.contains('speak')){speakGen++;try{audioEl.pause();audioEl.onended&&audioEl.onended();tts?tts.stop():speechSynthesis.cancel()}catch(e){} orb.className='orb'; return}
     if(S.profile.live===false) startMode(autoMode()); else startCall(autoMode());
   }
-  if(b.dataset.v){document.body.dataset.v=b.dataset.v;$$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===b.dataset.v));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0);if(b.dataset.v==='day')renderDay()}
+  if(b.dataset.v) go(b.dataset.v);
   if(b.dataset.pr){setTimeout(renderStats);const d=day();d.prayers[b.dataset.pr]=d.prayers[b.dataset.pr]===b.dataset.st?undefined:b.dataset.st;if(!d.prayers[b.dataset.pr])delete d.prayers[b.dataset.pr];saveDay(TODAY());renderDay()}
   if(b.dataset.qk){const d=S.days[b.dataset.qk];if(d){d.prayers[b.dataset.qp]='rattrapee';saveDay(b.dataset.qk);renderDay()}}
   if(b.dataset.del!=null){S.profile.notes.splice(+b.dataset.del,1);saveProfile();renderNotes()}
@@ -841,7 +1061,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -1306,7 +1526,7 @@ const L={ws:null,on:false,ctx:null,stream:null,src:null,proc:null,next:0,nodes:[
 function b64FromInt16(i16){let s='';const u=new Uint8Array(i16.buffer);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 function liveUI(){
   const on=L.on;
-  $('#hang').hidden=!on; $('#callRow').hidden=!on; $('.micwrap').style.display=on||!getKey()?'none':'';
+  document.body.classList.toggle('incall',on); $('#hang').hidden=!on; $('#callRow').hidden=!on; $('.micwrap').style.display=on||!getKey()?'none':'';
   if(on&&!L.typing) $('#comp').hidden=true;
   if(!on) L.typing=false;
   $('#callMute').textContent=L.micOff?'Réactiver mon micro':'Couper mon micro';
@@ -1466,6 +1686,453 @@ document.addEventListener('visibilitychange',()=>{
   else if(!document.hidden) keepAwake();
   if(!document.hidden&&wasInCall){wasInCall=false;setLine("L'appel s'est coupé quand l'écran s'est éteint. Touche le bouton orange pour reprendre là où on en était.")}
 });
+
+/* ================= VERSION 28 : navigation, nutrition, sport ================= */
+const PARENT={coach:'coach',day:'day',prog:'prog',project:'prog',money:'prog',evo:'prog',meal:'day',sos:'coach',sport:'day',demo:'day',me:''};
+function go(v){
+  if(v!=='sos') document.body.classList.remove('sosmode');
+  document.body.dataset.v=v;
+  $$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===PARENT[v]));
+  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  scrollTo(0,0);
+  if(v==='day') renderDay();
+  if(v==='prog') renderProg();
+  if(v==='meal') mealReset();
+  if(v==='sos') sosStart();
+  if(v==='sport') renderSport();
+  if(v==='coach') renderNow();
+}
+const icoChk='<svg viewBox="0 0 24 24" fill="none" stroke="#0D1310" stroke-width="3.2" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>';
+const hmOf=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+
+/* ---------- nutrition ---------- */
+function NU(){const n=S.nutri||(S.nutri={});n.weights=n.weights||[];n.cravings=n.cravings||[];return n}
+function meals(k=TODAY()){const d=day(k);return d.meals||(d.meals=[])}
+function eaten(k){return meals(k).reduce((a,m)=>a+(+m.kcal||0),0)}
+function protEaten(k){return meals(k).reduce((a,m)=>a+(+m.prot||0),0)}
+function curWeight(){const w=NU().weights;return w.length?w[w.length-1].kg:(NU().w||null)}
+function nTarget(){
+  const n=NU(); if(!n.age||!n.h||!curWeight()) return null;
+  const w=curWeight(), bmr=10*w+6.25*n.h-5*n.age+(n.sex==='f'?-161:5), tdee=bmr*(+n.act||1.55);
+  const lose=n.goal&&n.goal<w;
+  let kcal=Math.round((lose?tdee-500:n.goal&&n.goal>w?tdee+250:tdee)/10)*10;
+  const floor=Math.max(n.sex==='f'?1200:1500,Math.round(bmr/10)*10);
+  if(kcal<floor) kcal=floor;
+  const ref=n.goal&&n.goal<w?n.goal:w;
+  return {kcal,bmr:Math.round(bmr),tdee:Math.round(tdee),prot:Math.round(ref*1.8),floor,lose};
+}
+function kcalLeft(){const t=nTarget();return t?t.kcal-eaten():null}
+function wTrend(){const w=NU().weights;if(w.length<2)return null;const a=w[Math.max(0,w.length-5)],b=w[w.length-1];const days=(new Date(b.d)-new Date(a.d))/864e5;if(days<6)return null;return (b.kg-a.kg)/days*7}
+function nutriCtx(){
+  const t=nTarget(), n=NU(), m=meals();
+  const cr=n.cravings.filter(c=>c.d>=keyOf(new Date(Date.now()-7*864e5)));
+  let s='NUTRITION : ';
+  if(!t) s+='objectif calories pas encore réglé (onglet Progrès).';
+  else s+=`objectif ${t.kcal} kcal/jour (jamais en dessous de ${t.floor}), protéines ${t.prot} g. Aujourd'hui : ${eaten()} kcal et ${protEaten()} g de protéines mangés, il reste ${t.kcal-eaten()} kcal.`;
+  if(m.length) s+=' Repas du jour : '+m.map(x=>`${x.t} ${x.name} (${x.kcal} kcal)`).join(' ; ')+'.';
+  if(curWeight()) s+=` Poids : ${curWeight()} kg${n.goal?', objectif '+n.goal+' kg':''}${wTrend()!=null?', tendance '+(wTrend()>0?'+':'')+wTrend().toFixed(1)+' kg/semaine':''}.`;
+  if(cr.length) s+=` Envies de craquer cette semaine : ${cr.length} (tenu ${cr.filter(c=>c.ok).length} fois ; déclencheurs : ${[...new Set(cr.map(c=>c.why).filter(Boolean))].join(', ')||'non notés'}).`;
+  s+="\nRÈGLES NUTRITION : il veut de vraies méthodes, pas du blabla. Déficit modéré (environ 500 kcal), perte visée environ 0,5 kg par semaine, protéines à chaque repas, légumes et aliments peu transformés, pas de régime extrême ni de jeûne prolongé, jamais sous le plancher de calories. La nourriture peut être une addiction pour lui : jamais de culpabilité, un écart n'efface rien, on reprend au repas suivant. Méthodes : plans « si… alors… », surfer sur l'envie 10 à 20 minutes, vérifier faim / fatigue / stress / ennui, ne pas garder les aliments déclencheurs à la maison, dormir assez. S'il parle de perte de contrôle répétée, de crises ou de culpabilité forte, encourage-le avec douceur à en parler à son médecin ou à un diététicien.";
+  return s;
+}
+function renderMealStart(){
+  const t=nTarget(), e=eaten();
+  $('#mealLeft').textContent=t?(t.kcal-e)+' kcal':'--';
+  $('#mealBar').style.width=t?Math.min(100,e/t.kcal*100)+'%':'0';
+  $('#mealEaten').textContent=t?`${e} kcal mangées sur ${t.kcal} · ${protEaten()} g de protéines sur ${t.prot} g`:"Règle ton objectif dans l'onglet Progrès pour voir ce qu'il te reste.";
+  const m=meals();
+  $('#mealToday').innerHTML='<h2 style="font-size:17px">Mes repas du jour</h2>'+(m.length?m.map((x,i)=>`<div class="pr"><span>${esc(x.t)} · ${esc(x.name)} <span class="t">${x.kcal} kcal · ${x.prot||0} g prot.</span></span><button class="sb" data-mdel="${i}">Retirer</button></div>`).join(''):'<p class="sm" style="margin:0">Aucun repas noté aujourd\'hui.</p>');
+}
+let mealMode='meal', lastMeal=null;
+function mealReset(){$('#mealStart').hidden=false;$('#mealRes').hidden=true;$('#mealTitle').textContent='Mon repas';renderMealStart()}
+async function mealAnalyse(file,txt){
+  if(!getKey()){go('me');return}
+  $('#mealStart').hidden=true;$('#mealRes').hidden=false;$('#mealOut').hidden=true;$('#fridgeOut').hidden=true;
+  $('#mealImg').hidden=!file; if(file) $('#mealImg').src=URL.createObjectURL(file);
+  const t=nTarget(), left=t?t.kcal-eaten():null;
+  if(mealMode==='fridge'){
+    $('#mealTitle').textContent='Mon frigo';$('#mealWait').textContent='Ton coach regarde ce que tu as…';
+    try{const r=await sample(`Tu es un coach nutrition pragmatique. Voici une photo de frigo ou de placard. Propose UNE recette simple (20 minutes maximum) avec ce qu'on voit, riche en protéines et rassasiante${left!=null?', d\'environ '+Math.min(Math.max(left,350),750)+' kcal par portion':''}. Format : nom de la recette, puis ingrédients avec quantités, puis 4 à 6 étapes numérotées courtes, puis calories et protéines estimées par portion. Français simple, sans markdown ni astérisques.`,{images:[file]});
+      $('#mealWait').textContent='';$('#fTxt').textContent=(r.text||'').replace(/[*#]/g,'').trim();$('#fridgeOut').hidden=false}
+    catch(e){$('#mealWait').textContent=errTxt(e)}
+    return;
+  }
+  $('#mealTitle').textContent='Mon repas';$('#mealWait').textContent='Ton coach analyse ton assiette…';
+  const prompt=`Tu es un nutritionniste expert et honnête. ${file?'Analyse ce repas en photo':'Analyse ce repas : « '+txt+' »'}. Estime les portions visibles avec réalisme (cuisine française ou africaine du quotidien, restauration rapide). ${t?`Objectif de la personne : perdre du gras, ${t.kcal} kcal par jour, il lui reste ${left} kcal avant ce repas, protéines visées ${t.prot} g par jour.`:'Objectif : perdre du gras en gardant le muscle.'}
+Réponds en JSON : {"plat": "nom court", "kcal": nombre, "kcal_min": nombre, "kcal_max": nombre, "proteines_g": nombre, "glucides_g": nombre, "lipides_g": nombre, "verdict": "bon" | "moyen" | "eviter", "conseil": "1 ou 2 phrases concrètes en tutoyant, ton grand frère : ce qui est bien, et UNE modification précise et chiffrée pour faire mieux (portion, échange, ajout de protéines ou légumes). Jamais culpabilisant."}. Si ce n'est pas de la nourriture, mets kcal à 0 et explique dans conseil.`;
+  try{
+    const r=await sample.json(prompt,{images:file?[file]:undefined});
+    if(!r||r.kcal==null) throw {code:'error'};
+    lastMeal={name:String(r.plat||txt||'Repas').slice(0,60),kcal:Math.round(+r.kcal||0),prot:Math.round(+r.proteines_g||0),g:Math.round(+r.glucides_g||0),l:Math.round(+r.lipides_g||0)};
+    $('#mealWait').textContent='';$('#mealOut').hidden=false;
+    $('#mName').textContent=lastMeal.name;
+    $('#mRange').textContent=r.kcal_min&&r.kcal_max?`Estimation entre ${Math.round(r.kcal_min)} et ${Math.round(r.kcal_max)} kcal`:'Estimation, à 20 ou 30 % près';
+    const v=r.verdict==='bon'?['Bon choix','v-bon']:r.verdict==='eviter'?['À limiter','v-eviter']:['Moyen','v-moyen'];
+    $('#mVerdict').textContent=v[0];$('#mVerdict').className='verdict '+v[1];
+    $('#mK').textContent=lastMeal.kcal;$('#mP').textContent=lastMeal.prot+' g';
+    $('#mLeft').textContent=left!=null?(left-lastMeal.kcal):'--';$('#mLeft').style.color=left!=null&&left-lastMeal.kcal<0?'#FF8A80':'#9BD27A';
+    $('#mTip').textContent=String(r.conseil||'');
+    if(S.profile.voice!==false) speak(String(r.conseil||''));
+  }catch(e){$('#mealWait').textContent=errTxt(e)}
+}
+function errTxt(e){return e&&e.code==='rate_limited'?'Trop de demandes en une minute : réessaie dans un instant.':e&&e.code==='no_key'?'Ajoute ta clé dans les réglages.':'Analyse impossible pour le moment. Vérifie ta connexion et réessaie.'}
+$('#mealShot').onclick=()=>{mealMode='meal';$('#mealFile').click()};
+$('#fridgeShot').onclick=()=>{mealMode='fridge';$('#mealFile').click()};
+$('#mealFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)mealAnalyse(f)};
+$('#mealTxtGo').onclick=()=>{const v=$('#mealTxt').value.trim();if(!v)return;mealMode='meal';$('#mealTxt').value='';mealAnalyse(null,v)};
+$('#mRetry').onclick=()=>{mealMode='meal';$('#mealFile').click()};
+$('#fBack').onclick=mealReset;
+$('#mAddDay').onclick=()=>{if(!lastMeal)return;meals().push({...lastMeal,t:hmOf(new Date())});saveDay(TODAY());cache();lastMeal=null;go('day');status('Repas ajouté à ta journée.')};
+
+/* poids et objectif */
+function renderBody(){
+  const n=NU(), w=n.weights, t=nTarget(), tr=wTrend();
+  $('#wNow').textContent=curWeight()?String(curWeight()).replace('.',',')+' kg':'--';
+  let g='';
+  if(n.goal&&curWeight()){const diff=curWeight()-n.goal;if(diff>0){const wk=Math.ceil(diff/0.5);const eta=new Date(Date.now()+wk*7*864e5).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});g=`objectif ${String(n.goal).replace('.',',')} kg · vers ${eta} à 0,5 kg/sem.`}else g='objectif atteint, on stabilise'}
+  $('#wGoalTxt').textContent=g||(t?'':'règle ton objectif ci-dessous');
+  $('#wRate').textContent=tr==null?'':(tr>0?'+':'')+tr.toFixed(1).replace('.',',')+' kg / semaine';
+  $('#wRate').style.color=tr!=null&&tr>0&&n.goal&&n.goal<curWeight()?'#F2C14E':'#9BD27A';
+  const pts=w.slice(-12);
+  if(pts.length>=2){
+    const vals=pts.map(p=>p.kg).concat(n.goal?[n.goal]:[]), lo=Math.min(...vals)-0.5, hi=Math.max(...vals)+0.5;
+    const y=v=>((hi-v)/(hi-lo)*62+4).toFixed(1), x=i=>(i*(296/(pts.length-1))+2).toFixed(1);
+    $('#wChart').innerHTML=(n.goal?`<line x1="0" x2="300" y1="${y(n.goal)}" y2="${y(n.goal)}" stroke="rgba(155,210,122,.45)" stroke-dasharray="4 4"/>`:'')+`<path d="${pts.map((p,i)=>(i?'L':'M')+x(i)+' '+y(p.kg)).join(' ')}" fill="none" stroke="#9BD27A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.kg)}" r="3" fill="#9BD27A"/>`).join('');
+  } else $('#wChart').innerHTML='<text x="150" y="40" text-anchor="middle" fill="rgba(241,244,239,.5)" font-size="12" font-family="Inter">Ta courbe apparaît après 2 pesées</text>';
+  ['age','h','goal'].forEach(k=>{const el={age:'#nAge',h:'#nH',goal:'#nG'}[k];if(document.activeElement!==$(el)&&n[k])$(el).value=n[k]});
+  if(curWeight()&&document.activeElement!==$('#nW'))$('#nW').value=curWeight();
+  if(n.sex)$('#nSex').value=n.sex; if(n.act)$('#nAct').value=String(n.act);
+  $('#nInfo').textContent=t?`Ton corps dépense environ ${t.tdee} kcal par jour. Objectif : ${t.kcal} kcal et ${t.prot} g de protéines par jour${t.lose?' (déficit d\'environ 500 kcal : perte d\'environ 0,5 kg par semaine sans fondre ton muscle)':''}. Plancher de sécurité : ${t.floor} kcal.`:'Renseigne ces infos une fois : ton coach calcule ton objectif avec la formule de Mifflin-St Jeor, la plus fiable.';
+  $('#nGoalBox').open=!t;
+}
+$('#wAdd').onclick=()=>{const v=parseFloat(String($('#wIn').value).replace(',','.'));if(!(v>30&&v<300))return;const w=NU().weights,k=TODAY();const i=w.findIndex(x=>x.d===k);if(i>=0)w[i].kg=v;else w.push({d:k,kg:v});NU().weights=w.slice(-60);$('#wIn').value='';cache();renderBody();renderNow();status('Pesée enregistrée.')};
+$('#nSave').onclick=()=>{const n=NU();n.age=+$('#nAge').value||n.age;n.h=+$('#nH').value||n.h;n.goal=parseFloat(String($('#nG').value).replace(',','.'))||n.goal;n.sex=$('#nSex').value;n.act=+$('#nAct').value;const w=parseFloat(String($('#nW').value).replace(',','.'));if(w>30&&w<300&&w!==curWeight()){n.weights.push({d:TODAY(),kg:w})}cache();renderBody();const t=nTarget();if(t)speak(`C'est réglé. Ton objectif : ${t.kcal} calories et ${t.prot} grammes de protéines par jour.`)};
+
+/* SOS envie */
+let sosT=null,sosEnd=0,sosWhy='';
+function sosStart(){
+  document.body.classList.add('sosmode');sosWhy='';$$('#halt .chip').forEach(c=>c.classList.remove('on'));$('#haltTip').hidden=true;$('#sosMsg').textContent='';
+  sosEnd=Date.now()+600000;clearInterval(sosT);
+  const f=()=>{const s=Math.max(0,Math.round((sosEnd-Date.now())/1000));$('#sosRing').textContent=Math.floor(s/60)+':'+pad(s%60);const p=(1-s/600)*360;$('#sosRing').style.background=`conic-gradient(#7FC8E8 ${p}deg,rgba(127,200,232,.15) 0)`;$('#sosRing').style.boxShadow='inset 0 0 0 8px #0B171D';if(!s){clearInterval(sosT);$('#sosMsg').textContent="10 minutes. Regarde : l'envie a baissé. Tu viens de le prouver."}};
+  f();sosT=setInterval(f,1000);
+  if(S.profile.voice!==false) speak("Je suis là. L'envie va monter, puis redescendre. On la regarde passer ensemble. Commence par un grand verre d'eau.");
+}
+const HALT={faim:"Vraie faim : alors mange, mais un vrai repas ou une collation protéinée, assis, lentement. Pas debout devant le placard.",fatigue:"Fatigue : ton corps cherche de l'énergie rapide. Ce qu'il lui faut, c'est du repos : 20 minutes de sieste ou couche-toi plus tôt ce soir.",stress:"Stress : la nourriture calme 2 minutes, puis la culpabilité arrive. Marche 10 minutes dehors, ou fais tes ablutions et 2 rakats : ça apaise vraiment.",ennui:"Ennui : ton cerveau cherche une récompense. Donne-lui autre chose : appelle quelqu'un, 20 pompes, une douche, ou avance 10 minutes sur ton projet.",colere:"Énervé : lâche la pression avec le corps, pas avec la bouche. 30 secondes de gainage ou de squats, puis respire. Après, tu décides."};
+$('#halt').addEventListener('click',e=>{const b=e.target.closest('[data-halt]');if(!b)return;sosWhy=b.dataset.halt;$$('#halt .chip').forEach(c=>c.classList.toggle('on',c===b));$('#haltTip').textContent=HALT[sosWhy];$('#haltTip').hidden=false;if(S.profile.voice!==false)speak(HALT[sosWhy])});
+function sosLog(ok){NU().cravings.push({d:TODAY(),t:hmOf(new Date()),why:sosWhy,ok});NU().cravings=NU().cravings.slice(-100);cache();clearInterval(sosT)}
+$('#sosOk').onclick=()=>{sosLog(true);const n=NU().cravings.filter(c=>c.ok).length;const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500);speak(`Bravo mon frère. Ça fait ${n} fois que tu tiens. À chaque fois, l'envie perd de la force.`);go('coach')};
+$('#sosKo').onclick=()=>{sosLog(false);$('#sosMsg').textContent="C'est rien. Un écart n'efface pas tes efforts. On ne compense pas, on ne se punit pas : on reprend normalement au prochain repas.";speak("C'est rien. Un écart n'efface pas tes efforts. On ne compense pas, on ne se punit pas. On reprend normalement au prochain repas, et on regarde ensemble ce qui l'a déclenché.")};
+$('#sosTalk').onclick=()=>{clearInterval(sosT);go('coach');if(S.profile.live===false||!getKey())startMode('envie');else startCall('envie')};
+MODE_TXT.envie="ENVIE DE CRAQUER, MAINTENANT. Il a une forte envie de manger (la nourriture est comme une addiction pour lui). Sois calme et présent, jamais culpabilisant. Aide-le à surfer sur l'envie : elle monte puis redescend en 10 à 20 minutes. Fais-le respirer, demande ce qu'il ressent vraiment (faim, fatigue, stress, ennui, colère), propose une action de remplacement immédiate, et s'il a vraiment faim une collation protéinée simple. S'il a craqué : zéro reproche, on reprend au repas suivant.";
+SESS.envie='Envie de craquer';
+
+/* ---------- sport ---------- */
+const POSES={
+ squat:[{hd:[100,28],n:[100,43],hp:[100,98],k1:[106,140],f1:[100,183],k2:[100,140],f2:[96,183],e1:[112,68],h1:[116,56],e2:[108,68],h2:[112,56]},{hd:[120,68],n:[116,82],hp:[70,126],k1:[120,134],f1:[100,183],k2:[114,134],f2:[96,183],e1:[130,98],h1:[134,86],e2:[126,98],h2:[130,86]}],
+ pushup:[{hd:[34,96],n:[50,104],hp:[112,118],k1:[142,126],f1:[176,134],k2:[142,126],f2:[176,134],e1:[52,132],h1:[52,160],e2:[48,132],h2:[48,160]},{hd:[30,130],n:[48,136],hp:[112,142],k1:[142,146],f1:[176,152],k2:[142,146],f2:[176,152],e1:[76,146],h1:[52,160],e2:[72,146],h2:[48,160]}],
+ lunge:[{hd:[92,26],n:[92,41],hp:[92,96],k1:[70,138],f1:[64,183],k2:[112,134],f2:[148,118],e1:[94,70],h1:[94,96],e2:[90,70],h2:[90,96]},{hd:[94,52],n:[94,67],hp:[96,124],k1:[60,138],f1:[64,183],k2:[112,168],f2:[148,118],e1:[96,96],h1:[96,122],e2:[92,96],h2:[92,122]}],
+ row:[{hd:[46,62],n:[60,70],hp:[130,90],k1:[124,136],f1:[130,183],k2:[128,136],f2:[134,183],e1:[62,98],h1:[62,126],e2:[58,98],h2:[58,126]},{hd:[46,62],n:[60,70],hp:[130,90],k1:[124,136],f1:[130,183],k2:[128,136],f2:[134,183],e1:[84,72],h1:[74,98],e2:[58,98],h2:[58,126]}],
+ press:[{hd:[100,48],n:[100,62],hp:[100,114],k1:[102,150],f1:[100,183],k2:[98,150],f2:[96,183],e1:[122,80],h1:[118,60],e2:[78,80],h2:[82,60]},{hd:[100,48],n:[100,62],hp:[100,114],k1:[102,150],f1:[100,183],k2:[98,150],f2:[96,183],e1:[114,38],h1:[108,14],e2:[86,38],h2:[92,14]}],
+ hip:[{hd:[36,104],n:[52,110],hp:[100,152],k1:[140,118],f1:[150,162],k2:[136,118],f2:[146,162],e1:[64,130],h1:[86,140],e2:[60,130],h2:[82,140]},{hd:[36,104],n:[52,108],hp:[100,110],k1:[140,110],f1:[150,162],k2:[136,110],f2:[146,162],e1:[66,114],h1:[90,108],e2:[62,114],h2:[86,108]}],
+ hinge:[{hd:[100,28],n:[100,43],hp:[100,98],k1:[102,140],f1:[100,183],k2:[98,140],f2:[96,183],e1:[102,70],h1:[102,96],e2:[98,70],h2:[98,96]},{hd:[38,70],n:[52,76],hp:[114,98],k1:[108,140],f1:[100,183],k2:[104,140],f2:[96,183],e1:[56,104],h1:[62,132],e2:[52,104],h2:[58,132]}],
+ curl:[{hd:[100,28],n:[100,43],hp:[100,98],k1:[102,140],f1:[100,183],k2:[98,140],f2:[96,183],e1:[104,72],h1:[106,100],e2:[96,72],h2:[94,100]},{hd:[100,28],n:[100,43],hp:[100,98],k1:[102,140],f1:[100,183],k2:[98,140],f2:[96,183],e1:[104,72],h1:[122,54],e2:[96,72],h2:[94,100]}],
+ dips:[{hd:[78,38],n:[80,53],hp:[86,108],k1:[132,110],f1:[156,160],k2:[130,110],f2:[154,160],e1:[94,80],h1:[100,108],e2:[90,80],h2:[96,108]},{hd:[80,68],n:[82,83],hp:[88,138],k1:[132,128],f1:[156,160],k2:[130,128],f2:[154,160],e1:[112,86],h1:[100,108],e2:[108,86],h2:[96,108]}],
+ plank:[{hd:[34,104],n:[50,110],hp:[112,122],k1:[142,128],f1:[176,134],k2:[142,128],f2:[176,134],e1:[52,140],h1:[70,140],e2:[48,140],h2:[66,140]},{hd:[34,103],n:[50,109],hp:[112,120],k1:[142,127],f1:[176,134],k2:[142,127],f2:[176,134],e1:[52,140],h1:[70,140],e2:[48,140],h2:[66,140]}],
+ calf:[{hd:[100,30],n:[100,45],hp:[100,100],k1:[102,142],f1:[100,183],k2:[98,142],f2:[96,183],e1:[104,72],h1:[106,98],e2:[96,72],h2:[94,98]},{hd:[100,20],n:[100,35],hp:[100,90],k1:[102,132],f1:[100,173],k2:[98,132],f2:[96,173],e1:[104,62],h1:[106,88],e2:[96,62],h2:[94,88]}],
+ crunch:[{hd:[52,138],n:[66,140],hp:[112,150],k1:[140,120],f1:[160,158],k2:[136,120],f2:[156,158],e1:[60,126],h1:[50,132],e2:[56,126],h2:[46,132]},{hd:[64,108],n:[74,118],hp:[112,150],k1:[140,120],f1:[160,158],k2:[136,120],f2:[156,158],e1:[66,104],h1:[58,108],e2:[62,104],h2:[54,108]}]
+};
+const PROPS={lunge:'<rect x="132" y="120" width="40" height="8" rx="2" fill="rgba(241,244,239,.25)"/>',hip:'<rect x="20" y="114" width="44" height="10" rx="2" fill="rgba(241,244,239,.25)"/>',dips:'<rect x="88" y="108" width="28" height="6" rx="2" fill="rgba(241,244,239,.3)"/><path d="M92 114v46M112 114v46" stroke="rgba(241,244,239,.3)" stroke-width="3"/>',row:'<rect x="40" y="112" width="40" height="6" rx="2" fill="rgba(241,244,239,.25)"/>'};
+function figSVG(pose,size,big){
+  const P=POSES[pose]||POSES.squat, ground=['pushup','plank','hip','crunch','dips'].includes(pose)?162:185;
+  const near=p=>`M${p.n} L${p.hp} L${p.k1} L${p.f1} M${p.n} L${p.e1} L${p.h1}`.replace(/,/g,' ');
+  const far=p=>`M${p.hp} L${p.k2} L${p.f2} M${p.n} L${p.e2} L${p.h2}`.replace(/,/g,' ');
+  const dur=pose==='plank'?'3s':'3.2s', a=(f,k)=>`<animate attributeName="${k}" values="${f(P[0])};${f(P[1])};${f(P[1])};${f(P[0])};${f(P[0])}" keyTimes="0;0.4;0.5;0.9;1" dur="${dur}" repeatCount="indefinite"/>`;
+  const ha=(i)=>`<animate attributeName="cx" values="${P[0].hd[0]};${P[1].hd[0]};${P[1].hd[0]};${P[0].hd[0]};${P[0].hd[0]}" keyTimes="0;0.4;0.5;0.9;1" dur="${dur}" repeatCount="indefinite"/><animate attributeName="cy" values="${P[0].hd[1]};${P[1].hd[1]};${P[1].hd[1]};${P[0].hd[1]};${P[0].hd[1]}" keyTimes="0;0.4;0.5;0.9;1" dur="${dur}" repeatCount="indefinite"/>`;
+  const sw=big?6:9;
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" ${big?'class="bigfig"':'class="fig"'} aria-hidden="true"><line x1="10" x2="190" y1="${ground+2}" y2="${ground+2}" stroke="rgba(241,244,239,.2)" stroke-width="2"/>${PROPS[pose]||''}<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${sw}"><path d="${far(P[0])}" stroke="rgba(242,193,78,.45)">${a(far,'d')}</path><path d="${near(P[0])}" stroke="#F2C14E">${a(near,'d')}</path></g><circle cx="${P[0].hd[0]}" cy="${P[0].hd[1]}" r="${big?11:13}" fill="#F2C14E">${ha()}</circle></svg>`;
+}
+/* bibliothèque d'exercices : cam = type d'analyse caméra */
+const EX={
+ squat:{n:'Squat',m:'Cuisses et fessiers',mu:['jambes','fessiers'],pose:'squat',cam:'squat',eq:{maison:'Squat au poids du corps (tempo lent)',halteres:'Squat goblet',salle:'Squat à la barre'},cues:[['Pieds',"largeur d'épaules, pointes un peu ouvertes"],['Descente','3 secondes, poitrine haute, poids sur tout le pied'],['Genoux','ils suivent la direction des pieds, jamais vers l\'intérieur'],['Profondeur','hanches au moins au niveau des genoux, puis pousse fort dans le sol']],err:'les talons qui décollent ou le dos qui s\'arrondit en bas.',place:'Pose ton téléphone au sol, de profil, à 2 ou 3 mètres.'},
+ pompes:{n:'Pompes',m:'Pectoraux, épaules, triceps',mu:['pecs','bras','epaules'],pose:'pushup',cam:'pushup',eq:{maison:'Pompes',halteres:'Pompes',salle:'Développé couché'},cues:[['Mains','un peu plus larges que les épaules, sous la poitrine'],['Corps','gainé comme une planche, des talons à la tête'],['Coudes','à 45° du corps, pas écartés en T'],['Descente','poitrine à 5 cm du sol, en 2 secondes']],err:'le bassin qui tombe ou les fesses trop hautes.',place:'Téléphone au sol, de profil, à 2 mètres.'},
+ fentes:{n:'Fentes bulgares',m:'Cuisses et fessiers',mu:['jambes','fessiers'],pose:'lunge',cam:'lunge',eq:{maison:'Fentes bulgares (pied arrière sur une chaise)',halteres:'Fentes bulgares avec haltères',salle:'Fentes bulgares avec haltères'},cues:[['Placement','pied arrière sur une chaise, pied avant loin devant'],['Descente','genou arrière vers le sol, en 2 à 3 secondes'],['Genou avant','au-dessus du pied, aligné avec les orteils'],['Buste','droit, ou un peu penché pour plus de fessiers']],err:'le genou avant qui part vers l\'intérieur.',place:'Téléphone au sol, de profil.'},
+ rowing:{n:'Rowing',m:'Dos et biceps',mu:['dos','bras'],pose:'row',cam:'row',eq:{maison:'Tirage sous une table solide',halteres:'Rowing haltère un bras',salle:'Rowing haltère un bras'},cues:[['Dos','plat, appui sur un banc ou une chaise'],['Tirage','coude vers la hanche, le long du corps'],['En haut','serre l\'omoplate 1 seconde'],['Descente','lente, bras tendu, étire bien le dos']],err:'tourner le buste pour tricher et monter la charge.',place:'Téléphone de profil, côté du bras qui tire.'},
+ epaules:{n:'Développé épaules',m:'Épaules et triceps',mu:['epaules','bras'],pose:'press',cam:'press',eq:{maison:'Pompes piquées (fesses en l\'air)',halteres:'Développé haltères assis',salle:'Développé haltères assis'},cues:[['Départ','haltères à hauteur des oreilles, coudes un peu devant'],['Poussée','au-dessus de la tête, bras tendus sans verrouiller fort'],['Gainage','abdos serrés, pas de dos creusé'],['Descente','contrôlée jusqu\'aux oreilles']],err:'cambrer le bas du dos pour pousser.',place:'Téléphone de face, à 2 mètres.'},
+ hipthrust:{n:'Hip thrust',m:'Fessiers',mu:['fessiers','jambes'],pose:'hip',cam:'hip',eq:{maison:'Hip thrust, dos sur le canapé',halteres:'Hip thrust avec haltère sur les hanches',salle:'Hip thrust à la barre'},cues:[['Placement','omoplates sur le bord du banc, pieds à plat'],['Montée','pousse dans les talons jusqu\'à corps aligné'],['En haut','serre fort les fessiers 1 seconde, menton rentré'],['Descente','lente, sans poser les fesses']],err:'cambrer le bas du dos au lieu de serrer les fessiers.',place:'Téléphone de profil, au sol.'},
+ roumain:{n:'Soulevé de terre roumain',m:'Ischios, fessiers, bas du dos',mu:['jambes','fessiers','dos'],pose:'hinge',cam:'hinge',eq:{maison:'Soulevé roumain sur une jambe',halteres:'Soulevé roumain haltères',salle:'Soulevé roumain barre'},cues:[['Départ','debout, genoux légèrement fléchis, et ils ne bougent plus'],['Descente','pousse les fesses en arrière, dos plat, charges près des jambes'],['Étirement','descends jusqu\'à sentir l\'arrière des cuisses tirer'],['Remontée','serre les fessiers, hanches vers l\'avant']],err:'arrondir le dos ou plier les genoux comme un squat.',place:'Téléphone de profil.'},
+ curl:{n:'Curl biceps',m:'Biceps',mu:['bras'],pose:'curl',cam:'curl',eq:{maison:'Curl avec sac à dos chargé',halteres:'Curl haltères',salle:'Curl haltères incliné'},cues:[['Coudes','collés au corps, ils ne bougent pas'],['Montée','sans élan, jusqu\'en haut'],['Descente','3 secondes, bras complètement tendu'],['Poignets','droits']],err:'balancer le buste pour monter la charge.',place:'Téléphone de profil.'},
+ dips:{n:'Dips sur chaise',m:'Triceps et pectoraux',mu:['bras','pecs'],pose:'dips',cam:'dips',eq:{maison:'Dips sur une chaise',halteres:'Dips sur une chaise',salle:'Dips aux barres'},cues:[['Mains','au bord de la chaise, doigts vers l\'avant'],['Descente','coudes vers l\'arrière jusqu\'à 90°'],['Épaules','basses, loin des oreilles'],['Remontée','pousse jusqu\'aux bras tendus']],err:'descendre trop bas avec les épaules qui partent en avant.',place:'Téléphone de profil.'},
+ gainage:{n:'Gainage planche',m:'Abdos et ceinture',mu:['abdos'],pose:'plank',cam:'plank',hold:true,eq:{maison:'Planche',halteres:'Planche',salle:'Planche'},cues:[['Appuis','avant-bras sous les épaules'],['Corps','une ligne droite, fesses serrées'],['Bassin','ni trop haut, ni qui tombe'],['Souffle','respire calmement, ne bloque pas']],err:'le bassin qui tombe quand la fatigue arrive.',place:'Téléphone au sol, de profil.'},
+ crunch:{n:'Crunch',m:'Abdos',mu:['abdos'],pose:'crunch',cam:null,eq:{maison:'Crunch',halteres:'Crunch lesté',salle:'Crunch à la poulie'},cues:[['Position','dos au sol, genoux pliés'],['Montée','enroule le haut du dos, nombril vers le sol'],['Nuque','ne tire pas sur ta tête'],['Descente','lente, sans reposer complètement']],err:'tirer sur la nuque avec les mains.',place:''},
+ mollets:{n:'Mollets debout',m:'Mollets',mu:['jambes'],pose:'calf',cam:null,eq:{maison:'Mollets sur une marche',halteres:'Mollets sur une marche avec haltère',salle:'Mollets à la machine'},cues:[['Placement','avant des pieds sur une marche'],['Descente','talons le plus bas possible, pause 1 seconde'],['Montée','sur la pointe, le plus haut possible'],['Tempo','lent, pas de rebond']],err:'faire des petits rebonds rapides.',place:''}
+};
+const SESSIONS={A:['squat','pompes','fentes','epaules','gainage'],B:['roumain','rowing','hipthrust','curl','dips'],C:['squat','rowing','pompes','roumain','crunch']};
+const FOCUS_ADD={pecs:'pompes',dos:'rowing',epaules:'epaules',bras:'curl',jambes:'fentes',fessiers:'hipthrust',abdos:'crunch'};
+function SP(){return S.sport||null}
+function spPlan(){
+  const p=SP(); if(!p) return null;
+  const order=p.days>=3?['A','B','C']:['A','B'], idx=(p.log||[]).length%order.length, key=order[idx];
+  let ids=SESSIONS[key].slice();
+  if(p.focus&&FOCUS_ADD[p.focus]&&!ids.includes(FOCUS_ADD[p.focus])) ids.splice(ids.length-1,0,FOCUS_ADD[p.focus]);
+  const h=HL()[TODAY()], tired=h&&h.score!=null&&h.score<45;
+  const items=ids.map(id=>{
+    const ex=EX[id], focus=p.focus&&ex.mu.includes(p.focus);
+    let sets=(p.goal==='force'?4:3)+(focus?1:0)-(tired?1:0); sets=Math.max(2,sets);
+    const lo=ex.hold?20:p.goal==='force'?5:8, hi=ex.hold?45:p.goal==='force'?8:12;
+    return {id,sets,lo,hi,last:spLast(id),...spNext(id,lo,hi)};
+  });
+  return {key,items,tired,week:Math.floor((p.log||[]).length/Math.max(2,+p.days))+1};
+}
+function spLast(id){const L=(SP().log||[]).slice().reverse();for(const s of L){const e=(s.ex||[]).find(x=>x.id===id);if(e&&e.sets.length)return {d:s.d,sets:e.sets}}return null}
+function spNext(id,lo,hi){
+  const l=spLast(id); if(!l) return {tip:'Première fois : trouve une charge où tu finis à 2 répétitions de l\'échec.',kg:null};
+  const kg=Math.max(...l.sets.map(s=>+s.kg||0)), allTop=l.sets.every(s=>(+s.r||0)>=hi);
+  if(allTop) return {tip:kg?`Toutes tes séries à ${hi} : on monte à ${kg+2} kg.`:`Toutes tes séries à ${hi} : passe à une version plus dure ou ralentis la descente à 4 secondes.`,kg:kg?kg+2:null,up:true};
+  const best=Math.max(...l.sets.map(s=>+s.r||0));
+  return {tip:`La dernière fois : ${l.sets.map(s=>s.r).join(', ')} rép.${kg?' à '+kg+' kg':''}. Objectif : une répétition de plus.`,kg:kg||null,beat:best+1};
+}
+let spCur=null; /* séance en cours : {d,key,ex:{id:{sets:[]}}} */
+function renderSport(){
+  const p=SP();
+  $('#spSetup').hidden=!!p&&!spRedo; $('#spBox').hidden=!p||spRedo;
+  if(!p||spRedo){$('#spTitle').textContent='Mon programme';$('#spWeek').textContent='';if(p){$('#spGoal').value=p.goal;$('#spFocus').value=p.focus||'';$('#spEq').value=p.eq;$('#spDays').value=String(p.days)}return}
+  const pl=spPlan(), names={A:'Jambes et poussée',B:'Dos et chaîne arrière',C:'Corps complet'};
+  $('#spWeek').textContent=`Semaine ${pl.week} · séance ${pl.key}`;
+  $('#spTitle').textContent=names[pl.key];
+  const prog=pl.items.find(x=>x.up)||pl.items.find(x=>x.last);
+  $('#spProg').innerHTML=`<span class="sm" style="font-weight:600;color:var(--acc)">${pl.tired?'Énergie basse aujourd\'hui':'Progression'}</span><p style="margin:4px 0 0;font-size:14px;line-height:1.45">${pl.tired?'Ta montre dit que tu es fatigué : une série de moins sur chaque exercice. On garde l\'habitude sans s\'épuiser.':prog?esc(EX[prog.id].n+' : '+prog.tip):'Première séance : on apprend les gestes et on trouve tes charges. Chaque semaine, on fera un peu plus.'}</p>`;
+  const cur=spCur&&spCur.d===TODAY()?spCur:null;
+  $('#spList').innerHTML=pl.items.map(it=>{const ex=EX[it.id],done=cur&&cur.ex[it.id]&&cur.ex[it.id].sets.length>=it.sets,n=cur&&cur.ex[it.id]?cur.ex[it.id].sets.length:0;return `<button class="exr${done?' dn':''}" data-ex="${it.id}">${figSVG(ex.pose,56)}<div class="x"><b>${esc(ex.eq[SP().eq]||ex.n)}</b><span>${esc(ex.m)}${n?' · '+n+'/'+it.sets+' séries':''}</span></div><span class="s">${it.sets} × ${it.lo}-${it.hi}${ex.hold?' s':''}</span></button>`}).join('');
+  const vol=weekVolume();
+  $('#spStats').innerHTML=`<div class="st"><span>Durée</span><b>${pl.items.length*8} min</b></div><div class="st"><span>Repos</span><b>${SP().goal==='force'?'2-3 min':'90 s'}</b></div><div class="st"><span>Séances / 7 j</span><b>${vol.n}</b></div>`;
+  $('#spGo').hidden=!!cur&&Object.keys(cur.ex).length>0; $('#spEnd').hidden=!cur||!Object.keys(cur.ex).length;
+}
+let spRedo=false;
+$('#spMake').onclick=()=>{S.sport=Object.assign(SP()||{log:[]},{goal:$('#spGoal').value,focus:$('#spFocus').value,eq:$('#spEq').value,days:+$('#spDays').value,created:SP()&&SP().created||TODAY()});spRedo=false;cache();renderSport();speak('Ton programme est prêt. Touche un exercice pour voir le geste.')};
+$('#spRedo').onclick=()=>{spRedo=true;renderSport()};
+$('#spGo').onclick=()=>{spCur={d:TODAY(),key:spPlan().key,ex:{},start:Date.now()};const first=spPlan().items[0];openDemo(first.id)};
+$('#spEnd').onclick=()=>spFinish();
+function spFinish(){
+  if(!spCur||!Object.keys(spCur.ex).length) return;
+  const mins=Math.max(10,Math.round((Date.now()-spCur.start)/60000));
+  SP().log=(SP().log||[]).concat({d:spCur.d,key:spCur.key,mins,ex:Object.entries(spCur.ex).map(([id,v])=>({id,sets:v.sets}))}).slice(-120);
+  const d=day();d.sport=true;d.sportMin=Math.max(+d.sportMin||0,mins);saveDay(TODAY());
+  const nSets=Object.values(spCur.ex).reduce((a,v)=>a+v.sets.length,0);spCur=null;cache();renderSport();renderStats();
+  const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500);
+  speak(`Séance terminée. ${nSets} séries en ${mins} minutes. Le guerrier a fait son travail. Mange des protéines dans l'heure et dors bien ce soir.`);go('day');
+}
+function weekVolume(){const from=keyOf(new Date(Date.now()-6*864e5)),L=(SP()&&SP().log||[]).filter(s=>s.d>=from),mu={};L.forEach(s=>s.ex.forEach(e=>{(EX[e.id]?EX[e.id].mu:[]).forEach((m,i)=>{mu[m]=(mu[m]||0)+(i===0?e.sets.length:e.sets.length/2)})}));return {n:L.length,mu}}
+function sportCtx(){
+  const p=SP(); if(!p) return 'SPORT : pas encore de programme (il peut en créer un dans Aujourd\'hui > Ma séance de sport).';
+  const pl=spPlan(), L=(p.log||[]).slice(-3), v=weekVolume();
+  return `SPORT : programme ${p.goal==='muscle'?'prise de muscle':p.goal==='force'?'force':'perte de gras en gardant le muscle'}, ${p.days} séances par semaine, ${p.eq}${p.focus?', muscle prioritaire : '+p.focus:''}. Prochaine séance : ${pl.items.map(i=>EX[i.id].n).join(', ')}. Séances ces 7 derniers jours : ${v.n}. ${L.length?'Dernières séances : '+L.map(s=>s.d+' ('+s.ex.map(e=>EX[e.id]?EX[e.id].n+' '+e.sets.map(x=>x.r+(x.kg?'×'+x.kg+'kg':'')).join('/'):'').join(', ')+')').join(' ; '):''}
+RÈGLES SPORT : vraies méthodes, pas de blabla « pour garder la forme ». Surcharge progressive, 10 à 20 séries par muscle et par semaine, séries arrêtées à 1 à 3 répétitions de l'échec, amplitude complète et descente lente, 48 à 72 h de récupération par muscle, protéines environ 1,6 à 2 g/kg. Corrige la technique avec précision (placement, trajectoire, tempo). Douleur articulaire vive : on arrête l'exercice et on consulte.`;
+}
+/* démonstration du geste */
+let dmId=null;
+function openDemo(id){
+  dmId=id; const ex=EX[id], it=(spPlan()||{items:[]}).items.find(x=>x.id===id)||{sets:3,lo:8,hi:12,tip:''};
+  go('demo');
+  $('#dmMuscle').textContent='Le geste · '+ex.m; $('#dmName').textContent=ex.eq[SP().eq]||ex.n;
+  $('#dmFig').innerHTML=figSVG(ex.pose,'100%',true); $('#dmPlace').textContent='Le dessin montre le mouvement, au ralenti.';
+  $('#dmCues').innerHTML=ex.cues.map((c,i)=>`<div class="cue"><em>${i+1}</em><span><b>${esc(c[0])}</b> : ${esc(c[1])}</span></div>`).join('');
+  $('#dmErr').textContent=ex.err;
+  const done=spCur&&spCur.ex[id]?spCur.ex[id].sets:[];
+  $('#dmSets').innerHTML=`<div class="next"><b>${it.sets} séries de ${it.lo} à ${it.hi}${ex.hold?' secondes':' répétitions'}</b><span class="sm">${done.length}/${it.sets} faites</span></div><p class="sm" style="margin:0">${esc(it.tip||'')} Arrête chaque série quand il te reste 1 à 2 répétitions en réserve.</p>`+(done.length?`<p class="sm" style="margin:6px 0 0">Tes séries : ${done.map(s=>s.r+(s.kg?' × '+s.kg+' kg':'')).join(' · ')}</p>`:'');
+  $('#dmGo').hidden=!ex.cam; $('#dmGo').textContent='Avec la caméra';
+}
+$('#dmListen').onclick=()=>{const ex=EX[dmId];speak(`${ex.eq[SP().eq]||ex.n}. `+ex.cues.map(c=>c[0]+' : '+c[1]+'.').join(' ')+' Attention à l\'erreur fréquente : '+ex.err+' '+(ex.place||''))};
+$('#dmManual').onclick=()=>{const ex=EX[dmId];const r=prompt(ex.hold?'Combien de secondes as-tu tenu ?':'Combien de répétitions ?');if(!r||!(+r>0))return;const kg=ex.hold?'':prompt('Charge en kg (laisse vide si poids du corps)')||'';spLogSet(dmId,+r,+String(kg).replace(',','.')||0)};
+function spLogSet(id,r,kg){
+  if(!spCur||spCur.d!==TODAY()) spCur={d:TODAY(),key:spPlan().key,ex:{},start:Date.now()};
+  (spCur.ex[id]||(spCur.ex[id]={sets:[]})).sets.push({r,kg});
+  const it=spPlan().items.find(x=>x.id===id)||{sets:3}, n=spCur.ex[id].sets.length;
+  if(n>=it.sets){const nx=spPlan().items.find(x=>!(spCur.ex[x.id]&&spCur.ex[x.id].sets.length>=x.sets));speak(nx?`Exercice terminé. Repos, puis ${EX[nx.id].n}.`:'Dernier exercice terminé. Termine ta séance.');if(nx)openDemo(nx.id);else go('sport')}
+  else {speak(`Série ${n} notée. Repos ${SP().goal==='force'?'deux minutes':'quatre-vingt-dix secondes'}.`);openDemo(id)}
+}
+$('#spList').addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)openDemo(b.dataset.ex)});
+
+/* ---------- coach caméra (MediaPipe, analyse sur le téléphone) ---------- */
+const CAM={on:false,lm:null,stream:null,raf:0,reps:0,phase:'up',min:999,max:0,t0:0,lastSay:0,good:0,hold:0,holdT:0,issues:{}};
+const ANG=(a,b,c)=>{const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const d=Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1))));return d*180/Math.PI};
+const RULES={ /* angle mesuré, seuils bas/haut, vérifs */
+ squat:{j:[23,25,27],down:115,up:155},pushup:{j:[11,13,15],down:105,up:150},lunge:{j:[23,25,27],down:115,up:150,minSide:true},
+ row:{j:[11,13,15],down:95,up:145,inv:true},press:{j:[11,13,15],down:100,up:150,inv:true},hip:{j:[11,23,25],down:135,up:160,inv:true},
+ hinge:{j:[11,23,25],down:125,up:160},curl:{j:[11,13,15],down:70,up:140,inv:true},dips:{j:[11,13,15],down:105,up:150},plank:{j:[11,23,27],hold:true}
+};
+function camSay(t,kind,force){$('#camSay').textContent=t;$('#camSay').className='say'+(kind?' '+kind:'');const n=Date.now();if(!force&&n-CAM.lastSay<2500)return;CAM.lastSay=n;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=1.1;const v=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));u.voice=v.find(x=>/premium|enhanced|améliorée/i.test(x.name))||v[0]||null;speechSynthesis.speak(u)}catch(e){}}
+async function camStart(){
+  const ex=EX[dmId]; if(!ex.cam) return;
+  const it=spPlan().items.find(x=>x.id===dmId)||{lo:8,hi:12};
+  $('#cam').hidden=false; CAM.on=true; Object.assign(CAM,{reps:0,phase:'up',min:999,max:0,t0:0,issues:{},hold:0,holdT:0,good:0});
+  $('#camEx').textContent=ex.eq[SP().eq]||ex.n; const n=spCur&&spCur.ex[dmId]?spCur.ex[dmId].sets.length:0;
+  $('#camSet').textContent=`Série ${n+1} / ${it.sets||3}`; $('#camReps').textContent=ex.hold?'0 s':'0'; $('#camTarget').textContent=ex.hold?`/ ${it.hi} s`:`/ ${it.lo}-${it.hi}`;
+  const lk=spLast(dmId); $('#camKg').value=it.kg||(lk?Math.max(...lk.sets.map(s=>+s.kg||0))||'':'');
+  ['#ck1','#ck2','#ck3'].forEach(s=>$(s).textContent='--');
+  camSay('Je prépare la caméra…',null,true);
+  try{CAM.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});$('#camV').srcObject=CAM.stream;await $('#camV').play()}
+  catch(e){camSay("Impossible d'ouvrir la caméra. Autorise-la dans Réglages > Safari > Caméra, ou note ta série sans caméra.",'bad',true);return}
+  try{
+    if(!CAM.lm){
+      const V=await import(new URL('mp/vision_bundle.mjs',location.href).href);
+      const fs=await V.FilesetResolver.forVisionTasks(new URL('mp',location.href).href);
+      const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:1});
+      try{CAM.lm=await V.PoseLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){CAM.lm=await V.PoseLandmarker.createFromOptions(fs,opt('CPU'))}
+    }
+  }catch(e){camSay("Le module d'analyse n'a pas pu se charger (connexion ?). Note ta série sans caméra.",'bad',true);log('caméra : '+(e&&e.message||e));return}
+  camSay(ex.place+' Je dois voir tout ton corps. Vas-y quand tu es prêt.',null,true);
+  camLoop();
+}
+function camLoop(){
+  if(!CAM.on) return;
+  const v=$('#camV'), c=$('#camC');
+  if(v.readyState>=2&&CAM.lm){
+    if(c.width!==v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight}
+    let r=null; try{r=CAM.lm.detectForVideo(v,performance.now())}catch(e){}
+    const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
+    const L=r&&r.landmarks&&r.landmarks[0];
+    if(L){camDraw(g,L,c.width,c.height);camAnalyse(L)} else if(Date.now()-CAM.lastSay>4000) camSay('Je ne te vois pas. Recule pour que tout ton corps soit dans l\'image.','bad');
+  }
+  CAM.raf=requestAnimationFrame(camLoop);
+}
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+function camDraw(g,L,W,H){
+  g.lineWidth=Math.max(4,W/120);g.lineCap='round';
+  for(const [a,b] of BONES){if(L[a].visibility<.5||L[b].visibility<.5)continue;g.strokeStyle=CAM.issues[a]||CAM.issues[b]?'#FF5A4E':'#9BD27A';g.beginPath();g.moveTo(L[a].x*W,L[a].y*H);g.lineTo(L[b].x*W,L[b].y*H);g.stroke()}
+  g.fillStyle='#F1F4EF';for(const i of [11,12,13,14,15,16,23,24,25,26,27,28]){if(L[i].visibility<.5)continue;g.beginPath();g.arc(L[i].x*W,L[i].y*H,g.lineWidth*.9,0,7);g.fill()}
+}
+function side(L,j){const l=j.reduce((a,i)=>a+L[i].visibility,0),r=j.reduce((a,i)=>a+L[i+1].visibility,0);return r>l?j.map(i=>i+1):j}
+function camAnalyse(L){
+  const ex=EX[dmId], R=RULES[ex.cam]; if(!R) return;
+  const j=side(L,R.j); if(j.some(i=>L[i].visibility<.55)){if(Date.now()-CAM.lastSay>4000)camSay('Recule un peu : je dois voir tes '+(ex.cam==='squat'||ex.cam==='lunge'||ex.cam==='hinge'?'hanches, genoux et chevilles':'épaules, coudes et poignets')+'.','bad');return}
+  let a=ANG(L[j[0]],L[j[1]],L[j[2]]);
+  if(R.minSide&&L[26].visibility>.55&&L[25].visibility>.55){a=Math.min(ANG(L[23],L[25],L[27]),ANG(L[24],L[26],L[28]))}
+  CAM.issues={};
+  /* gainage : on chronomètre le temps passé bien aligné */
+  if(R.hold){
+    const sh=L[j[0]],hp=L[j[1]],an=L[j[2]],t=(hp.x-sh.x)/((an.x-sh.x)||1e-6),ly=sh.y+(an.y-sh.y)*t,off=(hp.y-ly)/Math.max(.05,Math.abs(an.x-sh.x));
+    const now=performance.now(); if(!CAM.holdT)CAM.holdT=now; const dt=(now-CAM.holdT)/1000; CAM.holdT=now;
+    if(off>.12){CAM.issues[23]=CAM.issues[24]=1;$('#ck3').textContent='Bassin bas';camSay('Ton bassin tombe : serre les fessiers et le ventre.','bad')}
+    else if(off<-.15){CAM.issues[23]=CAM.issues[24]=1;$('#ck3').textContent='Fesses hautes';camSay('Baisse les fesses : corps bien droit.','bad')}
+    else {CAM.hold+=dt;$('#ck3').textContent='Alignée';if(Math.floor(CAM.hold)%10===0&&Math.floor(CAM.hold)>0&&Math.floor(CAM.hold)!==CAM.lastHoldSay){CAM.lastHoldSay=Math.floor(CAM.hold);camSay(Math.floor(CAM.hold)+' secondes. Tiens bon.','good',true)}}
+    $('#camReps').textContent=Math.floor(CAM.hold)+' s'; $('#ck1').textContent='--'; $('#ck2').textContent='Stable'; return;
+  }
+  const isDown=R.inv?a<R.down:a<R.down, isUp=R.inv?a>R.up:a>R.up;
+  /* pour les mouvements « inv », la position contractée correspond à un petit angle (bras plié) ; on compte depuis la position tendue */
+  if(a<CAM.min){CAM.min=a;CAM.tMin=performance.now()} CAM.max=Math.max(CAM.max,a);
+  if(CAM.phase==='up'&&a<R.up-5&&!CAM.t0) CAM.t0=performance.now();
+  if(CAM.phase==='up'&&isDown){CAM.phase='down';CAM.tDown=performance.now()}
+  const DEEPV={squat:100,lunge:100,pushup:95,dips:95,hinge:115,row:80,curl:55,press:95,hip:130};
+  if(CAM.phase==='up'&&isUp&&CAM.min<R.up-25){ /* répétition incomplète : pas comptée */
+    const m={squat:'Pas comptée : descends jusqu\'à avoir les hanches au niveau des genoux.',lunge:'Pas comptée : descends plus, genou arrière près du sol.',pushup:'Pas comptée : poitrine plus près du sol.',dips:'Pas comptée : descends jusqu\'à 90 degrés aux coudes.',hinge:'Pas comptée : pousse les fesses plus loin en arrière.',row:'Pas comptée : tire le coude jusqu\'à la hanche.',curl:'Pas comptée : monte jusqu\'en haut.',press:'Pas comptée : redescends jusqu\'aux oreilles.',hip:'Pas comptée : descends un peu plus avant de remonter.'}[ex.cam];
+    $('#ck1').textContent='Incomplète'; if(m) camSay(m,'bad',true); CAM.min=999;CAM.max=0;CAM.t0=0; return}
+  /* vérifs de posture en continu */
+  const posture=camPosture(ex.cam,L,j,a);
+  if(CAM.phase==='down'&&isUp){
+    CAM.phase='up'; CAM.reps++; const desc=((CAM.tMin||CAM.tDown)-(CAM.t0||CAM.tDown))/1000; const msgs=[];
+    const deep=DEEPV[ex.cam];
+    const full={row:150,curl:145,press:155,hip:165}[ex.cam];
+    let ampOk=true;
+    if(deep&&CAM.min>deep){ampOk=false;msgs.push({squat:'Descends encore : hanches au niveau des genoux.',lunge:'Descends plus : genou arrière près du sol.',pushup:'Plus bas : poitrine à 5 centimètres du sol.',dips:'Descends jusqu\'à 90 degrés aux coudes.',hinge:'Pousse les fesses plus en arrière pour aller plus bas.',row:'Tire le coude plus haut, jusqu\'à la hanche.',curl:'Monte jusqu\'en haut, serre le biceps.',press:'Redescends jusqu\'aux oreilles.',hip:'Descends un peu plus avant de remonter.'}[ex.cam])}
+    if(full&&CAM.max<full){ampOk=false;msgs.push({row:'Tends bien le bras en bas pour étirer le dos.',curl:'Descends complètement, bras tendu.',press:'Tends les bras complètement en haut.',hip:'Monte plus haut et serre les fessiers en haut.'}[ex.cam])}
+    const slowOk=desc>=1.2||!['squat','lunge','pushup','dips','hinge'].includes(ex.cam);
+    if(!slowOk&&!msgs.length) msgs.push('Descends plus lentement : 2 à 3 secondes.');
+    if(posture) msgs.unshift(posture);
+    $('#ck1').textContent=ampOk?'Bonne':'À améliorer'; $('#ck2').textContent=slowOk?'Contrôlée':'Trop vite';
+    $('#camReps').textContent=CAM.reps;
+    if(msgs.length) camSay(CAM.reps+'. '+msgs[0],'bad',true); else {CAM.good++;camSay(String(CAM.reps)+(CAM.good%3===0?'. Parfait, continue comme ça.':''),'good',true)}
+    CAM.min=999;CAM.max=0;CAM.t0=0;
+  }
+}
+function camPosture(t,L,j,a){
+  const sh=L[j[0]];
+  if(t==='squat'||t==='lunge'){const hp=L[j[0]],S2=L[j[0]-12];const lean=Math.abs(Math.atan2(S2.x-hp.x,hp.y-S2.y)*180/Math.PI);
+    if(CAM.phase==='down'&&lean>(t==='lunge'?40:55)){CAM.issues[11]=CAM.issues[12]=1;$('#ck3').textContent='Buste penché';return 'Garde la poitrine haute.'}
+    const front=Math.abs(L[11].x-L[12].x)>.12;
+    if(t==='squat'&&front&&CAM.phase==='down'){const kd=Math.abs(L[25].x-L[26].x),ad=Math.abs(L[27].x-L[28].x);if(kd<ad*.75){CAM.issues[25]=CAM.issues[26]=1;$('#ck3').textContent='Genoux rentrent';return 'Tes genoux rentrent : pousse-les vers l\'extérieur.'}}
+    $('#ck3').textContent='Bonne';return null}
+  if(t==='pushup'){const hp=L[j[0]===11?23:24],an=L[j[0]===11?27:28],tt=(hp.x-sh.x)/((an.x-sh.x)||1e-6),ly=sh.y+(an.y-sh.y)*tt,off=(hp.y-ly)/Math.max(.05,Math.abs(an.x-sh.x));
+    if(off>.1){CAM.issues[23]=CAM.issues[24]=1;$('#ck3').textContent='Bassin bas';return 'Ton bassin tombe : gaine le ventre, serre les fesses.'}
+    if(off<-.14){CAM.issues[23]=CAM.issues[24]=1;$('#ck3').textContent='Fesses hautes';return 'Baisse les fesses, corps bien droit.'}
+    $('#ck3').textContent='Corps droit';return null}
+  if(t==='hinge'){const k=ANG(L[j[1]],L[j[1]+2],L[j[1]+4]);if(k<130&&CAM.phase==='down'){CAM.issues[25]=CAM.issues[26]=1;$('#ck3').textContent='Trop de genoux';return 'Garde les jambes presque tendues : c\'est un mouvement de hanches.'}$('#ck3').textContent='Bonne';return null}
+  if(t==='curl'){CAM.sx=CAM.sx??sh.x;if(Math.abs(sh.x-CAM.sx)>.05){CAM.sx=sh.x;CAM.issues[11]=CAM.issues[12]=1;$('#ck3').textContent='Élan';return 'Ne balance pas le buste, coudes fixes.'}$('#ck3').textContent='Stable';return null}
+  $('#ck3').textContent='Bonne';return null;
+}
+function camStop(){CAM.on=false;cancelAnimationFrame(CAM.raf);try{CAM.stream&&CAM.stream.getTracks().forEach(t=>t.stop())}catch(e){}CAM.stream=null;$('#cam').hidden=true;try{speechSynthesis.cancel()}catch(e){}}
+$('#dmGo').onclick=()=>{unlockVoice&&unlockVoice();camStart()};
+$('#camQuit').onclick=camStop;
+$('#camDone').onclick=()=>{const ex=EX[dmId];const r=ex.hold?Math.floor(CAM.hold):CAM.reps;const kg=+String($('#camKg').value).replace(',','.')||0;camStop();if(r>0)spLogSet(dmId,r,kg);else openDemo(dmId)};
+
+/* ---------- Aujourd'hui : chronologie ---------- */
+function renderTimeline(){
+  const d=day(), t=ptimes(new Date()), it=[], h=HL()[TODAY()], tg=nTarget();
+  PN.forEach(([p,n])=>it.push({h:hm(t[p]),t:n,k:'Prière'+(d.prayers[p]==='rattrapee'?' · rattrapée':''),c:'#7FC8E8',dn:!!d.prayers[p],a:'pray:'+p}));
+  AG().filter(x=>x.d===TODAY()).forEach(x=>it.push({h:x.h||'',t:x.t,k:(AGT[x.type]||'Rappel'),c:'#F1F4EF',dn:!!x.done,a:'ag:'+x.id}));
+  meals().forEach((m,i)=>it.push({h:m.t,t:m.name+' · '+m.kcal+' kcal',k:'Repas',c:'#9BD27A',dn:true,a:'meal:'+i}));
+  if(d.priority) it.push({h:'',t:d.priority,k:'Priorité du jour',c:'#FF6B1A',dn:!!d.done,a:'prio'});
+  if(SP()||d.sport) it.push({h:'',t:d.sport?'Sport fait'+(d.sportMin?' · '+d.sportMin+' min':''):'Ma séance de sport',k:'Sport',c:'#F2C14E',dn:!!d.sport,a:'sport'});
+  it.sort((a,b)=>(a.h||'00:00').localeCompare(b.h||'00:00'));
+  $('#tl').innerHTML=it.map(x=>`<button class="tli${x.dn?' dn':''}" data-tl="${esc(x.a)}" style="--k:${x.c}"><span class="h">${esc(x.h||'—')}</span><span class="c">${icoChk}</span><span class="x"><b>${esc(x.t)}</b><i>${esc(x.k)}</i></span></button>`).join('')||'<p class="sm">Rien pour l\'instant. Touche + pour ajouter.</p>';
+  $('#stE').textContent=h&&h.score!=null?h.score:'--';
+  $('#stK').textContent=tg?tg.kcal-eaten():'--'; $('#stK').style.color=tg&&tg.kcal-eaten()<0?'#FF8A80':'#9BD27A';
+  $('#stS').textContent=h&&h.steps!=null?Number(h.steps).toLocaleString('fr-FR'):'--';
+  $('#dayDate').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+}
+$('#tl').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tl]'); if(!b) return; const [k,v]=b.dataset.tl.split(':'), d=day();
+  if(k==='pray'){d.prayers[v]?delete d.prayers[v]:d.prayers[v]='heure';saveDay(TODAY())}
+  else if(k==='ag'){const x=AG().find(y=>y.id===v);if(x){x.done=!x.done;cache()}}
+  else if(k==='prio'){$('#prioDone').click();return}
+  else if(k==='sport'){go('sport');return}
+  else if(k==='meal'){go('meal');return}
+  renderDay();renderStats();
+});
+$('#fab').onclick=()=>{$('#sheet').hidden=false};
+$('#sheet').addEventListener('click',e=>{
+  if(e.target===$('#sheet')){$('#sheet').hidden=true;return}
+  const b=e.target.closest('[data-add]'); if(!b) return; $('#sheet').hidden=true; const a=b.dataset.add;
+  if(a==='meal') go('meal');
+  if(a==='sport') go('sport');
+  if(a==='sos') go('sos');
+  if(a==='poids'){go('prog');setTimeout(()=>{$('#wIn').scrollIntoView({block:'center'});$('#wIn').focus()},50)}
+  if(a==='rdv'){const f=$('#agCard');f.open=true;const dd=f.querySelector('details');if(dd)dd.open=true;setTimeout(()=>{$('#agT').scrollIntoView({block:'center'});$('#agT').focus()},50)}
+});
+
+/* ---------- Coach : carte « Maintenant » ---------- */
+function renderNow(){
+  if(!$('#nowCard')) return;
+  const np=nextPrayer(), hh=Math.floor(np.in), mm=Math.round((np.in-hh)*60)%60, n=new Date(), nowS=hmOf(n);
+  const nextAg=AG().filter(x=>x.d===TODAY()&&!x.done&&x.h&&x.h>=nowS).sort((a,b)=>a.h.localeCompare(b.h))[0];
+  const d=day(), left=kcalLeft();
+  let main=[`${np.n} dans ${hh?hh+' h ':''}${mm} min`,hm(np.at)];
+  if(nextAg&&nextAg.h<hm(np.at)) main=[nextAg.t,nextAg.h];
+  const after=[];
+  if(main[0]!==np.n&&!main[0].startsWith(np.n)) after.push(np.n+' à '+hm(np.at));
+  else if(nextAg) after.push(nextAg.t+' à '+nextAg.h);
+  if(d.priority&&!d.done) after.push('priorité : '+d.priority);
+  if(left!=null) after.push(`reste ${left} kcal`);
+  $('#nowMain').textContent=main[0]; $('#nowAt').textContent=main[1];
+  $('#nowNext').textContent=after.length?'Ensuite : '+after.join(' · '):'';
+  $('#micOnly').hidden=S.profile.live!==false;
+}
+/* ---------- Progrès ---------- */
+function renderProg(){
+  const p=PJ();
+  if(p){const i=pjNextIdx(),dn=p.steps.filter(x=>x.done).length;$('#pgProj').innerHTML=`<div class="next"><span class="sm" style="font-weight:600">Mon projet · ${esc(p.title)}</span><span class="sm">${dn} / ${p.steps.length} étapes</span></div><b style="font-size:16px">${i>=0?'Prochaine : '+esc(p.steps[i].t):'Toutes les étapes sont faites'}</b><div class="bar" style="margin-top:10px;height:8px"><i style="width:${p.steps.length?dn/p.steps.length*100:0}%"></i></div><button class="done" data-v="project" type="button">Ouvrir mon projet · ${esc(eur(pjEarned()))} gagnés</button>`}
+  else $('#pgProj').innerHTML='<span class="sm" style="font-weight:600">Mon projet</span><p style="margin:4px 0 0;font-weight:600">Pas encore de projet lancé.</p><button class="done" data-v="project" type="button">Lancer mon projet</button>';
+  $('#pgMoney').textContent=eur((S.money.saved||0)+pjEarned());
+  const E=EVO(), ch=E.challenge&&E.challenge.until>=TODAY()?E.challenge:null; $('#pgChal').textContent=ch?ch.t:'Pas de défi en cours';
+  const v=weekVolume(), lab={pecs:'pectoraux',dos:'dos',epaules:'épaules',bras:'bras',jambes:'jambes',fessiers:'fessiers',abdos:'abdos'};
+  $('#pgSportN').textContent=v.n+' séance'+(v.n>1?'s':'');
+  $('#pgVol').innerHTML=Object.keys(v.mu).length?Object.entries(v.mu).map(([m,n])=>`${lab[m]} : <b style="color:${n>=10?'#9BD27A':'var(--ink)'}">${Math.round(n)} séries</b>`).join(' · ')+'<br>Cible : 10 à 20 séries par muscle et par semaine.':'Aucune séance notée cette semaine.';
+  $('#pgEvoT').textContent=evoDue()?'Bilan de la semaine prêt':'Mon évolution'; $('#pgEvoS').textContent=evoDue()?'Ton coach a analysé ta semaine':'Bilans, améliorations, idées';
+  renderBody();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(b){meals().splice(+b.dataset.mdel,1);saveDay(TODAY());cache();renderMealStart()}});
+setInterval(()=>{if(document.body.dataset.v==='coach'||!document.body.dataset.v)renderNow()},30000);
+renderNow();
+
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))</script>
