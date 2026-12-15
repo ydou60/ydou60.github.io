@@ -81,6 +81,11 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <span class="sess" id="sess">Séance du matin</span>
     <p class="line" id="line">Touche le bouton orange : ton coach t’appelle.</p>
     <p id="status"></p>
+    <div class="row" id="callRow" hidden style="justify-content:center">
+      <button class="chip" id="callWrite" type="button">Écrire</button>
+      <button class="chip" id="callMute" type="button">Couper mon micro</button>
+      <button class="chip" id="callSpk" type="button">Couper sa voix</button>
+    </div>
     <button class="done ok" id="hang" hidden style="max-width:220px;background:#B3261E;color:#fff">Raccrocher</button>
   </div>
   <div class="card" id="setup" hidden style="border:2px solid var(--acc)">
@@ -95,6 +100,7 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
   <div class="micwrap">
     <button class="bigmic" id="bigmic" aria-label="Répondre au coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <span style="font-size:14px;color:var(--soft)">Touche pour répondre</span>
+    <button class="chip" id="writeBtn" type="button" style="margin-top:6px">Écrire au coach (mode discret)</button>
     <button class="link" id="moreBtn" aria-expanded="false">Autre séance</button>
   </div>
   <div id="more" hidden>
@@ -143,6 +149,7 @@ body.compopen .app{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
     <input type="file" id="file" accept="image/*,.txt,.md,.csv" multiple hidden>
     <textarea id="txt" rows="1" placeholder="Réponds à ton coach…"></textarea>
     <button type="button" class="ib" id="mic" aria-label="Dicter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button type="button" class="ib" id="spk" aria-label="Voix du coach activée ou coupée"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
     <button type="submit" class="ib go" aria-label="Envoyer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </form>
 </section>
@@ -283,7 +290,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 18. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 19. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -529,6 +536,7 @@ async function googleSpeak(t){
     const rate=+((mime.match(/rate=(\d+)/)||[])[1]||24000);
     const blob=/wav|mpeg|mp3|ogg/.test(mime)?new Blob([bytes],{type:mime}):pcmToWav(bytes,rate);
     if(m!==S.profile.ttsModel2){S.profile.ttsModel2=m;saveProfile()}
+    if(typeof L!=='undefined'&&L.on) return; /* un appel a commencé entre-temps : on ne parle pas par-dessus */
     audioEl.src=URL.createObjectURL(blob); audioEl.playbackRate=+S.profile.rate||1;
     await new Promise((res,rej)=>{audioEl.onended=res;audioEl.onerror=()=>rej('lecture');const pr=audioEl.play();if(pr)pr.catch(rej)});
     return;
@@ -554,8 +562,9 @@ async function speak(text){
   orb.className='orb speak';
   let ok=false;
   const ch=S.profile.voiceName||'auto';
-  if(S.profile.engine!=='iphone'&&getKey()){status('Ton coach prend sa voix…');try{await googleSpeak(t);ok=true}catch(e){if(e==='rate')S._rateUntil=Date.now()+60000}status('')}
+  if(S.profile.engine!=='iphone'&&getKey()){status('Ton coach prend sa voix…');try{await googleSpeak(t);ok=true}catch(e){if(e==='rate')S._rateUntil=Date.now()+60000}if(typeof L!=='undefined'&&L.on){liveUI();return}status('')}
   if(!ok&&tts&&!ch.startsWith('sys:')){try{const o={language:'fr',rate:+S.profile.rate||1};if(ch.startsWith('claude:'))o.voice=ch.slice(7);await tts.speak(t,o);ok=true}catch(e){if(e&&e.code==='viewer_stopped')ok=true}}
+  if(typeof L!=='undefined'&&L.on){orb.className='orb';return}
   if(!ok&&hasSS){try{await ssSpeak(t);ok=true}catch(e){}}
   if(!ok) status("Je n'arrive pas à parler : enlève le mode silencieux de ton iPhone, monte le volume, puis touche « Réécouter ».");
   orb.className='orb';
@@ -658,7 +667,9 @@ Renvoie un objet JSON : {"faits": [0 à 3 faits NOUVEAUX et durables que Luva a 
 }
 
 /* ---------- événements ---------- */
-$('#comp').onsubmit=e=>{e.preventDefault();unlockVoice();const t=$('#txt').value.trim();if(!t&&!files.length)return;$('#txt').value='';autosize();send(t)};
+$('#comp').onsubmit=e=>{e.preventDefault();unlockVoice();const t=$('#txt').value.trim();if(!t&&!files.length)return;$('#txt').value='';autosize();
+  if(typeof L!=='undefined'&&L.on&&L.ws&&L.ready){stopPlayback();L.uIn=(L.uIn?L.uIn+' ':'')+t;msgEl('u',t);L.ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:t}]}],turnComplete:true}}));status('Message envoyé à ton coach…');return}
+  send(t)};
 $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('#comp').requestSubmit()}});
 function autosize(){const t=$('#txt');t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'}
 $('#txt').addEventListener('input',autosize);
@@ -696,6 +707,13 @@ function mv(sign){const a=+$('#mAmt').value;if(!a)return;const e={a:sign*Math.ab
 $('#mIn').onclick=()=>mv(1);$('#mOut').onclick=()=>mv(-1);
 $('#mCoach').onclick=()=>{};$('#mCoach').dataset.mode='argent';
 $('#moreBtn').onclick=()=>{const m=$('#more');m.hidden=!m.hidden;$('#moreBtn').setAttribute('aria-expanded',String(!m.hidden))};
+function spkUI(){const off=S.profile.voice===false;$('#spk').style.opacity=off?.45:1;$('#spk').setAttribute('aria-pressed',String(!off));if($('#voiceOn'))$('#voiceOn').checked=!off}
+$('#spk').onclick=()=>{S.profile.voice=S.profile.voice===false;saveProfile();spkUI();if(S.profile.voice===false){try{audioEl.pause();speechSynthesis.cancel()}catch(e){}if(typeof L!=='undefined')stopPlayback()}status(S.profile.voice===false?'Voix du coach coupée : il te répond par écrit.':'Voix du coach activée.');if(typeof L!=='undefined'&&L.on)liveUI()};
+spkUI();
+$('#writeBtn').onclick=()=>{$('#comp').hidden=false;document.body.classList.add('compopen');$('#hint').hidden=true;$('#txt').focus();status(S.profile.voice===false?'Mode discret : écris, ton coach te répond par écrit.':'Mode discret : écris. Pour qu’il réponde seulement par écrit, touche le haut-parleur.')};
+$('#callWrite').onclick=()=>{L.typing=true;$('#comp').hidden=false;document.body.classList.add('compopen');$('#txt').focus()};
+$('#callMute').onclick=()=>{L.micOff=!L.micOff;liveUI()};
+$('#callSpk').onclick=()=>$('#spk').click();
 $('#hang').onclick=()=>{flushTurn();endCall();setLine('À tout à l’heure, guerrier.')};
 $('#bigmic').onclick=()=>{
   const c=$('#comp'); c.hidden=false; document.body.classList.add('compopen'); $('.micwrap').style.visibility='hidden';
@@ -1002,13 +1020,18 @@ const L={ws:null,on:false,ctx:null,stream:null,src:null,proc:null,next:0,nodes:[
 function b64FromInt16(i16){let s='';const u=new Uint8Array(i16.buffer);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 function liveUI(){
   const on=L.on;
-  $('#hang').hidden=!on; $('.micwrap').style.display=on||!getKey()?'none':'';
-  if(on) $('#comp').hidden=true;
+  $('#hang').hidden=!on; $('#callRow').hidden=!on; $('.micwrap').style.display=on||!getKey()?'none':'';
+  if(on&&!L.typing) $('#comp').hidden=true;
+  if(!on) L.typing=false;
+  $('#callMute').textContent=L.micOff?'Réactiver mon micro':'Couper mon micro';
+  $('#callSpk').textContent=S.profile.voice===false?'Remettre sa voix':'Couper sa voix';
+  $('#callMute').classList.toggle('on',!!L.micOff);$('#callSpk').classList.toggle('on',S.profile.voice===false);
   orb.className='orb'+(L.speaking?' speak':on&&!L.ready?' think':'');
-  if(on) status(!L.ready?'Connexion à ton coach…':L.speaking?'Ton coach parle · touche le bouton pour lui couper la parole':"Je t'écoute, parle normalement…");
+  if(on) status(!L.ready?'Connexion à ton coach…':L.speaking?'Ton coach parle · touche le bouton pour lui couper la parole':L.micOff?'Micro coupé : écris ton message':"Je t'écoute, parle normalement…");
 }
 function stopPlayback(){L.nodes.forEach(n=>{try{n.stop()}catch(e){}});L.nodes=[];L.next=0;L.speaking=false}
 function playPcm(b64){
+  if(S.profile.voice===false) return; /* voix coupée : le texte s'affiche quand même */
   const bin=atob(b64),n=bin.length>>1;if(!n)return;
   const buf=L.ctx.createBuffer(1,n,24000),ch=buf.getChannelData(0);
   for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}
@@ -1022,7 +1045,7 @@ function startMic(){
   const ctx=L.ctx, src=ctx.createMediaStreamSource(L.stream), proc=ctx.createScriptProcessor(4096,1,1), ratio=ctx.sampleRate/16000;
   proc.onaudioprocess=e=>{
     if(!L.ready||!L.ws||L.ws.readyState!==1) return;
-    if(L.speaking||performance.now()<L.muteUntil) return; /* évite que le coach s'entende lui-même */
+    if(L.micOff||L.speaking||performance.now()<L.muteUntil) return; /* évite que le coach s'entende lui-même */
     const inp=e.inputBuffer.getChannelData(0), n=Math.floor(inp.length/ratio), out=new Int16Array(n);
     for(let i=0;i<n;i++){let a=0,c=0;for(let j=Math.floor(i*ratio);j<Math.floor((i+1)*ratio)&&j<inp.length;j++){a+=inp[j];c++}const v=Math.max(-1,Math.min(1,c?a/c:0));out[i]=v<0?v*32768:v*32767}
     L.ws.send(JSON.stringify({realtimeInput:{audio:{data:b64FromInt16(out),mimeType:'audio/pcm;rate=16000'}}}));
@@ -1041,7 +1064,7 @@ function flushTurn(){
 function liveInstr(m){
   const h=day().msgs.slice(-14).map(x=>(x.r==='u'?'Luva : ':'Coach : ')+x.t).join('\n');
   return context(m)+(h?`\nCONVERSATION DU JOUR JUSQU'ICI :\n${h}`:'')+`
-MODE APPEL VOCAL EN DIRECT : tu parles avec lui de vive voix, comme au téléphone. Réponses très courtes (1 à 4 phrases), naturelles, vivantes, avec de l'intonation et de l'émotion. Une seule question à la fois, puis tu le laisses parler. Parle uniquement en français. Ne lis jamais de listes ni de symboles.`;
+MODE APPEL VOCAL EN DIRECT : tu parles avec lui de vive voix, comme au téléphone. Réponses très courtes (1 à 4 phrases), naturelles, vivantes, avec de l'intonation et de l'émotion. Une seule question à la fois, puis tu le laisses parler. Parle uniquement en français. Ne lis jamais de listes ni de symboles. S'il t'écrit un message au lieu de parler, il est sans doute dans un lieu public (transports) : réponds normalement et brièvement, sans lui demander de parler.`;
 }
 function connectLive(resume){
   if(L.ws){const o=L.ws;L.ws=null;o.onmessage=null;o.onclose=null;try{o.close(1000)}catch(e){}}
