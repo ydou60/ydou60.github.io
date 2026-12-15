@@ -346,7 +346,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 26. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 27. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -575,30 +575,46 @@ function pcmToWav(bytes,rate){
 const SILENT=URL.createObjectURL(pcmToWav(new Uint8Array(4800),24000));
 let audioUnlocked=false;
 function unlockAudio(){if(audioUnlocked)return;audioUnlocked=true;try{audioEl.src=SILENT;const p=audioEl.play();if(p)p.catch(()=>{})}catch(e){}}
-const TTS_MODELS=['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'];
+const TTS_MODELS=['gemini-3.8-flash-lite-tts','gemini-3.8-flash-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'];
 const GVOICES=[['Orus','Orus – grave et ferme'],['Fenrir','Fenrir – énergique'],['Charon','Charon – posée'],['Puck','Puck – enjouée'],['Algenib','Algenib – voix rauque']];
 function voiceStyle(){
   const m=day().mood;
   return '[Ton : coach humain qui parle à un ami, voix naturelle et chaleureuse, intonation vivante et variée, pauses naturelles'+(m===1?', plus doux et bienveillant':m===2?', calme et rassurant':m===5?', énergique et intense':', convaincu et énergique')+']';
 }
-async function googleSpeak(t){
+/* voix découpée en morceaux : le 1er morceau, court, part en ~1,5 s ; les suivants se préparent pendant qu'il parle */
+function ttsChunks(t){
+  const sent=String(t).replace(/\s+/g,' ').match(/[^.!?…]+[.!?…]*\s*/g)||[t];
+  const out=[];let cur='';
+  for(const x of sent){const lim=out.length?4000:110;if(cur&&(cur+x).length>lim){out.push(cur.trim());cur=x}else cur+=x}
+  if(cur.trim())out.push(cur.trim());return out;
+}
+async function ttsFetch(text){
   const key=getKey(); if(!key) throw 'nokey';
   const voice=S.profile.gvoice||'Orus'; let last='tts';
-  for(const m of [S.profile.ttsModel2].concat(TTS_MODELS).filter((x,i,a)=>x&&a.indexOf(x)===i)){
-    const r=await gfetch(`models/${m}:generateContent`,key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:voiceStyle()+' '+t}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
-    if(!r.ok){last='http '+r.status;if(r.status===429)throw 'rate';continue}
+  for(const m of [S.profile.ttsModel3].concat(TTS_MODELS).filter((x,i,a)=>x&&a.indexOf(x)===i)){
+    const r=await gfetch(`models/${m}:generateContent`,key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:voiceStyle()+' '+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
+    if(!r.ok){last=r.status===429?'rate':'http '+r.status;continue}
     const j=await r.json(); const p=(j.candidates?.[0]?.content?.parts||[]).find(x=>x.inlineData||x.inline_data); if(!p){last='vide';continue}
     const d=p.inlineData||p.inline_data, mime=d.mimeType||d.mime_type||'';
     const bin=atob(d.data), bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
     const rate=+((mime.match(/rate=(\d+)/)||[])[1]||24000);
-    const blob=/wav|mpeg|mp3|ogg/.test(mime)?new Blob([bytes],{type:mime}):pcmToWav(bytes,rate);
-    if(m!==S.profile.ttsModel2){S.profile.ttsModel2=m;saveProfile()}
-    if(typeof L!=='undefined'&&L.on) return; /* un appel a commencé entre-temps : on ne parle pas par-dessus */
-    audioEl.src=URL.createObjectURL(blob); audioEl.playbackRate=+S.profile.rate||1;
-    await new Promise((res,rej)=>{audioEl.onended=res;audioEl.onerror=()=>rej('lecture');const pr=audioEl.play();if(pr)pr.catch(rej)});
-    return;
+    if(m!==S.profile.ttsModel3){S.profile.ttsModel3=m;saveProfile()}
+    return /wav|mpeg|mp3|ogg/.test(mime)?new Blob([bytes],{type:mime}):pcmToWav(bytes,rate);
   }
   throw last;
+}
+let speakGen=0;
+async function googleSpeak(t,first){
+  const gen=++speakGen, parts=first?[first.text].concat(ttsChunks(t)):ttsChunks(t), jobs=first?[first.job]:[];
+  const get=i=>{if(!jobs[i])jobs[i]=ttsFetch(parts[i]);return jobs[i]};
+  get(0); if(parts.length>1) get(1);
+  for(let i=0;i<parts.length;i++){
+    const blob=await get(i); if(i+2<parts.length) get(i+2);
+    if(gen!==speakGen||(typeof L!=='undefined'&&L.on)) return;
+    audioEl.src=URL.createObjectURL(blob); audioEl.playbackRate=+S.profile.rate||1;
+    if(i===0) status('');
+    await new Promise((res,rej)=>{audioEl.onended=res;audioEl.onerror=()=>rej('lecture');const pr=audioEl.play();if(pr)pr.catch(rej)});
+  }
 }
 function unlockVoice(){ /* appelé directement dans un toucher : débloque le son sur iPhone */
   unlockAudio();
@@ -612,14 +628,15 @@ function ssSpeak(t){
       setTimeout(()=>{if(!speechSynthesis.speaking&&!speechSynthesis.pending)rej('silent')},2500)}catch(e){rej(e)}
   });
 }
-async function speak(text){
+function voiceWanted(){return S.profile.voice!==false&&S.profile.engine!=='iphone'&&!!getKey()&&!(typeof L!=='undefined'&&L.on)}
+async function speak(text,first){
   if(S.profile.voice===false||!text) return;
   if(typeof L!=='undefined'&&L.on) return; /* pendant un appel, seule la voix de l'appel parle */
   const t=text.slice(0,1990);
   orb.className='orb speak';
   let ok=false;
   const ch=S.profile.voiceName||'auto';
-  if(S.profile.engine!=='iphone'&&getKey()){status('Ton coach prend sa voix…');try{await googleSpeak(t);ok=true}catch(e){if(e==='rate')S._rateUntil=Date.now()+60000}if(typeof L!=='undefined'&&L.on){liveUI();return}status('')}
+  if(S.profile.engine!=='iphone'&&getKey()){status('Ton coach prend sa voix…');try{await googleSpeak(t,first);ok=true}catch(e){if(e==='rate'){S._rateUntil=Date.now()+60000;status('Voix naturelle en pause une minute (limite gratuite de Google) : réponse affichée en texte. Pour un échange rapide, utilise l’appel.');orb.className='orb';return}}if(typeof L!=='undefined'&&L.on){liveUI();return}status('')}
   if(!ok&&tts&&!ch.startsWith('sys:')){try{const o={language:'fr',rate:+S.profile.rate||1};if(ch.startsWith('claude:'))o.voice=ch.slice(7);await tts.speak(t,o);ok=true}catch(e){if(e&&e.code==='viewer_stopped')ok=true}}
   if(typeof L!=='undefined'&&L.on){orb.className='orb';return}
   if(!ok&&hasSS){try{await ssSpeak(t);ok=true}catch(e){}}
@@ -694,14 +711,15 @@ async function send(text,kick){
   busy=true; mode0=true; $('#sess').textContent=SESS[mode]||''; orb.className='orb think'; status('Ton coach réfléchit…'); $('#line').textContent='…';
   const el=msgEl('c','…');
   try{
-    const opts={onText:({text})=>{el.firstChild.textContent=text;setLine(text)},cache:false};
+    let pre=null;
+    const opts={onText:({text})=>{el.firstChild.textContent=text;setLine(text);if(!pre&&voiceWanted()){const m=text.match(/^[\s\S]{25,200}?[.!?…](?=\s)/);if(m)pre={text:m[0].trim(),job:ttsFetch(m[0].trim()),len:m[0].length}}},cache:false};
     if(imgs.length){try{const l=await sample.limits();if(l&&l.images)opts.images=imgs}catch(e){}}
     const r=await sample(prompt,opts);
     const out=(r.text||'').trim();
     el.firstChild.textContent=out; setLine(out);
     d.msgs.push({r:'c',t:out,at:Date.now()}); d.msgs=d.msgs.slice(-60); saveDay(TODAY());
     status(''); renderStats();
-    busy=false; await speak(out); autoListen();
+    busy=false; if(pre&&out.startsWith(out.slice(0,pre.len))&&out.slice(0,pre.len).trim()===pre.text){await speak(out.slice(pre.len).trim()||' ',pre)}else{await speak(out)} autoListen();
     if(!kick&&text) learn(text,out);
   }catch(e){
     busy=false; orb.className='orb';
@@ -760,7 +778,7 @@ document.addEventListener('click',e=>{
   if(b.id==='orb'){
     if(L.on){ if(L.speaking){stopPlayback();L.muteUntil=0;liveUI()} return }
     if(busy) return;
-    if(orb.classList.contains('speak')){try{audioEl.pause();audioEl.onended&&audioEl.onended();tts?tts.stop():speechSynthesis.cancel()}catch(e){} orb.className='orb'; return}
+    if(orb.classList.contains('speak')){speakGen++;try{audioEl.pause();audioEl.onended&&audioEl.onended();tts?tts.stop():speechSynthesis.cancel()}catch(e){} orb.className='orb'; return}
     if(S.profile.live===false) startMode(autoMode()); else startCall(autoMode());
   }
   if(b.dataset.v){document.body.dataset.v=b.dataset.v;$$('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===b.dataset.v));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));scrollTo(0,0);if(b.dataset.v==='day')renderDay()}
@@ -779,7 +797,7 @@ $('#mIn').onclick=()=>mv(1);$('#mOut').onclick=()=>mv(-1);
 $('#mCoach').onclick=()=>{};$('#mCoach').dataset.mode='argent';
 $('#moreBtn').onclick=()=>{const m=$('#more');m.hidden=!m.hidden;$('#moreBtn').setAttribute('aria-expanded',String(!m.hidden))};
 function spkUI(){const off=S.profile.voice===false;$('#spk').style.opacity=off?.45:1;$('#spk').setAttribute('aria-pressed',String(!off));if($('#voiceOn'))$('#voiceOn').checked=!off}
-$('#spk').onclick=()=>{S.profile.voice=S.profile.voice===false;saveProfile();spkUI();if(S.profile.voice===false){try{audioEl.pause();speechSynthesis.cancel()}catch(e){}if(typeof L!=='undefined')stopPlayback()}status(S.profile.voice===false?'Voix du coach coupée : il te répond par écrit.':'Voix du coach activée.');if(typeof L!=='undefined'&&L.on)liveUI()};
+$('#spk').onclick=()=>{S.profile.voice=S.profile.voice===false;saveProfile();spkUI();if(S.profile.voice===false){speakGen++;try{audioEl.pause();speechSynthesis.cancel()}catch(e){}if(typeof L!=='undefined')stopPlayback()}status(S.profile.voice===false?'Voix du coach coupée : il te répond par écrit.':'Voix du coach activée.');if(typeof L!=='undefined'&&L.on)liveUI()};
 spkUI();
 $('#writeBtn').onclick=()=>{$('#comp').hidden=false;document.body.classList.add('compopen');$('#hint').hidden=true;$('#txt').focus();status(S.profile.voice===false?'Mode discret : écris, ton coach te répond par écrit.':'Mode discret : écris. Pour qu’il réponde seulement par écrit, touche le haut-parleur.')};
 $('#callWrite').onclick=()=>{L.typing=true;$('#comp').hidden=false;document.body.classList.add('compopen');$('#txt').focus()};
@@ -1363,8 +1381,8 @@ function connectLive(resume){
     const sc=msg.serverContent;
     if(sc){
       if(sc.interrupted){stopPlayback();liveUI()}
-      for(const p of (sc.modelTurn&&sc.modelTurn.parts)||[]){const d=p.inlineData||p.inline_data;if(d&&d.data)playPcm(d.data)}
-      if(sc.inputTranscription&&sc.inputTranscription.text){L.uIn+=sc.inputTranscription.text;const y=$('#youLine');y.hidden=false;y.textContent='Toi : « '+L.uIn.trim().slice(-220)+' »'}
+      for(const p of (sc.modelTurn&&sc.modelTurn.parts)||[]){const d=p.inlineData||p.inline_data;if(d&&d.data){if(L.tIn){log('réponse du coach en '+((performance.now()-L.tIn)/1000).toFixed(1)+' s après tes derniers mots');L.tIn=0}playPcm(d.data)}}
+      if(sc.inputTranscription&&sc.inputTranscription.text){L.uIn+=sc.inputTranscription.text;L.tIn=performance.now();const y=$('#youLine');y.hidden=false;y.textContent='Toi : « '+L.uIn.trim().slice(-220)+' »'}
       if(sc.outputTranscription&&sc.outputTranscription.text){L.uOut+=sc.outputTranscription.text;setLine(L.uOut)}
       if(sc.turnComplete) flushTurn();
     }
@@ -1408,7 +1426,7 @@ async function startCall(m){
   L.mode=m;mode=m;$('#sess').textContent=SESS[m]||'';mode0=true;
   if(!L.ctx){const AC=window.AudioContext||window.webkitAudioContext;L.ctx=new AC()}
   try{L.ctx.resume()}catch(e){}
-  try{audioEl.pause();speechSynthesis.cancel()}catch(e){}
+  speakGen++;try{audioEl.pause();speechSynthesis.cancel()}catch(e){}
   L.on=true;L.ready=false;liveUI();keepAwake();
   try{
     if(!L.stream||L.stream.getAudioTracks().every(t=>t.readyState==='ended')) L.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
