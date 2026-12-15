@@ -333,7 +333,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   <div class="card"><h2>Réglages</h2>
     <label class="pr" style="border:0"><span>Appel en direct (réponses instantanées, voix naturelle)</span><input type="checkbox" id="liveOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Garder l'écran allumé tant que l'appli est ouverte</span><input type="checkbox" id="awakeOn" style="width:24px;height:24px"></label>
-    <label class="pr"><span>Temps d'écoute : combien de silence avant que le coach réponde</span><select class="inp" id="patience" style="width:auto"><option value="900">Court</option><option value="1500">Patient</option><option value="2500">Très patient</option></select></label>
+    <label class="pr"><span>Temps d'écoute : combien de silence avant que le coach réponde</span><select class="inp" id="patience" style="width:auto"><option value="600">Réactif (recommandé)</option><option value="1200">Patient</option><option value="2000">Très patient</option></select></label>
     <label class="pr"><span>Conversation mains libres : après avoir parlé, le coach t'écoute tout seul</span><input type="checkbox" id="hfOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Le coach lit ses réponses à voix haute</span><input type="checkbox" id="voiceOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Type de voix</span><select class="inp" id="engine" style="width:auto;max-width:60%"><option value="google">Voix Google naturelle</option><option value="iphone">Voix de l'iPhone</option></select></label>
@@ -346,7 +346,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 25. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 26. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -818,7 +818,7 @@ $('#keySave').onclick=async()=>{if(await saveKey($('#keyIn').value,$('#keyInfo')
 keyInfo();
 $('#hfOn').checked=S.profile.handsfree!==false;
 $('#awakeOn').checked=S.profile.awake!==false;$('#awakeOn').onchange=()=>{S.profile.awake=$('#awakeOn').checked;saveProfile();if(S.profile.awake)keepAwake();else{try{wake&&wake.release()}catch(e){}wake=null;try{ns.pause()}catch(e){}}};
-$('#patience').value=String(S.profile.patience||1500);$('#patience').onchange=()=>{S.profile.patience=+$('#patience').value;saveProfile()};
+if(![600,1200,2000].includes(+S.profile.patience))S.profile.patience=600;$('#patience').value=String(S.profile.patience);$('#patience').onchange=()=>{S.profile.patience=+$('#patience').value;saveProfile()};
 $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile.live=$('#liveOn').checked;saveProfile()};
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
@@ -1305,7 +1305,7 @@ function playPcm(b64){
   for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v>=32768)v-=65536;ch[i]=v/32768}
   const src=L.ctx.createBufferSource();src.buffer=buf;src.connect(L.ctx.destination);
   const t=Math.max(L.ctx.currentTime+0.03,L.next);src.start(t);L.next=t+buf.duration;L.nodes.push(src);
-  L.muteUntil=performance.now()+(L.next-L.ctx.currentTime)*1000+350;
+  L.muteUntil=performance.now()+(L.next-L.ctx.currentTime)*1000+200;
   src.onended=()=>{L.nodes=L.nodes.filter(x=>x!==src);if(!L.nodes.length){L.speaking=false;liveUI()}};
   if(!L.speaking){L.speaking=true;liveUI()}
 }
@@ -1348,7 +1348,7 @@ function connectLive(resume){
       generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:S.profile.gvoice||'Orus'}}}},
       systemInstruction:{parts:[{text:liveInstr(L.mode)}]},
       inputAudioTranscription:{},outputAudioTranscription:{}};
-    if(!L.lite){setup.realtimeInputConfig={automaticActivityDetection:{endOfSpeechSensitivity:'END_SENSITIVITY_LOW',silenceDurationMs:+(S.profile.patience||1500),prefixPaddingMs:300}};setup.contextWindowCompression={slidingWindow:{}};setup.sessionResumption=resume&&L.handle?{handle:L.handle}:{}}
+    if(!L.lite){{const pt=+(S.profile.patience||600);setup.realtimeInputConfig={automaticActivityDetection:{endOfSpeechSensitivity:pt<=700?'END_SENSITIVITY_HIGH':'END_SENSITIVITY_LOW',silenceDurationMs:pt,prefixPaddingMs:200}}};setup.contextWindowCompression={slidingWindow:{}};setup.sessionResumption=resume&&L.handle?{handle:L.handle}:{}}
     ws.send(JSON.stringify({setup}));
   };
   ws.onmessage=async ev=>{
