@@ -283,7 +283,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 17. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 18. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 </main>
 
@@ -549,6 +549,7 @@ function ssSpeak(t){
 }
 async function speak(text){
   if(S.profile.voice===false||!text) return;
+  if(typeof L!=='undefined'&&L.on) return; /* pendant un appel, seule la voix de l'appel parle */
   const t=text.slice(0,1990);
   orb.className='orb speak';
   let ok=false;
@@ -1043,6 +1044,7 @@ function liveInstr(m){
 MODE APPEL VOCAL EN DIRECT : tu parles avec lui de vive voix, comme au téléphone. Réponses très courtes (1 à 4 phrases), naturelles, vivantes, avec de l'intonation et de l'émotion. Une seule question à la fois, puis tu le laisses parler. Parle uniquement en français. Ne lis jamais de listes ni de symboles.`;
 }
 function connectLive(resume){
+  if(L.ws){const o=L.ws;L.ws=null;o.onmessage=null;o.onclose=null;try{o.close(1000)}catch(e){}}
   const key=getKey(); let m=LIVE_MODELS[L.mi];
   if(!m&&!L.lite){L.lite=true;L.mi=0;m=LIVE_MODELS[0]}
   if(!m){endCall();log('aucun modèle direct disponible');setLine("L'appel en direct ne répond pas"+(L.lastReason?' ('+String(L.lastReason).slice(0,120)+')':'')+". Je passe en mode classique.");status('');mode=L.mode;send('',true);return}
@@ -1057,7 +1059,9 @@ function connectLive(resume){
     ws.send(JSON.stringify({setup}));
   };
   ws.onmessage=async ev=>{
+    if(L.ws!==ws||!L.on) return; /* ancienne connexion : on l'ignore, sinon deux voix parlent en même temps */
     let msg;try{msg=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text())}catch(e){return}
+    if(L.ws!==ws||!L.on) return;
     L.lastMsg=performance.now();
     if(msg.setupComplete){log('appel prêt');L.ready=true;L.retries=0;if(S.profile.liveModel2!==m){S.profile.liveModel2=m;saveProfile()}liveUI();
       if(!resume) ws.send(JSON.stringify({clientContent:{turns:[{role:'user',parts:[{text:`(${S.profile.name||'Luva'} vient de lancer l'appel : ${SESS[L.mode]||'séance'}. Lance la séance toi-même, en une ou deux phrases. Si la conversation du jour a déjà commencé, reprends là où vous en étiez.)`}]}],turnComplete:true}}));
@@ -1087,7 +1091,7 @@ function reconnectLive(ev){
   L.retries=(L.retries||0)+1;
   if(/quota|exceeded|RESOURCE_EXHAUSTED|limit/i.test(L.lastReason||'')){endCall();setLine("Tu as atteint la limite gratuite de Google pour les appels en direct. Réessaie plus tard, ou utilise le mode classique en attendant (Moi > décoche « Appel en direct »).");return}
   if(L.retries>5){endCall();setLine((ev&&ev.reason?'Appel coupé ('+String(ev.reason).slice(0,120)+'). ':'Appel coupé. ')+'Touche le bouton orange pour rappeler ton coach.');return}
-  const old=L.ws;L.ws=null;try{old&&old.close(1000)}catch(e){}
+  const old=L.ws;L.ws=null;if(old){old.onmessage=null;old.onclose=null;try{old.close(1000)}catch(e){}}
   stopPlayback();L.ready=false;liveUI();status('Reconnexion…');
   setTimeout(()=>{if(L.on)connectLive(true)},L.retries>1?1500:200);
 }
@@ -1111,6 +1115,7 @@ async function startCall(m){
   L.mode=m;mode=m;$('#sess').textContent=SESS[m]||'';mode0=true;
   if(!L.ctx){const AC=window.AudioContext||window.webkitAudioContext;L.ctx=new AC()}
   try{L.ctx.resume()}catch(e){}
+  try{audioEl.pause();speechSynthesis.cancel()}catch(e){}
   L.on=true;L.ready=false;liveUI();keepAwake();
   try{
     if(!L.stream||L.stream.getAudioTracks().every(t=>t.readyState==='ended')) L.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -1124,7 +1129,7 @@ async function startCall(m){
 function endCall(){
   letSleep();
   L.on=false;L.ready=false;stopPlayback();
-  const w=L.ws;L.ws=null;try{w&&w.close(1000)}catch(e){}
+  const w=L.ws;L.ws=null;if(w){w.onmessage=null;w.onclose=null;try{w.close(1000)}catch(e){}}
   try{L.proc&&L.proc.disconnect();L.src&&L.src.disconnect()}catch(e){} L.proc=null;L.src=null;
   /* le micro reste autorisé tant que l'appli est ouverte : pas de nouvelle demande */
   liveUI();status('');
