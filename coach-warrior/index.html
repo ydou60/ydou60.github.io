@@ -352,7 +352,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 33. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 34. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -2757,9 +2757,17 @@ renderNotif=function(){
     <li>Reviens ici et touche <b>Activer</b>.</li></ol>
    <div class="grid2"><button class="done ok" id="ntCopy" type="button" style="margin:0">Copier mon code</button><button class="done" id="ntOn" type="button" style="margin:0">${on?'Envoyer un test':'Activer'}</button></div>
    <p class="sm" id="ntMsg" style="margin:8px 0 0">Ton code : <b style="user-select:all">${esc(tp)}</b>${on?' · activées ✓':''}</p>
+   <button class="done ok" id="ntDiag" type="button">Je ne reçois rien : vérifier</button><p class="sm" id="ntDiagMsg" style="margin:8px 0 0;color:var(--ink)"></p>
    ${on?'<button class="link" id="ntOff" type="button" style="padding-left:0">Désactiver</button>':''}</div>`);
   $('#ntCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tp);$('#ntMsg').innerHTML='Code copié : <b>'+esc(tp)+'</b>. Colle-le dans ntfy.'}catch(e){$('#ntMsg').innerHTML='Copie impossible : recopie ce code dans ntfy : <b>'+esc(tp)+'</b>'}};
   $('#ntOn').onclick=async()=>{try{await ntfySend({t:'Coach Warrior',b:"C'est ton coach. Les notifications marchent : maintenant, c'est moi qui viens te chercher.",u:'./',tag:'muscle'});const first=!S.profile.ntfyOn;S.profile.ntfyOn=true;saveProfile();_cache();$('#ntMsg').textContent=first?'Activées. Tu dois recevoir une notification de test dans quelques secondes. Si rien n\'arrive, vérifie le code dans ntfy.':'Test envoyé.';if(first){await ntfySync();setTimeout(renderNotif,1500)}}catch(e){$('#ntMsg').textContent='Envoi impossible ('+(e.message||e)+'). Vérifie ta connexion.'}};
+  $('#ntDiag').onclick=async()=>{const m=$('#ntDiagMsg'),tp=ntfyTopic(),id='diag'+Date.now();m.textContent='Vérification en cours…';
+    try{await ntfySend({t:'Coach Warrior · test',b:'Test '+id,u:'./',tag:'white_check_mark'})}catch(e){m.textContent="Warrior n'arrive pas à joindre le serveur ntfy ("+(e.message||e)+"). Vérifie ta connexion internet (Wi-Fi ou 4G), puis réessaie.";log('ntfy diag envoi : '+(e.message||e));return}
+    await new Promise(r=>setTimeout(r,2500));
+    try{const r=await fetch('https://ntfy.sh/'+encodeURIComponent(tp)+'/json?poll=1&since=2m');const t=await r.text();
+      if(t.includes(id)) m.innerHTML=`Le serveur a bien reçu le message. Le blocage est donc dans l'appli <b>ntfy</b> :<br>1. Dans ntfy, vérifie que tu es abonné au topic <b>exactement</b> : <b style="user-select:all">${esc(tp)}</b> (sans espace, serveur ntfy.sh). Supprime l'abonnement et refais-le avec <b>Copier mon code</b> au besoin.<br>2. Réglages de l'iPhone > Notifications > <b>ntfy</b> : « Autoriser les notifications » activé.<br>3. Ouvre ntfy : le message « Coach Warrior · test » doit apparaître dans ton topic.`;
+      else m.textContent="Le message est parti mais le serveur ne le montre pas encore. Réessaie dans une minute.";}
+    catch(e){m.innerHTML=`Le message est parti. Ouvre ce lien dans Safari pour voir s'il est arrivé : <a style="color:var(--acc)" href="https://ntfy.sh/${esc(tp)}" target="_blank" rel="noopener">ntfy.sh/${esc(tp)}</a>. S'il y est, le blocage est dans l'abonnement de l'appli ntfy.`}};
   const off=$('#ntOff'); if(off) off.onclick=()=>{S.profile.ntfyOn=false;saveProfile();_cache();renderNotif()};
 };
 renderNotif();
