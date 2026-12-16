@@ -118,6 +118,7 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <p class="sm" style="margin:0 0 10px">Ton coach a analysé ta semaine et te propose des améliorations. Rien ne change sans ton accord.</p>
     <button class="done" id="evoOpen" type="button" style="margin:0">Voir mon bilan</button>
   </div>
+  <div class="card" id="plPend" hidden style="margin-top:18px;border:2px solid var(--acc)"><h2>Ton coach a noté dans ton planning</h2><div class="lst"></div></div>
   <div class="card" id="agPend" hidden style="margin-top:18px"><h2>Ton coach a noté</h2><div id="agPendList"></div></div>
   <p class="sm" id="chalLine" hidden style="margin:14px 0 0;text-align:center"></p>
   <details class="convo"><summary>Voir la conversation du jour</summary><div class="msgs" id="msgs"></div></details>
@@ -180,6 +181,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
   <div class="next" style="margin-top:6px"><h2 class="vt" style="margin:0">Aujourd'hui</h2><span class="sm" id="dayDate"></span></div>
   <div class="stats3"><div class="st"><span>Énergie</span><b id="stE" style="color:var(--acc)">--</b></div><div class="st"><span>Calories restantes</span><b id="stK">--</b></div><div class="st"><span>Pas</span><b id="stS">--</b></div></div>
   <div class="card tl" id="tl"></div>
+  <button class="card" id="dayPlanBtn" data-v="plan" type="button" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center"><span><b>Ma semaine type</b><br><span class="sm" id="dayPlanSub"></span></span><span style="font-size:22px;color:var(--soft)">›</span></button>
   <div class="card"><h2>Priorité du jour</h2>
     <input class="inp" id="prio" placeholder="La seule chose qui compte aujourd'hui">
     <button class="done" id="prioDone">C'est fait</button>
@@ -348,7 +350,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 28. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 29. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -457,6 +459,25 @@ body.sosmode .bg{background:#0B171D!important}
   <button class="card" data-v="evo" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center"><span><b id="pgEvoT">Mon évolution</b><br><span class="sm" id="pgEvoS">Bilans, améliorations, idées</span></span><span style="font-size:22px;color:var(--soft)">›</span></button>
 </section>
 
+
+<section class="view" id="v-plan">
+  <button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button>
+  <h2 class="vt">Ma semaine type</h2>
+  <p class="sm" style="margin:0">Tes horaires habituels. Ton coach s'en sert pour que tes objectifs, ton sport et ton projet tiennent dans ton vrai temps libre.</p>
+  <div class="card hero" style="margin-top:12px"><span class="sm" style="font-weight:600">Temps vraiment libre par semaine</span><div class="big" id="plTotal">--</div><span class="sm">après travail, VTC, trajets, sommeil et prières</span></div>
+  <div class="card" id="plPend2" hidden style="border:2px solid var(--acc)"><h2 style="font-size:18px">À valider</h2><div class="lst"></div><button class="done" data-plall="1" type="button">Tout ajouter</button></div>
+  <div class="card"><h2 style="font-size:18px">Dis-le comme tu veux</h2>
+    <textarea class="inp" id="plDict" rows="3" style="resize:vertical" placeholder="Ex. : banque du lundi au vendredi de 9h à 18h, 40 min de trajet, VTC vendredi et samedi de 22h à 5h, je dors de minuit à 7h"></textarea>
+    <button class="done" id="plDictGo" type="button">Le coach range mon planning</button><p class="sm" id="plMsg2" style="margin:8px 0 0">Astuce : touche le micro de ton clavier pour dicter.</p></div>
+  <div class="card" style="padding:4px 16px"><div id="plWeek"></div></div>
+  <p class="sm" id="plSleepNote" style="margin:0 0 6px">Les jours sans sommeil noté, ton coach compte 23:30 à 7:00. Ajoute ton vrai sommeil si c'est différent (par exemple après tes nuits de VTC).</p>
+  <details class="card fold"><summary><h2 style="font-size:17px">Ajouter un horaire à la main</h2></summary>
+    <div class="grid2"><select class="inp" id="plType"><option value="travail">Travail</option><option value="vtc">VTC</option><option value="trajet">Trajet</option><option value="sommeil">Sommeil</option><option value="famille">Famille</option><option value="autre">Autre</option></select><input class="inp" id="plT" placeholder="Nom (facultatif)"></div>
+    <div class="row" id="plDaysPick" style="margin-top:8px;gap:6px"><button class="chip" data-pd="1" type="button">L</button><button class="chip" data-pd="2" type="button">M</button><button class="chip" data-pd="3" type="button">M</button><button class="chip" data-pd="4" type="button">J</button><button class="chip" data-pd="5" type="button">V</button><button class="chip" data-pd="6" type="button">S</button><button class="chip" data-pd="0" type="button">D</button></div>
+    <div class="grid2" style="margin-top:8px"><input class="inp" id="plS" type="time" aria-label="Début"><input class="inp" id="plE" type="time" aria-label="Fin"></div>
+    <button class="done" id="plAdd" type="button">Ajouter</button><p class="sm" id="plMsg" style="margin:8px 0 0">Une nuit qui passe minuit : mets par exemple 22:00 à 05:00.</p>
+  </details>
+</section>
 <section class="view" id="v-meal">
   <button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button>
   <h2 class="vt" id="mealTitle">Mon repas</h2>
@@ -561,6 +582,7 @@ body.sosmode .bg{background:#0B171D!important}
   <button class="opt" data-add="meal"><i>🍽</i>Photo d'un repas</button>
   <button class="opt" data-add="rdv"><i>📅</i>Rendez-vous, rappel ou réveil</button>
   <button class="opt" data-add="sport"><i>💪</i>Ma séance de sport</button>
+  <button class="opt" data-add="plan"><i>🗓</i>Mes horaires de la semaine</button>
   <button class="opt" data-add="poids"><i>⚖</i>Ma pesée</button>
   <button class="opt" data-add="sos"><i>🌊</i>Envie de craquer</button>
   <button class="done ok" data-add="close" type="button">Fermer</button>
@@ -1061,7 +1083,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;S.dispo=d.dispo||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -2095,6 +2117,7 @@ $('#sheet').addEventListener('click',e=>{
   if(a==='meal') go('meal');
   if(a==='sport') go('sport');
   if(a==='sos') go('sos');
+  if(a==='plan') go('plan');
   if(a==='poids'){go('prog');setTimeout(()=>{$('#wIn').scrollIntoView({block:'center'});$('#wIn').focus()},50)}
   if(a==='rdv'){const f=$('#agCard');f.open=true;const dd=f.querySelector('details');if(dd)dd.open=true;setTimeout(()=>{$('#agT').scrollIntoView({block:'center'});$('#agT').focus()},50)}
 });
@@ -2132,6 +2155,158 @@ function renderProg(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(b){meals().splice(+b.dataset.mdel,1);saveDay(TODAY());cache();renderMealStart()}});
 setInterval(()=>{if(document.body.dataset.v==='coach'||!document.body.dataset.v)renderNow()},30000);
 renderNow();
+
+/* ================= VERSION 29 : ma semaine type (disponibilités réelles) ================= */
+const DOW=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'], DORD=[1,2,3,4,5,6,0];
+const PLT={travail:['Travail','#8FA3B5'],vtc:['VTC','#B58FD6'],sommeil:['Sommeil','#5C6B80'],famille:['Famille','#E89AB0'],trajet:['Trajet','#A0A0A0'],autre:['Autre','#C9B27A']};
+const toM=h=>{const [a,b]=String(h||'0:0').split(':');return (+a||0)*60+(+b||0)}, toH=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+function DS(){const d=S.dispo||(S.dispo={blocks:[]});d.blocks=d.blocks||[];return d}
+function hasDispo(){return DS().blocks.some(b=>b.type!=='sommeil')}
+/* intervalles occupés d'un jour de semaine (gère les nuits qui passent minuit) */
+function plBusy(dow){
+  const out=[], prev=(dow+6)%7;
+  for(const b of DS().blocks){const s=toM(b.s),e=toM(b.e);
+    if(b.days.includes(dow)){ if(e>s) out.push([s,e,b]); else out.push([s,1440,b]); }
+    if(b.days.includes(prev)&&e<=s&&e>0) out.push([0,e,b]);
+  }
+  const sl=DS().blocks.filter(b=>b.type==='sommeil');
+  if(!sl.some(b=>b.days.includes(dow)||(b.days.includes(prev)&&toM(b.e)<=toM(b.s)))) out.push([0,420,{t:'Sommeil (par défaut)',type:'sommeil'}]);
+  if(!sl.some(b=>b.days.includes(dow))) out.push([1410,1440,{t:'Sommeil (par défaut)',type:'sommeil'}]);
+  return out.sort((a,b)=>a[0]-b[0]);
+}
+function dateOfDow(dow){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+((dow-d.getDay()+7)%7));return d}
+function freeSlots(dow,from){
+  const t=ptimes(dateOfDow(dow)), cut=plBusy(dow).map(x=>[x[0],x[1]]);
+  PN.forEach(([p])=>{const m=Math.round(fix(t[p],24)*60);cut.push([m,m+12])});
+  cut.sort((a,b)=>a[0]-b[0]);
+  let cur=from||0; const out=[];
+  for(const [s,e] of cut){if(s>cur) out.push([cur,Math.min(s,1440)]);cur=Math.max(cur,e)}
+  if(cur<1440) out.push([cur,1440]);
+  return out.filter(([s,e])=>e-s>=20);
+}
+const freeMin=dow=>freeSlots(dow).reduce((a,[s,e])=>a+e-s,0);
+const fmtDur=m=>(m>=60?Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):''):m+' min');
+function weekFree(){return DORD.reduce((a,d)=>a+freeMin(d),0)}
+function dispoCtx(){
+  if(!hasDispo()) return "SON PLANNING : pas encore renseigné. Quand c'est utile, demande-lui ses horaires (travail, VTC, trajets, famille, sommeil) : il peut aussi les noter dans Aujourd'hui > Ma semaine type. Ne fixe pas d'objectif chiffré en temps sans connaître ses disponibilités.";
+  const lines=DORD.map(d=>`${DOW[d]} : occupé ${plBusy(d).filter(x=>x[2].type!=='sommeil').map(x=>x[2].t+' '+toH(x[0])+'-'+toH(x[1]===1440?0:x[1])).join(', ')||'rien'} ; libre ${freeSlots(d).map(([s,e])=>toH(s)+'-'+toH(e===1440?0:e)).join(', ')||'quasiment rien'} (${fmtDur(freeMin(d))}).`);
+  const n=new Date(), today=freeSlots(n.getDay(),n.getHours()*60+n.getMinutes());
+  return `SON PLANNING RÉEL (semaine type, prières déjà retirées) :\n${lines.join('\n')}\nTemps vraiment libre par semaine : ${fmtDur(weekFree())}. Encore libre aujourd'hui : ${today.map(([s,e])=>toH(s)+'-'+toH(e===1440?0:e)).join(', ')||'plus rien'}.
+OBJECTIFS RÉALISTES (il te l'a demandé : il y a un fossé entre ses objectifs et la réalité de son planning) : chaque objectif, défi, étape de projet, séance de sport ou tâche que tu proposes DOIT tenir dans ses créneaux libres réels. Propose toujours un créneau précis (jour et heure). Si un objectif ne tient pas, dis-le franchement et réduis-le ou étale-le. Garde du temps pour récupérer, surtout après ses nuits de VTC. Tu ne peux PAS modifier son planning toi-même : quand il te parle de ses horaires, dis-lui que tu les as repérés et qu'il doit toucher « Ajouter » sur la carte « Ton coach a noté dans ton planning » (ou les noter dans Aujourd'hui > Ma semaine type). Ne dis jamais que c'est déjà mis à jour.`;
+}
+/* ---- extraction depuis ce qu'il dit ---- */
+const PL_RX=/travaill|boulot|bosse|taf|horaire|vtc|banque|agence|bureau|je commence|je finis|je termine|je sors|je rentre|je dors|je me l[eè]ve|je me couche|r[ée]veil|nuit|week-?end|planning|dispo|libre|occup|trajet|cr[eè]che|[ée]cole|famille|\d{1,2}\s*h\s*(?:à|a|-)\s*\d{1,2}/i;
+async function plExtract(u,explicit){
+  if(!u||!getKey()||(!explicit&&!PL_RX.test(u))) return 0;
+  try{
+    const r=await sample.json(`Message de l'utilisateur : « ${u} »
+Son planning type actuel : ${DS().blocks.map(b=>b.t+' '+b.days.map(d=>DOW[d].slice(0,3)).join('/')+' '+b.s+'-'+b.e).join(' ; ')||'vide'}.
+${explicit?'Il te décrit son planning de la semaine.':"Ne réponds que s'il décrit ses horaires HABITUELS (travail, VTC, trajets, sommeil, école des enfants, engagements réguliers). Un rendez-vous ponctuel n'est PAS un horaire habituel : ignore-le."}
+Extrais chaque bloc RÉCURRENT. Jours : 0=dimanche, 1=lundi … 6=samedi. Heures HH:MM ; une nuit qui passe minuit a une fin plus petite que le début (ex. VTC 22:00 à 05:00). N'invente rien : s'il ne précise pas les heures, ne renvoie pas le bloc.
+Renvoie uniquement un objet JSON : {"blocs": [{"titre": "court (ex. Banque, VTC, Trajet)", "type": "travail" | "vtc" | "sommeil" | "famille" | "trajet" | "autre", "jours": [nombres], "debut": "HH:MM", "fin": "HH:MM"}]}`);
+    const list=(r&&Array.isArray(r.blocs)?r.blocs:[]).map(plNorm).filter(Boolean);
+    const P=S.dispoPending||(S.dispoPending=[]); let n=0;
+    for(const b of list){if(DS().blocks.some(x=>x.t.toLowerCase()===b.t.toLowerCase()&&x.s===b.s&&x.e===b.e&&String(x.days)===String(b.days))||P.some(x=>x.t===b.t&&x.s===b.s&&String(x.days)===String(b.days)))continue;P.push(b);n++}
+    if(n){S.dispoPending=P.slice(-8);cache();renderPlan()}
+    return n;
+  }catch(e){return -1}
+}
+function plNorm(x){const ok=h=>/^\d{1,2}:\d{2}$/.test(h||'');if(!x||!ok(x.debut)||!ok(x.fin)||!Array.isArray(x.jours))return null;const days=[...new Set(x.jours.map(Number).filter(d=>d>=0&&d<=6))].sort();if(!days.length)return null;return {id:agId(),t:String(x.titre||'Occupé').slice(0,40),type:PLT[x.type]?x.type:'autre',days,s:String(x.debut).padStart(5,'0'),e:String(x.fin).padStart(5,'0')}}
+const daysTxt=ds=>{const s=String(ds);if(s==='1,2,3,4,5')return 'du lundi au vendredi';if(s==='0,6')return 'le week-end';if(ds.length===7)return 'tous les jours';return DORD.filter(d=>ds.includes(d)).map(d=>DOW[d].toLowerCase()).join(', ')};
+/* ---- écran ---- */
+let plDays=[1,2,3,4,5];
+function renderPlan(){
+  const P=S.dispoPending||[];
+  const pend=P.map((b,i)=>`<div class="pr" style="align-items:start"><div><b>${esc(b.t)}</b> ${esc(b.s)} – ${esc(b.e)}<div class="sm">${esc(daysTxt(b.days))}</div></div><div class="b"><button class="sb on" data-plok="${i}" type="button">Ajouter</button><button class="sb" data-plno="${i}" type="button">Non</button></div></div>`).join('');
+  ['#plPend','#plPend2'].forEach(id=>{const el=$(id);if(!el)return;el.hidden=!P.length;el.querySelector('.lst').innerHTML=pend});
+  if(!$('#plWeek')) return;
+  $('#plWeek').innerHTML=DORD.map(d=>{const bz=plBusy(d).filter(x=>x[0]===0&&x[1]<1440&&x[2].type==='sommeil'?false:true);const fr=freeSlots(d),fm=freeMin(d);
+    const own=DS().blocks.filter(b=>b.days.includes(d));
+    return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="next" style="margin:0"><b>${DOW[d]}</b><span class="sm" style="color:${fm>=120?'#9BD27A':fm>=45?'#F2C14E':'#FF8A80'};font-weight:600">${fmtDur(fm)} libres</span></div>
+    <div class="row" style="gap:6px;margin-top:6px">${own.map(b=>`<span class="sb" style="display:inline-flex;align-items:center;gap:6px;border-color:${PLT[b.type][1]};min-height:34px">${esc(b.t)} ${b.s}–${b.e}<button data-pldel="${b.id}" data-pldow="${d}" aria-label="Retirer ce jour" style="font-size:16px;color:var(--soft)">×</button></span>`).join('')||'<span class="sm">Rien de noté</span>'}</div>
+    <div class="sm" style="margin-top:6px">Libre : ${fr.map(([s,e])=>toH(s)+'–'+toH(e===1440?0:e)).join(' · ')||'quasiment rien'}</div></div>`}).join('');
+  $('#plTotal').textContent=fmtDur(weekFree());
+  $('#plSleepNote').hidden=DORD.every(d=>DS().blocks.some(b=>b.type==='sommeil'&&b.days.includes(d)));
+  $$('#plDaysPick .chip').forEach(c=>c.classList.toggle('on',plDays.includes(+c.dataset.pd)));
+  if($('#dayPlanBtn')) $('#dayPlanSub').textContent=hasDispo()?`${fmtDur(weekFree())} vraiment libres par semaine`:'Pas encore rempli : tes objectifs ne peuvent pas être réalistes';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.plok!=null){const x=(S.dispoPending||[]).splice(+b.dataset.plok,1)[0];if(x){DS().blocks.push(x);cache();renderPlan();plRefresh()}}
+  if(b.dataset.plno!=null){(S.dispoPending||[]).splice(+b.dataset.plno,1);cache();renderPlan()}
+  if(b.dataset.pldel){const x=DS().blocks.find(y=>y.id===b.dataset.pldel);if(x){x.days=x.days.filter(d=>d!==+b.dataset.pldow);if(!x.days.length)S.dispo.blocks=DS().blocks.filter(y=>y!==x);cache();renderPlan();plRefresh()}}
+  if(b.dataset.pd!=null){const d=+b.dataset.pd;plDays=plDays.includes(d)?plDays.filter(x=>x!==d):plDays.concat(d);renderPlan()}
+  if(b.dataset.plall!=null){const P=S.dispoPending||[];DS().blocks.push(...P);S.dispoPending=[];cache();renderPlan();plRefresh()}
+});
+function plRefresh(){try{renderDay();renderNow()}catch(e){}}
+$('#plAdd').onclick=()=>{const t=$('#plT').value.trim()||PLT[$('#plType').value][0],s=$('#plS').value,e=$('#plE').value;if(!s||!e||!plDays.length){$('#plMsg').textContent='Choisis les jours, le début et la fin.';return}
+  DS().blocks.push({id:agId(),t:t.slice(0,40),type:$('#plType').value,days:plDays.slice().sort(),s,e});$('#plT').value='';$('#plMsg').textContent='Ajouté.';cache();renderPlan();plRefresh()};
+$('#plDictGo').onclick=async()=>{const v=$('#plDict').value.trim();if(!v)return;$('#plMsg2').textContent='Ton coach range ton planning…';const n=await plExtract(v,true);$('#plMsg2').textContent=n>0?`${n} bloc${n>1?'s':''} à valider ci-dessus.`:n===0?"Je n'ai pas trouvé d'horaires précis. Donne les jours et les heures, par exemple : « banque du lundi au vendredi de 9h à 18h ».":'Impossible pour le moment, réessaie.';if(n>0){$('#plDict').value='';$('#plPend2').scrollIntoView({behavior:'smooth',block:'center'})}};
+function plDictSetup(){if(dict&&$('#plMic')){$('#plMic').hidden=false}}
+/* brancher l'extraction sur la conversation (écrite et en appel) */
+const _agExtract=agExtract; agExtract=async u=>{_agExtract(u);plExtract(u)};
+
+/* ---- le planning dans le reste de l'appli ---- */
+const _renderTimeline=renderTimeline;
+renderTimeline=function(){
+  _renderTimeline();
+  if(!hasDispo()) return;
+  const d=new Date().getDay(), extra=[];
+  plBusy(d).filter(x=>x[2].type!=='sommeil').forEach(x=>extra.push({h:toH(x[0]),html:`<div class="tli" style="--k:${PLT[x[2].type||'autre'][1]};opacity:.75"><span class="h">${toH(x[0])}</span><span class="c" style="border-style:dashed"></span><span class="x"><b>${esc(x[2].t)}</b><i>Occupé jusqu'à ${toH(x[1]===1440?0:x[1])}</i></span></div>`}));
+  freeSlots(d).filter(([s,e])=>e-s>=45&&s>=360).forEach(([s,e])=>extra.push({h:toH(s),html:`<div class="tli" style="--k:#9BD27A"><span class="h">${toH(s)}</span><span class="c" style="border-style:dotted"></span><span class="x"><b>Créneau libre · ${fmtDur(e-s)}</b><i>jusqu'à ${toH(e===1440?0:e)}</i></span></div>`}));
+  const tl=$('#tl'), items=[...tl.children];
+  extra.forEach(x=>{const el=document.createElement('div');el.innerHTML=x.html;const node=el.firstChild;node.dataset.h=x.h;const after=items.find(i=>(i.querySelector('.h')||{}).textContent>x.h&&(i.querySelector('.h')||{}).textContent!=='—');tl.insertBefore(node,after||null);items.splice(after?items.indexOf(after):items.length,0,node)});
+};
+const _renderNow=renderNow;
+renderNow=function(){
+  _renderNow();
+  if(!hasDispo()||!$('#nowNext')) return;
+  const n=new Date(),m=n.getHours()*60+n.getMinutes(), d=n.getDay();
+  const cur=plBusy(d).find(x=>x[0]<=m&&x[1]>m&&x[2].type!=='sommeil'), fr=freeSlots(d,m)[0];
+  let s='';
+  if(cur) s=`Tu es en ${cur[2].t.toLowerCase()} jusqu'à ${toH(cur[1]===1440?0:cur[1])}.`;
+  else if(fr&&fr[0]<=m+5) s=`Créneau libre maintenant : ${fmtDur(fr[1]-m)}, jusqu'à ${toH(fr[1]===1440?0:fr[1])}.`;
+  else if(fr) s=`Prochain créneau libre : ${toH(fr[0])} (${fmtDur(fr[1]-fr[0])}).`;
+  if(s) $('#nowNext').textContent=s+($('#nowNext').textContent?' '+$('#nowNext').textContent:'');
+};
+/* sport : séances calées dans les vrais créneaux */
+function sportSlots(want){
+  const cand=DORD.map(d=>{const f=freeSlots(d).filter(([s,e])=>e-s>=45&&s>=360&&s<=1290).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];return f?{d,s:f[0],len:f[1]-f[0]}:null}).filter(Boolean);
+  const pick=[];for(const c of cand.sort((a,b)=>b.len-a.len)){if(pick.length>=want)break;if(pick.some(p=>Math.abs(DORD.indexOf(p.d)-DORD.indexOf(c.d))<2&&cand.length>want+1))continue;pick.push(c)}
+  if(pick.length<want) for(const c of cand){if(pick.length>=want)break;if(!pick.includes(c))pick.push(c)}
+  return pick.sort((a,b)=>DORD.indexOf(a.d)-DORD.indexOf(b.d));
+}
+const _spPlan=spPlan;
+spPlan=function(){
+  const pl=_spPlan(); if(!pl||!hasDispo()) return pl;
+  const want=+SP().days, slots=sportSlots(want); pl.slots=slots; pl.fit=slots.length;
+  const n=new Date(), todayFree=freeSlots(n.getDay(),n.getHours()*60+n.getMinutes()).reduce((a,[s,e])=>Math.max(a,e-s),0);
+  if(todayFree<45&&todayFree>=20){pl.express=true;pl.items=pl.items.slice(0,3)}
+  return pl;
+};
+const _renderSport=renderSport;
+renderSport=function(){
+  _renderSport(); const p=SP(); if(!p||spRedo||!$('#spProg')) return;
+  const pl=spPlan(); if(!pl.slots) {$('#spProg').insertAdjacentHTML('beforeend','<p class="sm" style="margin:8px 0 0">Remplis « Ma semaine type » pour que tes séances soient calées sur tes vrais créneaux.</p>');return}
+  const want=+p.days;
+  $('#spProg').insertAdjacentHTML('beforeend',`<p class="sm" style="margin:8px 0 0;color:var(--ink)"><b>Tes créneaux :</b> ${pl.slots.map(x=>DOW[x.d].toLowerCase()+' '+toH(x.s)).join(', ')||'aucun créneau de 45 min'}.${pl.fit<want?` Ton planning ne laisse que ${pl.fit} vrai${pl.fit>1?'s':''} créneau${pl.fit>1?'x':''} : vise ${pl.fit} séance${pl.fit>1?'s':''} cette semaine, c'est mieux que ${want} prévues et jamais faites.`:''}${pl.express?' Aujourd\'hui tu as peu de temps : séance express de 3 exercices.':''}</p>`);
+};
+const _sportCtx=sportCtx;
+sportCtx=function(){const s=_sportCtx();if(!SP()||!hasDispo())return s;const pl=spPlan();return s+`\nCRÉNEAUX SPORT RÉALISTES : ${pl.slots.map(x=>DOW[x.d]+' '+toH(x.s)).join(', ')||'aucun'}${pl.fit<+SP().days?' (moins que les '+SP().days+' séances prévues : adapte l\'objectif)':''}.`};
+/* contexte du coach */
+const _context=context;
+context=function(m){return _context(m).replace('\nMISSION DE CETTE SÉANCE','\n'+dispoCtx()+'\nMISSION DE CETTE SÉANCE')};
+/* planning de la semaine : uniquement dans les créneaux libres */
+const _sj=sample.json;
+sample.json=async(p,o)=>{
+  if(/Construis son planning des 7 prochains jours/.test(p)) p=p.replace('Renvoie uniquement un objet JSON',dispoCtx()+"\nPLACE CHAQUE BLOC UNIQUEMENT DANS UN CRÉNEAU LIBRE de ce planning, jamais pendant le travail, le VTC, les trajets ou le sommeil. Si la semaine est chargée, mets moins de blocs plutôt que des blocs impossibles.\nRenvoie uniquement un objet JSON");
+  else if(/Construis un plan d'action réaliste/.test(p)||/Fais son bilan de la semaine/.test(p)) p=p.replace('Renvoie uniquement un objet JSON',dispoCtx()+"\nTiens compte de ce temps libre réel : rythme, étapes et défis doivent tenir dedans.\nRenvoie uniquement un objet JSON");
+  return _sj(p,o);
+};
+const _go=go;
+go=function(v){_go(v);if(v==='plan'||v==='day'||v==='coach')renderPlan()};
+PARENT.plan='day';
+renderPlan();
 
 }
 </script>
