@@ -352,7 +352,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 32. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 33. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -2716,6 +2716,55 @@ navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{
 if(S.focusCur&&S.focusCur.end>Date.now()){FC={on:false,goal:null};setTimeout(()=>{go('focus');const c=S.focusCur;FC={on:true,task:c.task,min:c.min||Math.ceil((c.end-Date.now())/60000),kind:c.kind,start:c.start||Date.now(),end:c.end,half:true,paused:false,away:0,goal:c.goal||null,agId:c.agId||null};$('#fSetup').hidden=true;$('#fRun').hidden=false;$('#fEnd').hidden=true;$('#fRunTask').textContent=c.task;clearInterval(fTimer);fTimer=setInterval(fTick,500);fTick()},400)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderRitCard();pushSync(false)}});
 renderRitCard(); setTimeout(()=>pushSync(true),2000);
+
+/* ================= VERSION 33 : notifications sans compte via l'appli ntfy ================= */
+const APP_URL='https://ydou60.github.io/coach-warrior/';
+function ntfyTopic(){if(!S.profile.ntfy){const r=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(36).padStart(2,'0')).join('');S.profile.ntfy='warrior-'+r.slice(0,20);saveProfile();_cache()}return S.profile.ntfy}
+async function ntfySend(o){
+  const body={topic:ntfyTopic(),title:o.t,message:o.b||' ',tags:[o.tag||'muscle'],priority:o.p||4,click:new URL(o.u||'./',APP_URL).href};
+  if(o.at&&o.at>Date.now()+20000) body.delay=String(Math.floor(o.at/1000));
+  const r=await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('ntfy '+r.status); return true;
+}
+const NTAG={pray:'mosque',rit:'sunrise',ag:'calendar',sport:'muscle',nudge:'fire',focus:'stopwatch'};
+async function ntfySync(){
+  if(!S.profile.ntfyOn) return;
+  const sent=S.profile.ntfySent||(S.profile.ntfySent={}), now=Date.now();
+  for(const k of Object.keys(sent)) if(sent[k]<now-864e5) delete sent[k];
+  const items=pushPlan().filter(x=>x.at<now+2.9*864e5);
+  let n=0;
+  for(const x of items){
+    const key=(x.g||x.t)+'@'+x.at; if(sent[key]) continue;
+    /* une même chose déjà programmée à une autre heure le même jour : on ne double pas les rappels qui bougent peu (prières) */
+    if(/^pray-|^rit-/.test(x.g)&&Object.keys(sent).some(k=>k.startsWith(x.g+'@')&&Math.abs(+k.split('@')[1]-x.at)<3*3600e3)) continue;
+    try{await ntfySend({t:x.t,b:x.b,u:x.u,at:x.at,tag:NTAG[(x.g||'').split('-')[0]]||'bell',p:/^pray-fajr|^nudge/.test(x.g)?5:4});sent[key]=x.at;n++}catch(e){log('ntfy : '+(e.message||e));break}
+    if(n>=40) break;
+  }
+  if(n){S.profile.ntfySent=sent;saveProfile();_cache()}
+}
+const _pushSync=pushSync; pushSync=async f=>{await _pushSync(f);await ntfySync()};
+const _renderNotif=renderNotif;
+renderNotif=function(){
+  _renderNotif(); const el=$('#nCard'); if(!el) return;
+  const on=!!S.profile.ntfyOn, tp=ntfyTopic();
+  el.insertAdjacentHTML('afterbegin',`<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px">
+   <b>Notifications tout de suite (sans compte)</b>
+   <p class="sm" style="margin:4px 0 8px">Elles passent par l'appli gratuite <b>ntfy</b>. Une seule fois, 2 minutes :</p>
+   <ol class="sm" style="padding-left:18px;margin:0 0 8px;color:var(--ink);line-height:1.55">
+    <li>Installe <b>ntfy</b> depuis l'App Store, ouvre-la et accepte les notifications.</li>
+    <li>Touche <b>Copier mon code</b> ci-dessous.</li>
+    <li>Dans ntfy, touche <b>+</b>, colle le code dans <b>Topic</b>, puis <b>Subscribe</b>.</li>
+    <li>Reviens ici et touche <b>Activer</b>.</li></ol>
+   <div class="grid2"><button class="done ok" id="ntCopy" type="button" style="margin:0">Copier mon code</button><button class="done" id="ntOn" type="button" style="margin:0">${on?'Envoyer un test':'Activer'}</button></div>
+   <p class="sm" id="ntMsg" style="margin:8px 0 0">Ton code : <b style="user-select:all">${esc(tp)}</b>${on?' · activées ✓':''}</p>
+   ${on?'<button class="link" id="ntOff" type="button" style="padding-left:0">Désactiver</button>':''}</div>`);
+  $('#ntCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tp);$('#ntMsg').innerHTML='Code copié : <b>'+esc(tp)+'</b>. Colle-le dans ntfy.'}catch(e){$('#ntMsg').innerHTML='Copie impossible : recopie ce code dans ntfy : <b>'+esc(tp)+'</b>'}};
+  $('#ntOn').onclick=async()=>{try{await ntfySend({t:'Coach Warrior',b:"C'est ton coach. Les notifications marchent : maintenant, c'est moi qui viens te chercher.",u:'./',tag:'muscle'});const first=!S.profile.ntfyOn;S.profile.ntfyOn=true;saveProfile();_cache();$('#ntMsg').textContent=first?'Activées. Tu dois recevoir une notification de test dans quelques secondes. Si rien n\'arrive, vérifie le code dans ntfy.':'Test envoyé.';if(first){await ntfySync();setTimeout(renderNotif,1500)}}catch(e){$('#ntMsg').textContent='Envoi impossible ('+(e.message||e)+'). Vérifie ta connexion.'}};
+  const off=$('#ntOff'); if(off) off.onclick=()=>{S.profile.ntfyOn=false;saveProfile();_cache();renderNotif()};
+};
+renderNotif();
+setTimeout(()=>ntfySync(),2500);
+
 
 
 }
