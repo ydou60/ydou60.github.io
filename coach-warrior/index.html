@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 41. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 42. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -1140,7 +1140,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;S.dispo=d.dispo||null;S.goals=d.goals||[];S.focus=d.focus||[];S.faith=d.faith||null;S.partner=d.partner||null;S.xp=d.xp||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;S.dispo=d.dispo||null;S.goals=d.goals||[];S.focus=d.focus||[];S.faith=d.faith||null;S.partner=d.partner||null;S.xp=d.xp||null;S.fin=d.fin||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -3184,6 +3184,223 @@ $('#avFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)retu
 $('#avDel').onclick=()=>{localStorage.removeItem('coachAvatar');applyAvImg();avRender();cache()};
 $('#avCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#avPrompt').textContent);$('#avMsg').textContent='Texte copié. Colle-le dans ton IA d\'images, enregistre l\'image, puis touche « Choisir une image ».'}catch(e){}};
 avRender();
+
+/* ================= VERSION 42 : assistant finances du foyer ================= */
+const FCATS=['Salaire','Autres revenus','Logement','Énergie','Téléphone et internet','Assurances','Crédits','Courses','Restaurants et livraison','Transport et carburant','Abonnements','Shopping','Enfants et école','Santé','Loisirs','Frais bancaires','Retraits espèces','Dons et zakat','Virement interne','Autres'];
+const FIXED=['Logement','Énergie','Téléphone et internet','Assurances','Crédits','Abonnements'];
+const eu=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:0})+' €';
+function FN(){const f=S.fin||(S.fin={});if(!f.accounts)f.accounts=[{id:'perso',name:'Mon compte courant',owner:'moi',tx:[]},{id:'joint',name:'Compte joint',owner:'joint',tx:[]},{id:'femme',name:'Compte de ma femme',owner:'femme',tx:[]}];f.accounts.forEach(a=>a.tx=a.tx||[]);f.spent=f.spent||[];f.adults=f.adults||2;f.kids=f.kids??2;return f}
+const allTx=()=>FN().accounts.flatMap(a=>a.tx.map(t=>({...t,acc:a.id})));
+/* 1. lire un relevé et en extraire les opérations */
+async function finImport(acc,file){
+  const p=`Voici un relevé bancaire français (compte « ${acc.name} »). Extrais TOUTES les opérations, sans en oublier ni en inventer. Ignore les numéros de compte et les soldes intermédiaires.
+Catégories autorisées : ${FCATS.join(', ')}. « Virement interne » = virement entre comptes du même foyer : vers ou depuis le compte joint, un livret, ou entre les deux conjoints${FN().names?' ('+FN().names+')':''}. Ce n'est ni un revenu ni une dépense. « recurrent » = prélèvement ou revenu qui revient chaque mois (loyer, crédit, assurance, abonnement, salaire, CAF…).
+Renvoie uniquement un objet JSON : {"operations": [{"date": "AAAA-MM-JJ", "libelle": "court et lisible", "montant": nombre (négatif pour une dépense, positif pour une rentrée), "categorie": "une des catégories", "recurrent": true ou false}], "solde_final": nombre ou null, "date_solde_final": "AAAA-MM-JJ" ou null}`;
+  let r; if(/\.csv$|\.txt$|text\//i.test(file.name+' '+file.type)) r=await sample.json(p+'\n\nRELEVÉ :\n'+(await file.text()).slice(0,90000)); else r=await sample.json(p,{images:[file]});
+  const ops=(r&&Array.isArray(r.operations)?r.operations:[]).filter(o=>/^\d{4}-\d{2}-\d{2}$/.test(o.date||'')&&isFinite(+o.montant)).map(o=>({d:o.date,l:String(o.libelle||'').slice(0,60),m:Math.round(+o.montant*100)/100,c:FCATS.includes(o.categorie)?o.categorie:'Autres',r:!!o.recurrent}));
+  const key=t=>t.d+'|'+t.m+'|'+t.l.toLowerCase().slice(0,14); const have=new Set(acc.tx.map(key)); let n=0;
+  for(const o of ops) if(!have.has(key(o))){acc.tx.push(o);have.add(key(o));n++}
+  acc.tx.sort((a,b)=>a.d.localeCompare(b.d)); acc.tx=acc.tx.filter(t=>t.d>=keyOf(new Date(Date.now()-200*864e5)));
+  if(r&&isFinite(+r.solde_final)&&r.solde_final!==null&&!acc.balAt){acc.balance=+r.solde_final;acc.balAt=r.date_solde_final||TODAY();acc.balAuto=true}
+  acc.imp=TODAY(); finInternal(); cache(); return {n,total:ops.length};
+}
+/* virements entre les comptes du foyer : ni revenu ni dépense */
+function finInternal(){
+  const A=FN().accounts, nm=(FN().names||'').split(/[,;\s]+/).map(x=>x.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')).filter(x=>x.length>=3);
+  const rx=/\b(vir(ement)?s?|transfert)\b.*\b(joint|livret|epargne|épargne|ldd|pel|compte commun)\b/i, rn=nm.length?new RegExp('\\bvir(ement)?\\b.*\\b('+nm.join('|')+')\\b','i'):null;
+  for(const a of A) for(const t of a.tx){ const l=t.l.normalize('NFD').replace(/[\u0300-\u036f]/g,''); if(rx.test(l)||(rn&&rn.test(l))) t.c='Virement interne'; }
+  for(let i=0;i<A.length;i++) for(let j=0;j<A.length;j++){ if(i===j) continue;
+    for(const t of A[i].tx){ if(t.m>=0||t.c==='Virement interne'&&t._p) continue;
+      const u=A[j].tx.find(x=>!x._p&&x.m>0&&Math.abs(x.m+t.m)<0.01&&Math.abs(new Date(x.d)-new Date(t.d))<=4*864e5);
+      if(u){t.c=u.c='Virement interne';t._p=u._p=1} } }
+}
+/* 2. calculs faits par l'appli (fiables) */
+function finStats(){
+  const tx=allTx().filter(t=>t.c!=='Virement interne'); if(!tx.length) return null;
+  const from=tx[0].d, to=tx[tx.length-1].d, months=Math.max(1,(new Date(to)-new Date(from))/864e5/30.44);
+  const cat={}, acc={}; for(const t of tx){cat[t.c]=(cat[t.c]||0)+t.m;acc[t.acc]=acc[t.acc]||{in:0,out:0};if(t.m>0)acc[t.acc].in+=t.m;else acc[t.acc].out+=-t.m}
+  const pm=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v/months]));
+  const inc=tx.filter(t=>t.m>0).reduce((a,t)=>a+t.m,0)/months, out=-tx.filter(t=>t.m<0).reduce((a,t)=>a+t.m,0)/months;
+  const fixed=-tx.filter(t=>t.m<0&&(FIXED.includes(t.c)||t.r)).reduce((a,t)=>a+t.m,0)/months;
+  const merch={}; tx.filter(t=>t.m<0).forEach(t=>{const k=t.l.toUpperCase().replace(/[^A-Z ]/g,'').trim().split(' ').slice(0,2).join(' ')||t.l;merch[k]=merch[k]||{n:0,s:0,c:t.c};merch[k].n++;merch[k].s+=-t.m});
+  const top=Object.entries(merch).map(([k,v])=>({k,n:v.n,s:v.s/months,c:v.c})).sort((a,b)=>b.s-a.s).slice(0,15);
+  return {from,to,months,inc,out,fixed,cat:pm(cat),acc:Object.fromEntries(Object.entries(acc).map(([k,v])=>[k,{in:v.in/months,out:v.out/months}])),top};
+}
+/* jusqu'à la prochaine paie : combien par jour sans passer dans le rouge */
+function finDaily(){
+  const F=FN(), accs=F.accounts.filter(a=>a.balance!=null&&a.balance!==''); if(!accs.length) return null;
+  const now=new Date(), today=now.getDate(), tx=allTx().filter(t=>t.c!=='Virement interne');
+  const recentDays=d=>tx.filter(t=>t.d>=keyOf(new Date(Date.now()-d*864e5)));
+  const days=s=>[...new Set(s.map(t=>+t.d.slice(8,10)))];
+  const pays=F.payDays&&F.payDays.length?F.payDays:days(recentDays(70).filter(t=>t.m>=400&&(t.c==='Salaire'||t.r)));
+  const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), nextDay=d=>d>today?d:d+dim;
+  let np=pays.length?Math.min(...pays.map(nextDay)):dim+1; const nd=new Date(now.getFullYear(),now.getMonth(),np); const left=Math.max(1,Math.round((nd-new Date(now.getFullYear(),now.getMonth(),today))/864e5));
+  const seen={}; recentDays(75).filter(t=>t.m<0&&(FIXED.includes(t.c)||t.r)).forEach(t=>{const k=t.l.toLowerCase().slice(0,14);seen[k]={d:+t.d.slice(8,10),m:-t.m,l:t.l}});
+  const upcoming=Object.values(seen).filter(x=>{const n=nextDay(x.d);return n>today&&n<np}).filter(x=>!tx.some(t=>t.d.slice(0,7)===TODAY().slice(0,7)&&t.l.toLowerCase().slice(0,14)===x.l.toLowerCase().slice(0,14)&&+t.d.slice(8,10)>=x.d-3));
+  const bal=accs.reduce((a,x)=>a+(+x.balance||0),0), up=upcoming.reduce((a,x)=>a+x.m,0), buffer=30;
+  const spentToday=F.spent.filter(s=>s.d===TODAY()).reduce((a,s)=>a+s.m,0);
+  const free=bal-up-buffer, perDay=Math.floor(free/left);
+  return {bal,up,upcoming,buffer,left,nd,perDay,free,spentToday,pays,accs:accs.length};
+}
+/* 3. le diagnostic de l'IA, à partir des chiffres calculés */
+async function finAnalyse(){
+  const st=finStats(), F=FN(); if(!st){$('#finMsg').textContent='Importe d\'abord au moins un relevé.';return}
+  $('#finMsg').textContent='Ton coach analyse les finances du foyer…';
+  const per=Object.entries(st.cat).filter(([k])=>!['Salaire','Autres revenus'].includes(k)).sort((a,b)=>a[1]-b[1]).map(([k,v])=>`${k} : ${Math.round(-v)} €/mois`).join(' ; ');
+  const D=finDaily();
+  try{const r=await sample.json(`Tu es un conseiller budgétaire expert pour une famille française musulmane (${F.adults} adulte(s), ${F.kids} enfant(s)) qui est dans une passe difficile et veut vraiment remonter la pente. Sois franc, concret, chiffré, bienveillant, sans jugement. Pas de crédit à la consommation ni de solution risquée ; pas de produit à intérêts (riba) à conseiller.
+CHIFFRES CALCULÉS SUR LEURS RELEVÉS (moyennes par mois, du ${st.from} au ${st.to}) :
+Revenus : ${Math.round(st.inc)} €/mois ; dépenses : ${Math.round(st.out)} €/mois ; charges fixes : ${Math.round(st.fixed)} €/mois.
+Par catégorie : ${per}.
+Plus grosses dépenses par marchand : ${st.top.map(t=>`${t.k} ${Math.round(t.s)} €/mois (${t.n} fois, ${t.c})`).join(' ; ')}.
+Par compte : ${F.accounts.filter(a=>st.acc[a.id]).map(a=>`${a.name} : entrées ${Math.round(st.acc[a.id].in)} €, sorties ${Math.round(st.acc[a.id].out)} €/mois`).join(' ; ')}.
+${D?`Soldes actuels : ${Math.round(D.bal)} € au total ; prélèvements encore à venir avant la paie : ${Math.round(D.up)} € ; prochaine paie dans ${D.left} jours.`:''}
+Renvoie uniquement un objet JSON : {"verdict": "2 phrases franches sur leur situation", "points_negatifs": [{"quoi": "…", "montant_mensuel": nombre, "pourquoi": "pourquoi c'est un problème", "action": "ce qu'il faut faire, précis"}] (3 à 6, du plus gros au plus petit), "points_positifs": ["…"], "budget": [{"categorie": "…", "actuel": nombre, "conseille": nombre}] (catégories de dépenses principales, montants mensuels), "plan": [{"etape": "action concrète", "gain_mensuel": nombre, "quand": "cette semaine / ce mois-ci / dans 3 mois"}] (5 à 8 étapes dans l'ordre), "courses_semaine": nombre (budget courses réaliste par semaine pour ce foyer), "enveloppes_semaine": [{"poste": "Courses, Carburant, Enfants, Imprévus, Plaisir…", "montant": nombre}] (comment répartir l'argent disponible chaque semaine), "regles": ["4 à 6 règles d'or simples pour ne plus déraper (ex. pas de livraison de repas en semaine)"], "objectif_epargne": nombre (par mois, réaliste une fois le plan appliqué), "alerte": "phrase si risque de découvert, sinon vide"}`);
+    if(!r||!Array.isArray(r.points_negatifs)) throw {code:'error'};
+    F.analysis={at:TODAY(),...r}; cache(); renderFin(); $('#finMsg').textContent=''; sayIf(r.verdict||'');
+  }catch(e){$('#finMsg').textContent=errTxt(e)}
+}
+/* 4. menus et liste de courses dans le budget */
+async function finCourses(){
+  const F=FN(), A=F.analysis, b=+($('#crsBudget').value||A&&A.courses_semaine||80), t=nTarget();
+  $('#crsMsg').textContent='Ton coach prépare les menus et la liste…';
+  try{const r=await sample.json(`Prépare les menus de la semaine et la liste de courses pour une famille musulmane française : ${F.adults} adulte(s) et ${F.kids} enfant(s). Budget STRICT : ${b} € pour la semaine (prix moyens Lidl, Aldi, Leclerc). OBLIGATOIRE : tout est halal, car la famille est musulmane. Viande et volaille halal uniquement (à acheter en boucherie halal ou au rayon halal, et précise-le dans la liste), aucun porc ni dérivé (lardons, jambon, gélatine de porc, saindoux), aucun alcool ni vin, même en cuisine. Préfère les produits laitiers et confiseries sans gélatine animale non halal.
+Cuisine familiale simple, rapide (30 minutes maximum en semaine), économique (légumineuses, œufs, poulet, riz, pâtes, légumes de saison, surgelés), cuisine du quotidien et plats africains ou maghrébins bienvenus. Le père fait un rééquilibrage alimentaire avec un déficit calorique${t?' ('+t.kcal+' kcal par jour)':''} : des repas rassasiants, riches en légumes et protéines, peu gras, sans le priver ; on adapte juste sa portion. Utilise les restes pour éviter le gaspillage. Petit-déjeuner et goûter des enfants inclus.
+Renvoie uniquement un objet JSON : {"repas": [{"jour": "Lundi", "midi": "…", "soir": "…"}] (7 jours), "petit_dejeuner": "idée simple pour la semaine", "gouter": "idée simple", "liste": [{"rayon": "Fruits et légumes, Viande et poisson, Crèmerie, Épicerie, Surgelés, Boulangerie, Hygiène et maison…", "articles": [{"nom": "…", "quantite": "…", "prix": nombre}]}], "total": nombre, "astuces": ["3 astuces pour dépenser moins en magasin"]}`);
+    if(!r||!Array.isArray(r.liste)) throw {code:'error'};
+    F.courses={at:TODAY(),budget:b,...r,done:{}}; cache(); renderCourses(); $('#crsMsg').textContent='';
+  }catch(e){$('#crsMsg').textContent=errTxt(e)}
+}
+/* ---------- écran ---------- */
+function renderFin(){
+  const F=FN(), el=$('#finBody'); if(!el) return; const st=finStats(), D=finDaily(), A=F.analysis;
+  const accHtml=F.accounts.map(a=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="next" style="margin:0"><b>${esc(a.name)}</b><span class="sm">${a.tx.length?a.tx.length+' opérations'+(a.imp?' · relevé du '+esc(a.imp):''):'pas de relevé'}</span></div>
+    <div class="grid2" style="margin-top:6px"><input class="inp" type="number" step="0.01" inputmode="decimal" data-fbal="${a.id}" placeholder="Solde actuel (€)" value="${a.balance??''}"><button class="done ok" data-fimp="${a.id}" type="button" style="margin:0">Importer relevé(s)</button></div>
+    ${a.balAuto?'<p class="sm" style="margin:4px 0 0">Solde lu sur le relevé : corrige-le avec le solde d\'aujourd\'hui.</p>':''}</div>`).join('');
+  const dailyHtml=D?`<div class="card hero" style="text-align:center"><span class="sm">Pour ne pas passer dans le rouge</span><div class="big" style="font-size:46px;color:${D.perDay<0?'#FF8A80':'var(--ink)'}">${D.perDay<0?'0 €':eu(D.perDay)}</div><span class="sm" style="font-weight:600">maximum par jour, jusqu'à la paie du ${D.nd.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})} (${D.left} jours)</span>
+    ${D.perDay<0?`<p style="margin:8px 0 0;font-weight:700;color:#FF8A80">Attention : il manque déjà ${eu(-D.free)} pour finir le mois. Priorité : ne rien dépenser d'autre que l'essentiel et regarder le plan d'action ci-dessous.</p>`:''}
+    <p class="sm" style="margin:8px 0 0">Soldes : ${eu(D.bal)} · prélèvements à venir : ${eu(D.up)} · marge de sécurité : ${eu(D.buffer)}</p>
+    <div class="next" style="margin-top:10px"><span class="sm">Dépensé aujourd'hui : <b>${eu(D.spentToday)}</b></span><span class="sm" style="color:${D.spentToday>D.perDay?'#FF8A80':'#9BD27A'}">${D.spentToday>D.perDay?'au-dessus':'reste '+eu(Math.max(0,D.perDay-D.spentToday))}</span></div>
+    <div class="grid2" style="margin-top:6px"><input class="inp" id="spAmt" type="number" step="0.01" inputmode="decimal" placeholder="J'ai dépensé (€)"><select class="inp" id="spAcc">${F.accounts.filter(a=>a.balance!=null&&a.balance!=='').map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+    <button class="done" id="spAdd" type="button">Noter la dépense</button>
+    ${D.upcoming.length?`<details style="text-align:left;margin-top:6px"><summary class="sm">Prélèvements à venir avant la paie</summary>${D.upcoming.map(x=>`<div class="pr"><span class="sm" style="color:var(--ink)">vers le ${x.d} · ${esc(x.l)}</span><b>${eu(x.m)}</b></div>`).join('')}</details>`:''}</div>`
+    :'<div class="card"><p style="margin:0">Indique les <b>soldes d\'aujourd\'hui</b> de vos comptes ci-dessus : ton coach calcule ce que vous pouvez dépenser par jour jusqu\'à la paie.</p></div>';
+  const tableHtml=st?`<div class="card"><h2 style="font-size:18px">Le tableau du foyer</h2><p class="sm" style="margin-top:0">Moyenne par mois, du ${st.from} au ${st.to}${st.months<0.9?' (moins d\'un mois de relevés : importe au moins 2 mois pour plus de précision)':''}.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)">Compte</th><th style="text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)">Entrées</th><th style="text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)">Sorties</th><th style="text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)">Solde du mois</th></tr>
+    ${F.accounts.filter(a=>st.acc[a.id]).map(a=>{const x=st.acc[a.id],n=x.in-x.out;return `<tr><td style="padding:6px 4px">${esc(a.name)}</td><td style="text-align:right">${eu(x.in)}</td><td style="text-align:right">${eu(x.out)}</td><td style="text-align:right;font-weight:700;color:${n<0?'#FF8A80':'#9BD27A'}">${n>0?'+':''}${eu(n)}</td></tr>`}).join('')}
+    <tr><td style="padding:6px 4px;font-weight:700;border-top:1px solid var(--line)">Foyer</td><td style="text-align:right;border-top:1px solid var(--line)">${eu(st.inc)}</td><td style="text-align:right;border-top:1px solid var(--line)">${eu(st.out)}</td><td style="text-align:right;font-weight:700;border-top:1px solid var(--line);color:${st.inc-st.out<0?'#FF8A80':'#9BD27A'}">${st.inc-st.out>0?'+':''}${eu(st.inc-st.out)}</td></tr></table>
+    <h2 style="font-size:16px;margin-top:14px">Par poste (par mois)</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)">Poste</th><th style="text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)">Actuel</th>${A&&A.budget?'<th style="text-align:right;padding:5px 4px;border-bottom:1px solid var(--line)">Conseillé</th>':''}</tr>
+    ${Object.entries(st.cat).filter(([k,v])=>v<0).sort((a,b)=>a[1]-b[1]).map(([k,v])=>{const bg=A&&A.budget&&A.budget.find(b=>b.categorie===k);const over=bg&&-v>bg.conseille*1.05;return `<tr><td style="padding:5px 4px">${esc(k)}${FIXED.includes(k)?' <span class="sm">(fixe)</span>':''}</td><td style="text-align:right;color:${over?'#FF8A80':'var(--ink)'};font-weight:${over?700:400}">${eu(-v)}</td>${A&&A.budget?`<td style="text-align:right;color:#9BD27A">${bg?eu(bg.conseille):'–'}</td>`:''}</tr>`}).join('')}</table></div>`:'';
+  const anaHtml=A?`<div class="card" style="border-color:var(--acc)"><h2 style="font-size:18px">Le diagnostic</h2><p style="line-height:1.5;margin-top:0">${esc(A.verdict||'')}</p>${A.alerte?`<p style="font-weight:700;color:#FF8A80">${esc(A.alerte)}</p>`:''}
+    <h2 style="font-size:16px;margin-top:12px">Vos points négatifs</h2>${(A.points_negatifs||[]).map(p=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="next" style="margin:0"><b>${esc(p.quoi)}</b><b style="color:#FF8A80">${eu(p.montant_mensuel)}/mois</b></div><div class="sm">${esc(p.pourquoi||'')}</div><div style="margin-top:4px">→ ${esc(p.action||'')}</div></div>`).join('')}
+    ${(A.points_positifs||[]).length?`<h2 style="font-size:16px;margin-top:12px">Ce que vous gérez bien</h2>${A.points_positifs.map(p=>`<div class="sm" style="color:var(--ink);padding:3px 0">✓ ${esc(p)}</div>`).join('')}`:''}
+    <h2 style="font-size:16px;margin-top:12px">Le plan pour remonter la pente</h2>${(A.plan||[]).map((p,i)=>`<label class="pr" style="align-items:flex-start;gap:10px"><input type="checkbox" data-fplan="${i}" ${(F.planDone||{})[i]?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span style="flex:1">${esc(p.etape)}<br><span class="sm">${esc(p.quand||'')}</span></span><b style="color:#9BD27A;white-space:nowrap">+${eu(p.gain_mensuel)}</b></label>`).join('')}
+    <p style="font-weight:700;margin:10px 0 0">Gain total : ${eu((A.plan||[]).reduce((a,p)=>a+(+p.gain_mensuel||0),0))} par mois · épargne visée : ${eu(A.objectif_epargne)} par mois</p>
+    <button class="done ok" id="finGoal" type="button">En faire un objectif suivi par le coach</button><p class="sm" style="margin:6px 0 0">Analyse du ${esc(A.at)}.</p></div>`:'';
+  el.innerHTML=`<div class="card"><h2 style="font-size:18px">Vos comptes</h2><p class="sm" style="margin-top:0">Pour chaque compte : importe les relevés des 2 ou 3 derniers mois (PDF ou CSV de l'appli bancaire, ou captures d'écran), puis mets le solde d'aujourd'hui. Le compte de ta femme : avec son accord.</p>${accHtml}
+    <div class="grid2" style="margin-top:10px"><label class="sm">Adultes<input class="inp" id="finAd" type="number" min="1" value="${F.adults}"></label><label class="sm">Enfants<input class="inp" id="finKi" type="number" min="0" value="${F.kids}"></label></div>
+    <label class="sm" style="display:block;margin-top:8px">Noms et prénoms du foyer, tels qu'ils apparaissent sur les virements (pour reconnaître les virements entre vous) : <input class="inp" id="finNames" placeholder="Ex. : Prénom Nom, Prénom Nom" value="${esc(F.names||'')}"></label>
+    <label class="sm" style="display:block;margin-top:8px">Jours de paie (facultatif, ex. 1, 28) : <input class="inp" id="finPay" placeholder="détectés automatiquement" value="${esc((F.payDays||[]).join(', '))}"></label>
+    <button class="link" id="finAddAcc" type="button" style="padding-left:0">+ Ajouter un autre compte (livret, autre banque…)</button>
+    <input type="file" id="finFile" accept=".csv,.pdf,.txt,application/pdf,text/csv,image/*" multiple hidden><p class="sm" id="finImpMsg" style="margin:6px 0 0"></p></div>
+  ${dailyHtml}
+  <button class="done" id="finGo" type="button">${A?'Refaire l\'analyse du foyer':'Analyser nos finances'}</button><p class="sm" id="finMsg" style="text-align:center"></p>
+  ${anaHtml}${tableHtml}
+  <div class="card" id="crsCard"><h2 style="font-size:18px">Menus et liste de courses de la semaine</h2><p class="sm" style="margin-top:0">Repas halal, simples et pas chers, adaptés à ton rééquilibrage, dans votre budget.</p>
+    <div class="grid2"><input class="inp" id="crsBudget" type="number" inputmode="numeric" placeholder="Budget semaine (€)" value="${F.courses?F.courses.budget:A?Math.round(A.courses_semaine||0)||'':''}"><button class="done" id="crsGo" type="button" style="margin:0">${F.courses?'Nouvelle semaine':'Préparer'}</button></div><p class="sm" id="crsMsg"></p><div id="crsOut"></div></div>
+  <p class="sm" style="text-align:center">Les relevés sont lus par Google Gemini puis ne sont pas gardés : l'appli ne garde que les opérations et les résultats, sauvegardés chiffrés. Je ne suis pas conseiller financier agréé : pour un surendettement, la Banque de France et les associations comme Crésus aident gratuitement.</p>`;
+  renderCourses();
+  $$('#finBody [data-fbal]').forEach(i=>i.onchange=()=>{const a=F.accounts.find(x=>x.id===i.dataset.fbal);const v=i.value.trim();a.balance=v===''?null:+String(v).replace(',','.');a.balAt=TODAY();a.balAuto=false;cache();renderFin()});
+  let impAcc=null; $$('#finBody [data-fimp]').forEach(b=>b.onclick=()=>{impAcc=F.accounts.find(x=>x.id===b.dataset.fimp);$('#finFile').click()});
+  $('#finFile').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length||!impAcc)return;if(!getKey()){go('me');return}let tot=0;
+    for(const [i,f] of files.entries()){$('#finImpMsg').textContent=`Lecture du relevé ${i+1}/${files.length} (${impAcc.name})…`;try{const r=await finImport(impAcc,f);tot+=r.n}catch(x){$('#finImpMsg').textContent=errTxt(x);return}}
+    $('#finImpMsg').textContent=`${tot} opération${tot>1?'s':''} ajoutée${tot>1?'s':''} à « ${impAcc.name} ».`;renderFin()};
+  $('#finNames').onchange=e=>{F.names=e.target.value.trim().slice(0,120);finInternal();cache();renderFin()};
+  $('#finAd').onchange=e=>{F.adults=Math.max(1,+e.target.value||1);cache()}; $('#finKi').onchange=e=>{F.kids=Math.max(0,+e.target.value||0);cache()};
+  $('#finPay').onchange=e=>{F.payDays=e.target.value.split(/[^\d]+/).map(Number).filter(n=>n>=1&&n<=31);cache();renderFin()};
+  $('#finAddAcc').onclick=()=>{const n=prompt('Nom du compte (ex. Livret A, compte pro)');if(n){F.accounts.push({id:agId(),name:n.slice(0,40),owner:'autre',tx:[]});cache();renderFin()}};
+  $('#finGo').onclick=finAnalyse; $('#crsGo').onclick=finCourses;
+  const sa=$('#spAdd'); if(sa) sa.onclick=()=>{const m=+String($('#spAmt').value).replace(',','.');if(!(m>0))return;const a=F.accounts.find(x=>x.id===$('#spAcc').value);if(a){a.balance=Math.round(((+a.balance||0)-m)*100)/100;a.balAt=TODAY()}F.spent.push({d:TODAY(),m,acc:a&&a.id});F.spent=F.spent.slice(-300);cache();renderFin()};
+  $$('#finBody [data-fplan]').forEach(c=>c.onchange=()=>{F.planDone=F.planDone||{};F.planDone[c.dataset.fplan]=c.checked;cache()});
+  const fg=$('#finGoal'); if(fg) fg.onclick=async()=>{await goalAdd({titre:`Remonter la pente : appliquer notre plan budget et mettre ${Math.round(+A.objectif_epargne||0)} € de côté par mois`,domaine:'argent',pourquoi:'Sortir des difficultés financières en famille',mesure:'Plus de découvert et épargne versée chaque mois'});go('prog')};
+}
+function renderCourses(){
+  const C=FN().courses, el=$('#crsOut'); if(!el) return; if(!C){el.innerHTML='';return}
+  el.innerHTML=`<div class="next" style="margin-top:8px"><b>Semaine du ${esc(C.at)}</b><b style="color:${C.total>C.budget?'#FF8A80':'#9BD27A'}">${eu(C.total)} / ${eu(C.budget)}</b></div>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px"><tr><th style="text-align:left;padding:4px;border-bottom:1px solid var(--line)">Jour</th><th style="text-align:left;padding:4px;border-bottom:1px solid var(--line)">Midi</th><th style="text-align:left;padding:4px;border-bottom:1px solid var(--line)">Soir</th></tr>${(C.repas||[]).map(r=>`<tr><td style="padding:5px 4px;vertical-align:top;font-weight:600">${esc(r.jour)}</td><td style="padding:5px 4px;vertical-align:top">${esc(r.midi)}</td><td style="padding:5px 4px;vertical-align:top">${esc(r.soir)}</td></tr>`).join('')}</table>
+  <p class="sm" style="color:var(--ink)">Petit-déjeuner : ${esc(C.petit_dejeuner||'')}<br>Goûter : ${esc(C.gouter||'')}</p>
+  <h2 style="font-size:16px;margin-top:10px">La liste (coche en magasin)</h2>${(C.liste||[]).map((r,i)=>`<div style="margin-top:8px"><b class="sm" style="color:var(--acc)">${esc(r.rayon)}</b>${(r.articles||[]).map((a,j)=>`<label class="pr" style="gap:10px"><input type="checkbox" data-crs="${i}-${j}" ${(C.done||{})[i+'-'+j]?'checked':''} style="width:22px;height:22px;flex:none"><span style="flex:1;${(C.done||{})[i+'-'+j]?'opacity:.5;text-decoration:line-through':''}">${esc(a.nom)} <span class="sm">${esc(a.quantite||'')}</span></span><span class="sm">${eu(a.prix)}</span></label>`).join('')}</div>`).join('')}
+  ${(C.astuces||[]).length?`<p class="sm" style="color:var(--ink);margin-top:10px">${C.astuces.map(a=>'💡 '+esc(a)).join('<br>')}</p>`:''}
+  <button class="done ok" id="crsShare" type="button">Envoyer la liste (WhatsApp, SMS…)</button>`;
+  $$('#crsOut [data-crs]').forEach(c=>c.onchange=()=>{C.done=C.done||{};C.done[c.dataset.crs]=c.checked;cache();renderCourses()});
+  $('#crsShare').onclick=async()=>{const txt='🛒 Liste de courses ('+eu(C.total)+')\n'+(C.liste||[]).map(r=>'\n'+r.rayon.toUpperCase()+'\n'+(r.articles||[]).map(a=>'☐ '+a.nom+(a.quantite?' ('+a.quantite+')':'')).join('\n')).join('\n')+'\n\n🍽️ Menus\n'+(C.repas||[]).map(r=>r.jour+' : '+r.midi+' / '+r.soir).join('\n');
+    try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e&&e.name==='AbortError')return}window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')};
+}
+function finCtx(){const D=finDaily(),A=FN().analysis,st=finStats();if(!D&&!A&&!st)return 'FINANCES DU FOYER : pas encore renseignées. Il veut apprendre à gérer son argent et remonter la pente avec sa femme : propose l\'assistant finances (Progrès > Argent > Assistant finances du foyer).';
+  return `FINANCES DU FOYER (il ne sait pas gérer son argent et veut remonter la pente avec sa femme ; aide-le chaque jour, sans jugement) : ${D?`peut dépenser au maximum ${D.perDay} € par jour jusqu'à la paie dans ${D.left} jours (soldes ${Math.round(D.bal)} €, prélèvements à venir ${Math.round(D.up)} €), dépensé aujourd'hui ${D.spentToday} €. `:''}${st?`Revenus ${Math.round(st.inc)} €/mois, dépenses ${Math.round(st.out)} €/mois. `:''}${A?`Points négatifs : ${(A.points_negatifs||[]).map(p=>p.quoi+' ('+Math.round(p.montant_mensuel)+' €/mois)').join(', ')}. Plan : ${(A.plan||[]).map((p,i)=>p.etape+((FN().planDone||{})[i]?' (fait)':'')).join(' ; ')}.`:''}`}
+PARENT.fin='prog';
+$('main').insertAdjacentHTML('beforeend','<section class="view" id="v-fin"><button class="back" data-v="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Mon argent</button><h2 class="vt">Finances du foyer</h2><div id="finBody"></div></section>');
+$('#v-money .vt').insertAdjacentHTML('afterend','<button class="card" data-v="fin" type="button" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;border:2px solid var(--acc)"><span><b>Assistant finances du foyer</b><br><span class="sm">Vos comptes, ce que vous pouvez dépenser par jour, vos points faibles, le plan, les courses</span></span><span style="font-size:22px;color:var(--acc)">›</span></button>');
+$('#pgMoney').closest('button').dataset.v='fin';
+const _go5=go; go=function(v){_go5(v);if(v==='fin')renderFin()};
+const _context6=context; context=function(m){return _context6(m).replace('\nMISSION DE CETTE SÉANCE','\n'+finCtx()+'\nMISSION DE CETTE SÉANCE')};
+const _pushPlan2=pushPlan; pushPlan=function(){const out=_pushPlan2(),D=finDaily();if(D){for(let i=0;i<3;i++){const d=new Date();d.setHours(8,30,0,0);d.setDate(d.getDate()+i);if(d.getTime()>Date.now()+60000)out.push({at:d.getTime(),t:i===0?`Budget du jour : ${Math.max(0,D.perDay)} €`:'Budget du jour',b:i===0?`Jusqu'à la paie (${D.left} jours), ne dépasse pas ${Math.max(0,D.perDay)} € aujourd'hui. Note chaque dépense dans l'appli.`:'Ouvre l\'appli : ton budget du jour est recalculé avec tes dépenses.',u:'./?go=fin',g:'budget'})}}return out.sort((a,b)=>a.at-b.at)};
+
+/* ---------- point du mois + courbe ---------- */
+function finMonths(){
+  const tx=allTx().filter(t=>t.c!=='Virement interne'), m={};
+  for(const t of tx){const k=t.d.slice(0,7);m[k]=m[k]||{in:0,out:0,days:new Set()};if(t.m>0)m[k].in+=t.m;else m[k].out+=-t.m;m[k].days.add(t.d)}
+  const F=FN(), snaps={}; (F.balHist||[]).forEach(s=>{snaps[s.d.slice(0,7)]=s.v});
+  return Object.keys(m).sort().map(k=>({k,in:m[k].in,out:m[k].out,net:m[k].in-m[k].out,full:m[k].days.size>=20||k<TODAY().slice(0,7),bal:snaps[k]}));
+}
+function balSnap(){const D=finDaily();if(!D)return;const F=FN();F.balHist=(F.balHist||[]).filter(s=>s.d!==TODAY());F.balHist.push({d:TODAY(),v:Math.round(D.bal)});F.balHist=F.balHist.slice(-400)}
+function finChart(){
+  const M=finMonths().slice(-12); if(M.length<1) return '<p class="sm">La courbe apparaît dès le premier relevé importé.</p>';
+  const W=320,H=150,pad=24, vals=M.map(x=>x.net).concat(M.map(x=>x.bal).filter(v=>v!=null),[0]), lo=Math.min(...vals), hi=Math.max(...vals), y=v=>(pad+(hi-v)/((hi-lo)||1)*(H-2*pad)).toFixed(1), bw=Math.min(36,(W-20)/M.length-6), x=i=>(10+i*((W-20)/M.length)+((W-20)/M.length-bw)/2);
+  const bars=M.map((m,i)=>`<rect x="${x(i).toFixed(1)}" y="${Math.min(y(0),y(m.net))}" width="${bw.toFixed(1)}" height="${Math.abs(y(0)-y(m.net)).toFixed(1)}" rx="4" fill="${m.net<0?'#FF5A4E':'#9BD27A'}" opacity="${m.full?1:.45}"/><text x="${(x(i)+bw/2).toFixed(1)}" y="${H-4}" text-anchor="middle" font-size="10" fill="rgba(241,244,239,.6)">${new Date(m.k+'-15').toLocaleDateString('fr-FR',{month:'short'})}</text>`).join('');
+  const bp=M.map((m,i)=>m.bal!=null?[x(i)+bw/2,y(m.bal)]:null).filter(Boolean);
+  const line=bp.length>1?`<path d="${bp.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1]).join(' ')}" fill="none" stroke="#FF6B1A" stroke-width="3" stroke-linecap="round"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Solde de chaque mois"><line x1="6" x2="${W-6}" y1="${y(0)}" y2="${y(0)}" stroke="rgba(241,244,239,.3)"/>${bars}${line}${bp.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1]}" r="4" fill="#FF6B1A"/>`).join('')}</svg>
+  <p class="sm" style="margin:4px 0 0"><span style="color:#9BD27A">■</span> mois positif · <span style="color:#FF5A4E">■</span> mois négatif (entrées − sorties)${bp.length?' · <span style="color:#FF6B1A">●</span> total des soldes':''}. Mois en cours en plus clair.</p>`;
+}
+async function finMonthReview(){
+  const M=finMonths(), F=FN(); if(M.length<1){$('#mrMsg').textContent='Importe d\'abord tes relevés.';return}
+  $('#mrMsg').textContent='Ton coach fait le point du mois…';
+  const last=M.filter(m=>m.k<TODAY().slice(0,7)).slice(-1)[0]||M[M.length-1], prev=M[M.indexOf(last)-1];
+  const cats={}, cats0={}; allTx().filter(t=>t.c!=='Virement interne'&&t.m<0).forEach(t=>{const k=t.d.slice(0,7);if(k===last.k)cats[t.c]=(cats[t.c]||0)-t.m;if(prev&&k===prev.k)cats0[t.c]=(cats0[t.c]||0)-t.m});
+  try{const r=await sample.json(`Fais le point financier du mois ${last.k} pour cette famille qui remonte la pente. Sois franc, précis, encourageant.
+Ce mois : entrées ${Math.round(last.in)} €, sorties ${Math.round(last.out)} €, solde ${Math.round(last.net)} €. Par poste : ${Object.entries(cats).map(([k,v])=>k+' '+Math.round(v)+' €').join(', ')}.
+${prev?`Mois d'avant : entrées ${Math.round(prev.in)} €, sorties ${Math.round(prev.out)} €, solde ${Math.round(prev.net)} €. Par poste : ${Object.entries(cats0).map(([k,v])=>k+' '+Math.round(v)+' €').join(', ')}.`:''}
+${F.analysis?'Leur plan : '+(F.analysis.plan||[]).map((p,i)=>p.etape+((F.planDone||{})[i]?' (fait)':' (pas encore)')).join(' ; '):''}
+Renvoie uniquement un objet JSON : {"note": nombre de 0 à 10, "resume": "2 phrases", "ca_va": ["ce qui s'est amélioré"], "ca_va_pas": ["ce qui n'a pas été tenu, chiffré"], "a_ameliorer": ["3 actions précises pour le mois prochain"], "objectif_mois_prochain": "un objectif chiffré simple"}`);
+    F.reviews=(F.reviews||[]).filter(x=>x.k!==last.k); F.reviews.push({k:last.k,at:TODAY(),...r}); cache(); renderFin(); $('#mrMsg').textContent=''; sayIf((r.resume||'')+' '+(r.objectif_mois_prochain||''));
+  }catch(e){$('#mrMsg').textContent=errTxt(e)}
+}
+/* ---------- où dépenser : autour de chez toi et du travail ---------- */
+const SHOPS=[['Supermarché discount','supermarché discount Lidl Aldi','Lidl et Aldi sont en moyenne 20 à 30 % moins chers que les grandes surfaces classiques pour le même panier.'],['Boucherie halal','boucherie halal','Achète la viande en gros (poulet entier, viande hachée en lot) et congèle en portions.'],['Marché','marché','En fin de marché, les fruits et légumes sont souvent bradés.'],['Épicerie orientale ou africaine','épicerie orientale','Riz, semoule, épices et légumineuses en grand format, bien moins chers.'],['Carburant le moins cher','station essence','Les stations des supermarchés sont souvent les moins chères. Compare sur le site officiel prix-carburants.gouv.fr.'],['Pharmacie','pharmacie','Demande toujours le générique.']];
+function renderWhere(){
+  const F=FN(), el=$('#whereOut'); if(!el) return;
+  const places=[['Près de chez toi',F.home],['Près du travail',F.work]].filter(p=>p[1]);
+  el.innerHTML=places.length?places.map(([t,c])=>`<h2 style="font-size:15px;margin:12px 0 4px">${t} · ${esc(c)}</h2>${SHOPS.map(([n,q,tip])=>`<div class="pr" style="align-items:flex-start"><span style="flex:1"><b>${esc(n)}</b><br><span class="sm">${esc(tip)}</span></span><a class="sb" href="https://maps.apple.com/?q=${encodeURIComponent(q)}&near=${encodeURIComponent(c)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">Voir sur Plans</a></div>`).join('')}`).join(''):'<p class="sm">Indique ta ville (ou ton adresse) et celle de ton travail : ton coach te montre où acheter moins cher autour.</p>';
+}
+const _renderFin=renderFin;
+finInternal();
+renderFin=function(){
+  balSnap(); _renderFin(); const F=FN(), A=F.analysis, R=(F.reviews||[]).slice(-1)[0];
+  const envel=A&&A.enveloppes_semaine&&A.enveloppes_semaine.length?`<div class="card"><h2 style="font-size:18px">Comment dépenser chaque semaine</h2>${A.enveloppes_semaine.map(e=>`<div class="pr"><span>${esc(e.poste)}</span><b>${eu(e.montant)}</b></div>`).join('')}${(A.regles||[]).length?`<h2 style="font-size:16px;margin-top:10px">Vos règles d'or</h2>${A.regles.map(r=>`<div class="sm" style="color:var(--ink);padding:3px 0">• ${esc(r)}</div>`).join('')}`:''}</div>`:'';
+  const month=`<div class="card"><h2 style="font-size:18px">Votre courbe pour remonter la pente</h2>${finChart()}
+   <h2 style="font-size:16px;margin-top:14px">Le point du mois</h2>${R?`<div class="next" style="margin:0"><b>${new Date(R.k+'-15').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><b style="color:${R.note>=6?'#9BD27A':'#FF8A80'}">${R.note}/10</b></div><p style="line-height:1.5;margin:6px 0">${esc(R.resume||'')}</p>${(R.ca_va||[]).map(x=>`<div class="sm" style="color:var(--ink)">✓ ${esc(x)}</div>`).join('')}${(R.ca_va_pas||[]).map(x=>`<div class="sm" style="color:#FF8A80">✗ ${esc(x)}</div>`).join('')}<p style="margin:8px 0 4px;font-weight:600">Le mois prochain :</p>${(R.a_ameliorer||[]).map(x=>`<div class="sm" style="color:var(--ink)">→ ${esc(x)}</div>`).join('')}<p style="font-weight:700;margin:8px 0 0">Objectif : ${esc(R.objectif_mois_prochain||'')}</p>`:'<p class="sm">Chaque début de mois, ton coach fait le point : ce qui a marché, ce qui n\'a pas été tenu, quoi améliorer. Importe les relevés du mois écoulé puis touche le bouton.</p>'}
+   <button class="done" id="mrGo" type="button">Faire le point du mois</button><p class="sm" id="mrMsg"></p></div>`;
+  const where=`<div class="card"><h2 style="font-size:18px">Où dépenser moins cher</h2><div class="grid2"><input class="inp" id="whHome" placeholder="Ta ville ou adresse" value="${esc(F.home||'')}"><input class="inp" id="whWork" placeholder="Ville du travail" value="${esc(F.work||'')}"></div><div id="whereOut"></div><p class="sm" style="margin:8px 0 0">Les boutons ouvrent Plans sur ton iPhone avec les vrais commerces autour : vérifie les horaires et la certification halal sur place.</p></div>`;
+  $('#finMsg').insertAdjacentHTML('afterend',envel+month+where);
+  renderWhere();
+  $('#mrGo').onclick=finMonthReview;
+  $('#whHome').onchange=e=>{F.home=e.target.value.trim().slice(0,80);cache();renderWhere()};
+  $('#whWork').onchange=e=>{F.work=e.target.value.trim().slice(0,80);cache();renderWhere()};
+};
+const _pushPlan3=pushPlan; pushPlan=function(){const out=_pushPlan3();if(finMonths().length){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+1);d.setHours(19,30,0,0);if(d.getTime()-Date.now()<7.4*864e5)out.push({at:d.getTime(),t:'Le point du mois',b:'Nouveau mois : importe tes relevés et fais le point avec ton coach. 5 minutes pour remonter la pente.',u:'./?go=fin',g:'finmonth'})}return out.sort((a,b)=>a.at-b.at)};
+
 const _context5=context; context=function(m){return _context5(m).replace('\nMISSION DE CETTE SÉANCE','\n'+foiCtx()+'\n'+spendCtx()+'\nMISSION DE CETTE SÉANCE')};
 const _go4=go; go=function(v){_go4(v);if(v==='foi')renderFoi();if(v==='money')renderSpend()};
 
