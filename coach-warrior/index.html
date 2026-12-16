@@ -336,6 +336,8 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <p class="sm" id="keyInfo" style="margin:8px 0 0"></p>
   </div>
   <div class="card" id="nCard"></div>
+  <div class="card" id="bkCard"></div>
+  <div class="card" id="siriCard"></div>
   <div class="card"><h2>Réglages</h2>
     <label class="pr" style="border:0"><span>Appel en direct (réponses instantanées, voix naturelle)</span><input type="checkbox" id="liveOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Garder l'écran allumé tant que l'appli est ouverte</span><input type="checkbox" id="awakeOn" style="width:24px;height:24px"></label>
@@ -352,11 +354,14 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 37. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 38. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
 [hidden]{display:none!important}
+body[data-v]:not([data-v=coach]) #xpChip{display:none!important}
+body.incall #xpChip{display:none!important}
+.orb.pulse{animation:orbp 1.2s ease-in-out infinite}@keyframes orbp{50%{transform:scale(1.08);box-shadow:0 0 70px rgba(255,107,26,.8)}}
 .back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;color:var(--soft);font-size:14px;font-weight:600}
 .back svg{width:20px;height:20px}
 .gear{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:var(--ink)}
@@ -710,7 +715,7 @@ const day=(k=TODAY())=>S.days[k]||(S.days[k]=defDay(k));
 /* ---------- sauvegarde ---------- */
 let db=null; const timers={}, chains={};
 const base=()=>'data/users/'+S.uid;
-function cache(){try{localStorage.setItem('coachS',JSON.stringify(S))}catch(e){}}
+function cache(){if(window.__noSave)return;try{localStorage.setItem('coachS',JSON.stringify(S))}catch(e){}}
 function save(path,get){
   cache(); if(!db) return;
   clearTimeout(timers[path]);
@@ -2747,8 +2752,7 @@ const _renderNotif=renderNotif;
 renderNotif=function(){
   _renderNotif(); const el=$('#nCard'); if(!el) return;
   const on=!!S.profile.ntfyOn, tp=ntfyTopic();
-  el.insertAdjacentHTML('afterbegin',`<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px">
-   <b>Notifications tout de suite (sans compte)</b>
+  el.insertAdjacentHTML('beforeend',`<details ${on?'open':''} style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px"><summary style="font-weight:600">Solution de secours : l'appli ntfy</summary>
    <p class="sm" style="margin:4px 0 8px">Elles passent par l'appli gratuite <b>ntfy</b>. Une seule fois, 2 minutes :</p>
    <ol class="sm" style="padding-left:18px;margin:0 0 8px;color:var(--ink);line-height:1.55">
     <li>Installe <b>ntfy</b> depuis l'App Store, ouvre-la et accepte les notifications.</li>
@@ -2758,7 +2762,7 @@ renderNotif=function(){
    <div class="grid2"><button class="done ok" id="ntCopy" type="button" style="margin:0">Copier mon code</button><button class="done" id="ntOn" type="button" style="margin:0">${on?'Envoyer un test':'Activer'}</button></div>
    <p class="sm" id="ntMsg" style="margin:8px 0 0">Ton code : <b style="user-select:all">${esc(tp)}</b>${on?' · activées ✓':''}</p>
    <button class="done ok" id="ntDiag" type="button">Je ne reçois rien : vérifier</button><p class="sm" id="ntDiagMsg" style="margin:8px 0 0;color:var(--ink)"></p>
-   ${on?'<button class="link" id="ntOff" type="button" style="padding-left:0">Désactiver</button>':''}</div>`);
+   ${on?'<button class="link" id="ntOff" type="button" style="padding-left:0">Désactiver</button>':''}</details>`);
   $('#ntCopy').onclick=async()=>{try{await navigator.clipboard.writeText(tp);$('#ntMsg').innerHTML='Code copié : <b>'+esc(tp)+'</b>. Colle-le dans ntfy.'}catch(e){$('#ntMsg').innerHTML='Copie impossible : recopie ce code dans ntfy : <b>'+esc(tp)+'</b>'}};
   $('#ntOn').onclick=async()=>{try{await ntfySend({t:'Coach Warrior',b:"C'est ton coach. Les notifications marchent : maintenant, c'est moi qui viens te chercher.",u:'./',tag:'muscle'});const first=!S.profile.ntfyOn;S.profile.ntfyOn=true;saveProfile();_cache();$('#ntMsg').textContent=first?'Activées. Tu dois recevoir une notification de test dans quelques secondes. Si rien n\'arrive, vérifie le code dans ntfy.':'Test envoyé.';if(first){await ntfySync();setTimeout(renderNotif,1500)}}catch(e){$('#ntMsg').textContent='Envoi impossible ('+(e.message||e)+'). Vérifie ta connexion.'}};
   $('#ntDiag').onclick=async()=>{const m=$('#ntDiagMsg'),tp=ntfyTopic(),id='diag'+Date.now();m.textContent='Vérification en cours…';
@@ -2783,6 +2787,160 @@ const _agExtract3=agExtract; agExtract=async u=>{_agExtract3(u);
     else toast("Les notifications ne sont pas encore activées : roue en haut à droite, carte Notifications.");
   }};
 MODE_TXT.libre+=" S'il te demande de lui envoyer une notification, l'appli l'envoie toute seule : dis-lui qu'elle part maintenant et qu'il doit la recevoir dans les secondes qui suivent (via l'appli ntfy).";
+
+/* ================= VERSION 38 : sauvegarde en ligne, progression de guerrier, Siri ================= */
+/* ---------- SAUVEGARDE EN LIGNE CHIFFRÉE ---------- */
+const bkUrl=()=>pushUrl()||PUSH_URL_DEF;
+async function bkKey(secret){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('wk:'+secret));return crypto.subtle.importKey('raw',h,'AES-GCM',false,['encrypt','decrypt'])}
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function gz(u,dir){if(typeof CompressionStream==='undefined')return null;const st=new Blob([u]).stream().pipeThrough(dir?new CompressionStream('gzip'):new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function bkPack(){
+  const p=pushId(), raw=new TextEncoder().encode(JSON.stringify({v:1,at:Date.now(),S:localStorage.getItem('coachS'),key:localStorage.getItem('coachKey')||'',guide:localStorage.getItem('coachGuide')||''}));
+  const z=await gz(raw,true), data=z||raw, iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await bkKey(p.secret),data));
+  return (z?'z1.':'r1.')+b64e(iv)+'.'+b64e(ct);
+}
+async function bkUnpack(blob,secret){
+  const [h,ivs,cts]=blob.split('.'), plain=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(ivs)},await bkKey(secret),b64d(cts)));
+  const raw=h==='z1'?await gz(plain,false):plain; return JSON.parse(new TextDecoder().decode(raw));
+}
+let bkBusy=false;
+async function bkSave(manual){
+  if(bkBusy||!bkUrl()) return false; bkBusy=true;
+  try{const p=pushId(),blob=await bkPack();
+    const r=await fetch(bkUrl()+'/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,secret:p.secret,blob})});
+    if(!r.ok) throw new Error('serveur '+r.status);
+    localStorage.setItem('coachBkAt',String(Date.now()));localStorage.removeItem('coachBkDirty');renderBackup();if(manual)status('Sauvegarde en ligne faite.');return true}
+  catch(e){log('sauvegarde : '+(e.message||e));if(manual)$('#bkMsg')&&($('#bkMsg').textContent='Sauvegarde impossible ('+(e.message||e)+'). Vérifie ta connexion.');return false}
+  finally{bkBusy=false}
+}
+function bkMaybe(){const last=+localStorage.getItem('coachBkAt')||0;if(localStorage.getItem('coachBkDirty')&&Date.now()-last>10*60000)bkSave(false)}
+const _cache2=cache; cache=function(){_cache2();localStorage.setItem('coachBkDirty','1');clearTimeout(window.__bkT);window.__bkT=setTimeout(bkMaybe,60000)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&localStorage.getItem('coachBkDirty')&&Date.now()-(+localStorage.getItem('coachBkAt')||0)>2*60000)bkSave(false)});
+setInterval(bkMaybe,5*60000); setTimeout(()=>{if(!localStorage.getItem('coachBkAt'))bkSave(false);else bkMaybe()},4000);
+const bkCode=()=>{const p=pushId();return 'W-'+p.id+'-'+p.secret};
+function agoTxt(t){const m=Math.round((Date.now()-t)/60000);return m<1?"à l'instant":m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'}
+function renderBackup(){
+  const el=$('#bkCard'); if(!el) return; const at=+localStorage.getItem('coachBkAt')||0;
+  el.innerHTML=`<h2>Sauvegarde en ligne</h2>
+  <p class="sm" style="margin-top:0">Tout ce que tu construis avec ton coach est sauvegardé automatiquement, chiffré sur ton téléphone avant d'être envoyé : personne d'autre ne peut le lire.</p>
+  <div class="next"><span style="font-weight:600">${at?'Dernière sauvegarde : '+agoTxt(at):'Pas encore sauvegardé'}</span><span style="color:${at&&Date.now()-at<864e5?'#9BD27A':'#F2C14E'};font-size:20px">${at&&Date.now()-at<864e5?'✓':'!'}</span></div>
+  <button class="done" id="bkNow" type="button">Sauvegarder maintenant</button>
+  <details style="margin-top:10px"><summary style="font-weight:600">Mon code de récupération</summary>
+    <p class="sm">Garde ce code précieusement (envoie-le-toi par e-mail ou note-le dans Notes). Avec lui, tu retrouves tout sur un nouveau téléphone ou sur ton PC. Ne le donne à personne.</p>
+    <div class="inp" style="font-family:monospace;font-size:12px;word-break:break-all;user-select:all">${esc(bkCode())}</div>
+    <button class="done ok" id="bkCopy" type="button">Copier mon code</button></details>
+  <details style="margin-top:10px"><summary style="font-weight:600">Récupérer mes données (nouveau téléphone ou PC)</summary>
+    <p class="sm">Colle ton code : les données de la sauvegarde remplaceront celles de cet appareil.</p>
+    <input class="inp" id="bkIn" placeholder="W-…" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <button class="done" id="bkRestore" type="button">Récupérer</button></details>
+  <p class="sm" id="bkMsg" style="margin:8px 0 0"></p>`;
+  $('#bkNow').onclick=async()=>{$('#bkMsg').textContent='Sauvegarde en cours…';if(await bkSave(true))$('#bkMsg').textContent='Sauvegarde faite.'};
+  $('#bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(bkCode());$('#bkMsg').textContent='Code copié. Colle-le dans un e-mail à toi-même ou dans Notes.'}catch(e){$('#bkMsg').textContent='Sélectionne le code et copie-le à la main.'}};
+  let armed=0;
+  $('#bkRestore').onclick=async()=>{
+    const m=/^W-([a-z0-9]{16,64})-([a-z0-9]{16,64})$/i.exec($('#bkIn').value.trim()); if(!m){$('#bkMsg').textContent='Ce code ne ressemble pas à un code Warrior (il commence par W-).';return}
+    if(Date.now()-armed>8000){armed=Date.now();$('#bkRestore').textContent='Confirmer : remplacer les données de cet appareil';$('#bkMsg').textContent='Touche encore une fois pour confirmer.';return}
+    $('#bkMsg').textContent='Récupération…';
+    try{const r=await fetch(bkUrl()+'/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:m[1],secret:m[2]})});
+      if(r.status===404) throw new Error('aucune sauvegarde pour ce code'); if(r.status===403) throw new Error('code incorrect'); if(!r.ok) throw new Error('serveur '+r.status);
+      const j=await r.json(), d=await bkUnpack(j.blob,m[2]);
+      window.__noSave=true; localStorage.setItem('coachS',d.S); if(d.key)localStorage.setItem('coachKey',d.key); if(d.guide)localStorage.setItem('coachGuide',d.guide);
+      localStorage.setItem('coachPush',JSON.stringify({id:m[1],secret:m[2]})); localStorage.setItem('coachBkAt',String(j.at||Date.now()));
+      $('#bkMsg').textContent='Tout est récupéré. Redémarrage…'; setTimeout(()=>location.reload(),300);
+    }catch(e){$('#bkMsg').textContent='Récupération impossible : '+(e.message||e)+'.'}
+  };
+}
+renderBackup(); setInterval(renderBackup,60000);
+
+/* ---------- PROGRESSION DE GUERRIER ---------- */
+const LEVELS=[[0,'Recrue'],[300,'Soldat'],[800,'Combattant'],[1600,'Guerrier'],[3000,'Vétéran'],[5000,'Capitaine'],[8000,'Commandant'],[12000,'Général'],[18000,'Maître'],[26000,'Légende']];
+const XPR={pray:10,prayLate:4,prio:30,sport:40,focusMin:1,rit:15,meal:5,crave:25,step:50,goal:300,pjStep:50,quest:20,allQuests:50};
+function dayKeys(){return Object.keys(S.days||{}).sort()}
+function questsFor(k){
+  const d=S.days[k]||{}, all=[
+    {id:'prio',t:'Faire ta priorité du jour',ok:!!d.done},
+    {id:'fajr',t:'Fajr à l\'heure',ok:d.prayers&&d.prayers.fajr==='heure'},
+    {id:'focus',t:'25 min de Focus',ok:focusMin(k)>=25},
+    {id:'rite',t:'Faire le bilan du soir',ok:!!(d.rit&&d.rit.e)},
+    {id:'ritm',t:'Faire le rituel du matin',ok:!!(d.rit&&d.rit.m)},
+    {id:'pray5',t:'Les 5 prières',ok:PN.every(([p])=>d.prayers&&d.prayers[p])},
+    {id:'sport',t:'Bouger : séance ou sport',ok:!!d.sport},
+    {id:'meal',t:'Noter tes repas (au moins 2)',ok:(d.meals||[]).length>=2}];
+  const h=[...k].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7), pool=all.slice(1), pick=[all[0]];
+  for(let i=0;pick.length<3;i++){const q=pool[(h+i*5)%pool.length];if(!pick.includes(q))pick.push(q)}
+  return pick;
+}
+function xpCalc(){
+  let t=0; const by={};
+  for(const k of dayKeys()){const d=S.days[k];let x=0;
+    PN.forEach(([p])=>{if(d.prayers&&d.prayers[p])x+=d.prayers[p]==='heure'?XPR.pray:XPR.prayLate});
+    if(d.done)x+=XPR.prio; if(d.sport)x+=XPR.sport; if(d.rit){if(d.rit.m)x+=XPR.rit;if(d.rit.e)x+=XPR.rit}
+    x+=Math.min(3,(d.meals||[]).length)*XPR.meal;
+    const q=questsFor(k),qn=q.filter(z=>z.ok).length; x+=qn*XPR.quest+(qn===3?XPR.allQuests:0);
+    by[k]=x;t+=x}
+  FL().forEach(f=>{t+=f.min*XPR.focusMin;by[f.d]=(by[f.d]||0)+f.min*XPR.focusMin});
+  t+=NU().cravings.filter(c=>c.ok).length*XPR.crave;
+  GO().forEach(g=>{t+=g.steps.filter(z=>z.done).length*XPR.step+(g.done?XPR.goal:0)});
+  if(PJ()) t+=PJ().steps.filter(z=>z.done).length*XPR.pjStep;
+  return {t,by};
+}
+function lvlOf(t){let i=0;while(i+1<LEVELS.length&&t>=LEVELS[i+1][0])i++;return {i,n:LEVELS[i][1],min:LEVELS[i][0],next:LEVELS[i+1]?LEVELS[i+1][0]:null}}
+const BADGES=[
+ ['fajr7','🌅','7 Fajr à l\'heure',()=>dayKeys().filter(k=>(S.days[k].prayers||{}).fajr==='heure').length>=7],
+ ['pray5','🕌','Une journée à 5 prières à l\'heure',()=>dayKeys().some(k=>PN.every(([p])=>(S.days[k].prayers||{})[p]==='heure'))],
+ ['focus1','⏱️','Premier Focus',()=>FL().length>=1],
+ ['focus10h','🧠','10 heures de Focus',()=>FL().reduce((a,f)=>a+f.min,0)>=600],
+ ['streak7','🔥','7 jours de priorité tenue',()=>streak()>=7],
+ ['sport1','💪','Première séance de sport',()=>dayKeys().some(k=>S.days[k].sport)],
+ ['sport12','🏋️','12 séances de sport',()=>dayKeys().filter(k=>S.days[k].sport).length>=12],
+ ['crave5','🌊','5 envies surmontées',()=>NU().cravings.filter(c=>c.ok).length>=5],
+ ['rit7','☀️','7 rituels du matin',()=>dayKeys().filter(k=>(S.days[k].rit||{}).m).length>=7],
+ ['goal1','🎯','Premier objectif atteint',()=>GO().some(g=>g.done)],
+ ['quest7','⭐','7 journées à 3 quêtes',()=>dayKeys().filter(k=>questsFor(k).every(q=>q.ok)).length>=7],
+ ['plan','🗓️','Semaine type remplie',()=>hasDispo()]];
+function XS(){return S.xp||(S.xp={lvl:-1,badges:[]})}
+function xpCheck(){
+  const {t}=xpCalc(), L=lvlOf(t), X=XS(), got=BADGES.filter(b=>{try{return b[3]()}catch(e){return false}}).map(b=>b[0]);
+  if(X.lvl<0){X.lvl=L.i;X.badges=got;_cache();return}
+  const nb=got.filter(b=>!X.badges.includes(b));
+  if(L.i>X.lvl){X.lvl=L.i;_cache();const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500);toast(`Niveau ${L.i+1} : ${L.n} !`);sayIf(`Tu passes au niveau ${L.i+1} : ${L.n}. Respect, mon frère. Continue.`)}
+  if(nb.length){X.badges=got;_cache();const b=BADGES.find(z=>z[0]===nb[0]);toast(`Nouveau badge : ${b[1]} ${b[2]}`)}
+  renderXpChip();
+}
+function renderXpChip(){
+  let el=$('#xpChip'); if(!el){$('.top').insertAdjacentHTML('afterend','<button id="xpChip" data-v="xp" type="button" style="display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;text-align:left"></button>');el=$('#xpChip')}
+  const {t}=xpCalc(),L=lvlOf(t),pc=L.next?(t-L.min)/(L.next-L.min)*100:100, q=questsFor(TODAY()), qn=q.filter(z=>z.ok).length;
+  el.innerHTML=`<span style="font-family:Anton,sans-serif;font-size:15px;color:var(--acc);text-transform:uppercase;white-space:nowrap">${L.n} · niv. ${L.i+1}</span><span style="flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:var(--acc)"></i></span><span class="sm" style="white-space:nowrap">${qn}/3 quêtes</span>`;
+}
+function renderXp(){
+  const {t,by}=xpCalc(),L=lvlOf(t),pc=L.next?(t-L.min)/(L.next-L.min)*100:100, q=questsFor(TODAY()), X=XS();
+  $('#xpBody').innerHTML=`<div class="card hero" style="text-align:center"><span class="sm">Niveau ${L.i+1}</span><div class="big" style="font-size:44px">${L.n}</div><div class="bar" style="height:10px;margin:10px 0 6px"><i style="width:${pc}%"></i></div><span class="sm">${t.toLocaleString('fr-FR')} points${L.next?` · encore ${(L.next-t).toLocaleString('fr-FR')} pour « ${LEVELS[L.i+1][1]} »`:' · niveau maximum'}</span><div class="sm" style="margin-top:6px">Aujourd'hui : +${by[TODAY()]||0} points</div></div>
+  <div class="card"><h2 style="font-size:18px">Tes 3 quêtes du jour</h2>${q.map(z=>`<div class="pr"><span style="${z.ok?'opacity:.6;text-decoration:line-through':''}">${esc(z.t)}</span><b style="color:${z.ok?'#9BD27A':'var(--soft)'}">${z.ok?'✓ +20':'+20'}</b></div>`).join('')}<p class="sm" style="margin:8px 0 0">Les 3 réussies : +50 points en bonus. Elles changent chaque jour.</p></div>
+  <div class="card"><h2 style="font-size:18px">Badges · ${X.badges.length}/${BADGES.length}</h2><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${BADGES.map(b=>{const on=X.badges.includes(b[0]);return `<div style="border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;opacity:${on?1:.35}"><div style="font-size:26px;filter:${on?'none':'grayscale(1)'}">${b[1]}</div><div class="sm" style="color:var(--ink);line-height:1.3;margin-top:4px">${esc(b[2])}</div></div>`}).join('')}</div></div>
+  <details class="card fold"><summary><h2 style="font-size:16px">Comment gagner des points</h2></summary><div class="sm" style="line-height:1.7;color:var(--ink)">Prière à l'heure +10 (rattrapée +4) · Priorité du jour faite +30 · Séance de sport +40 · 1 minute de Focus +1 · Rituel du matin ou bilan du soir +15 · Repas noté +5 · Envie surmontée +25 · Étape d'objectif ou de projet +50 · Objectif atteint +300 · Quête du jour +20</div></details>`;
+}
+PARENT.xp='coach';
+$('main').insertAdjacentHTML('beforeend','<section class="view" id="v-xp"><button class="back" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Coach</button><h2 class="vt">Ma progression</h2><div id="xpBody"></div></section>');
+const _go3=go; go=function(v){_go3(v);if(v==='xp')renderXp();if(v==='coach')xpCheck()};
+function xpCtx(){const {t}=xpCalc(),L=lvlOf(t),q=questsFor(TODAY());return `PROGRESSION (jeu de guerrier dans l'appli) : niveau ${L.i+1} « ${L.n} », ${t} points${L.next?', prochain niveau à '+L.next:''}. Quêtes du jour : ${q.map(z=>z.t+(z.ok?' (faite)':' (à faire)')).join(', ')}. Tu peux t'en servir pour le motiver, sans en faire trop.`}
+const _context4=context; context=function(m){return _context4(m).replace('\nMISSION DE CETTE SÉANCE','\n'+xpCtx()+'\nMISSION DE CETTE SÉANCE')};
+setTimeout(xpCheck,1500); setInterval(xpCheck,20000); document.addEventListener('visibilitychange',()=>{if(!document.hidden)xpCheck()});
+
+/* ---------- SIRI : appel direct ---------- */
+(function(){const q=new URLSearchParams(location.search);if(q.get('call')){history.replaceState(null,'',location.pathname);setTimeout(()=>{go('coach');orb.classList.add('pulse');setLine("Touche le bouton orange : ton coach t'attend.");try{orb.focus()}catch(e){}},400)}})();
+function renderSiri(){const el=$('#siriCard');if(!el)return;el.innerHTML=`<h2>Siri et raccourcis</h2>
+  <p class="sm" style="margin-top:0">Pour ouvrir ton coach sans toucher l'écran :</p>
+  <ol class="sm" style="padding-left:18px;color:var(--ink);line-height:1.6;margin:0">
+  <li>Dis <b>« Dis Siri, ouvre Warrior »</b> : l'iPhone ouvre l'appli de ton écran d'accueil.</li>
+  <li>Active <b>« Lancer la séance dès l'ouverture »</b> ci-dessous : le coach t'appelle tout de suite.</li>
+  <li>Bonus : Réglages de l'iPhone > Accessibilité > Toucher > <b>Toucher le dos</b> > Toucher deux fois > choisis <b>Siri</b>. Deux petites tapes au dos du téléphone, puis « ouvre Warrior ».</li></ol>
+  <label class="pr" style="margin-top:8px"><span>Lancer la séance dès l'ouverture</span><input type="checkbox" id="autoOpenCall" ${S.profile.autoCall?'checked':''} style="width:24px;height:24px"></label>
+  <p class="sm" style="margin:4px 0 0">L'iPhone demande parfois de toucher l'écran une fois pour autoriser le son : dans ce cas, le bouton orange clignote.</p>`;
+  $('#autoOpenCall').onchange=e=>{S.profile.autoCall=e.target.checked;saveProfile();cache()};}
+renderSiri();
+if(S.profile.autoCall&&getKey()&&!new URLSearchParams(location.search).get('ritual')){setTimeout(async()=>{if(document.body.dataset.v&&document.body.dataset.v!=='coach')return;try{if(S.profile.live===false)startMode(autoMode());else await startCall(autoMode())}catch(e){orb.classList.add('pulse');setLine('Touche le bouton orange pour commencer.')}},900)}
 
 
 
