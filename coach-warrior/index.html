@@ -352,7 +352,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 36. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 37. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -2702,7 +2702,7 @@ function renderNotif(){
   ${on?NCAT.map(([c,n])=>`<label class="pr"><span>${n}</span><input type="checkbox" data-ncat="${c}" ${nOn(c)?'checked':''} style="width:24px;height:24px"></label>`).join('')+`<button class="done ok" id="nTest" type="button">M'envoyer une notification de test</button>`:`<button class="done" id="nOn" type="button">Activer les notifications</button>`}
   <p class="sm" id="nMsg" style="margin:8px 0 0">${!isStandalone()?"Important : ouvre Warrior depuis son icône sur l'écran d'accueil pour pouvoir les activer.":''}</p>
   <details style="margin-top:8px"><summary class="sm">Adresse du serveur</summary><input class="inp" id="nUrl" value="${esc(pushUrl())}" placeholder="https://warrior-push….workers.dev" style="margin-top:8px"></details>`;
-  const b=$('#nOn'); if(b) b.onclick=pushEnable;
+  const b=$('#nOn'); if(b) b.onclick=()=>pushEnable();
   const t=$('#nTest'); if(t) t.onclick=async()=>{const p=pushId();try{const r=await fetch(pushUrl()+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,secret:p.secret})});$('#nMsg').textContent=r.ok?'Envoyée. Elle arrive dans quelques secondes.':'Échec ('+r.status+'). Désactive puis réactive.'}catch(e){$('#nMsg').textContent='Pas de connexion au serveur.'}};
   $$('#nCard [data-ncat]').forEach(x=>x.onchange=()=>{S.profile.notif=Object.assign(S.profile.notif||{},{[x.dataset.ncat]:x.checked});saveProfile();cache()});
   $('#nUrl').onchange=()=>{S.profile.pushUrl=$('#nUrl').value.trim();saveProfile();cache()};
@@ -2770,6 +2770,9 @@ renderNotif=function(){
     catch(e){m.innerHTML=`Le message est parti. Ouvre ce lien dans Safari pour voir s'il est arrivé : <a style="color:var(--acc)" href="https://ntfy.sh/${esc(tp)}" target="_blank" rel="noopener">ntfy.sh/${esc(tp)}</a>. S'il y est, le blocage est dans l'abonnement de l'appli ntfy.`}};
   const off=$('#ntOff'); if(off) off.onclick=()=>{S.profile.ntfyOn=false;saveProfile();_cache();renderNotif()};
 };
+/* les vraies notifications Warrior remplacent ntfy : pas de doublons */
+if(S.profile.pushOn&&S.profile.ntfyOn){S.profile.ntfyOn=false;saveProfile();_cache()}
+const _pushEnable=pushEnable; pushEnable=async()=>{await _pushEnable();if(S.profile.pushOn&&S.profile.ntfyOn){S.profile.ntfyOn=false;saveProfile();_cache();renderNotif()}};
 renderNotif();
 setTimeout(()=>ntfySync(),2500);
 /* il peut demander au coach, à la voix ou par écrit : « envoie-moi une notification » */
