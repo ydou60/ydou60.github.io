@@ -352,7 +352,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 35. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 36. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -2642,7 +2642,7 @@ $('#writeBtn').insertAdjacentHTML('afterend','<button class="ghost" id="focusBtn
 $('#focusBtn').onclick=()=>openFocus();
 
 /* ---------- NOTIFICATIONS ---------- */
-const PUSH_URL_DEF='', VAPID_PUB='BAlus1c2tNBr1g3zvRfwESHkcpzfAnTme6DpKhroc2HMWEVIaBHQtiqi4vrk6uPKgkKQz4dEL-i9gt0H8mnWXqQ';
+const PUSH_URL_DEF='https://warrior-push.warrior-push.workers.dev', VAPID_PUB='BAlus1c2tNBr1g3zvRfwESHkcpzfAnTme6DpKhroc2HMWEVIaBHQtiqi4vrk6uPKgkKQz4dEL-i9gt0H8mnWXqQ';
 const pushUrl=()=>(S.profile.pushUrl||PUSH_URL_DEF).replace(/\/$/,'');
 function pushId(){let p=null;try{p=JSON.parse(localStorage.getItem('coachPush')||'null')}catch(e){}if(!p){const r=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,n);p={id:r(24),secret:r(32)};localStorage.setItem('coachPush',JSON.stringify(p))}return p}
 const NCAT=[['pray','Prières (10 min avant)'],['rit','Rituel du matin et bilan du soir'],['ses','Séances de tes objectifs et du sport'],['agenda','Rendez-vous et rappels'],['nudge','Relances quand une étape est en retard']];
