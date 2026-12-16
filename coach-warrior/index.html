@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 39. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 40. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -3145,11 +3145,21 @@ body.incall .orb:not(.speak):not(.think) .av-eyes{animation:avblink 4.2s infinit
 document.head.appendChild(avCss);
 function setAvatar(on){if(on){if(!orb.querySelector('.av'))orb.insertAdjacentHTML('beforeend',AVATAR);orb.classList.add('hasav')}else{const a=orb.querySelector('.av');if(a)a.remove();orb.classList.remove('hasav')}}
 /* la classe de l'orbe est souvent réécrite : on garde l'avatar */
-new MutationObserver(()=>{if(S.profile.avatar!==false&&!orb.classList.contains('hasav'))orb.classList.add('hasav')}).observe(orb,{attributes:true,attributeFilter:['class']});
-setAvatar(S.profile.avatar!==false);
-$('#siriCard').insertAdjacentHTML('afterend',`<div class="card"><h2>Avatar du coach</h2><label class="pr"><span>Afficher le visage de ton coach (il cligne des yeux, t'écoute et parle)</span><input type="checkbox" id="avOn" ${S.profile.avatar!==false?'checked':''} style="width:24px;height:24px"></label></div>`);
-$('#avOn').onchange=e=>{S.profile.avatar=e.target.checked;saveProfile();cache();setAvatar(e.target.checked)};
+new MutationObserver(()=>{if(S.profile.avatar===true&&!orb.classList.contains('hasav'))orb.classList.add('hasav')}).observe(orb,{attributes:true,attributeFilter:['class']});
+setAvatar(S.profile.avatar===true);
 
+
+const auraCss=document.createElement('style');auraCss.textContent=`
+.orb{position:relative;overflow:visible;isolation:isolate}
+.orb::before{content:'';position:absolute;inset:-14px;border-radius:50%;z-index:-1;background:conic-gradient(from 0deg,rgba(255,107,26,0),rgba(255,107,26,.85),rgba(255,176,92,.25),rgba(255,107,26,0) 60%,rgba(255,60,0,.7),rgba(255,107,26,0));filter:blur(14px);animation:auraspin 9s linear infinite;opacity:.75}
+.orb::after{content:'';position:absolute;inset:10px;border-radius:50%;z-index:-1;background:radial-gradient(circle at 35% 30%,rgba(255,190,120,.55),rgba(255,107,26,.25) 45%,rgba(13,19,16,0) 72%);animation:aurabreath 4s ease-in-out infinite}
+.orb.think::before{animation-duration:2.2s;opacity:.9}
+.orb.speak::before{animation-duration:1.6s;inset:-26px;opacity:1}
+.orb.speak::after{animation:aurabreath .5s ease-in-out infinite}
+body.incall .orb:not(.speak):not(.think)::before{animation-duration:4s;opacity:.95}
+@keyframes auraspin{to{transform:rotate(360deg)}}
+@keyframes aurabreath{50%{transform:scale(1.12);opacity:.65}}`;
+document.head.appendChild(auraCss);
 const _context5=context; context=function(m){return _context5(m).replace('\nMISSION DE CETTE SÉANCE','\n'+foiCtx()+'\n'+spendCtx()+'\nMISSION DE CETTE SÉANCE')};
 const _go4=go; go=function(v){_go4(v);if(v==='foi')renderFoi();if(v==='money')renderSpend()};
 
