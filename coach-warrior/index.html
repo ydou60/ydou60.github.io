@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 38. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 39. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -1140,7 +1140,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;S.dispo=d.dispo||null;S.goals=d.goals||[];S.focus=d.focus||[];cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;S.dispo=d.dispo||null;S.goals=d.goals||[];S.focus=d.focus||[];S.faith=d.faith||null;S.partner=d.partner||null;S.xp=d.xp||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -2941,6 +2941,217 @@ function renderSiri(){const el=$('#siriCard');if(!el)return;el.innerHTML=`<h2>Si
   $('#autoOpenCall').onchange=e=>{S.profile.autoCall=e.target.checked;saveProfile();cache()};}
 renderSiri();
 if(S.profile.autoCall&&getKey()&&!new URLSearchParams(location.search).get('ritual')){setTimeout(async()=>{if(document.body.dataset.v&&document.body.dataset.v!=='coach')return;try{if(S.profile.live===false)startMode(autoMode());else await startCall(autoMode())}catch(e){orb.classList.add('pulse');setLine('Touche le bouton orange pour commencer.')}},900)}
+
+/* ================= VERSION 39 : foi, dépenses, partenaire, avatar ================= */
+/* ---------- COACH FOI ---------- */
+function FA(){return S.faith||(S.faith={pron:{}})}
+const AYAT=['94:6','2:153','2:286','3:139','13:11','13:28','14:7','29:69','39:53','65:3','2:45','20:14','29:45','53:39','8:46','3:200','16:97','2:152','2:186','4:103','11:115','25:63','31:17','3:159','3:173','9:51','12:87','18:10','21:87','40:60','49:13','57:20','64:16','65:2','67:2','93:5','2:214','6:162','7:56','17:80'];
+const RECIT='https://everyayah.com/data/Alafasy_128kbps/', QAPI='https://api.alquran.cloud/v1/';
+const pad3=n=>String(n).padStart(3,'0'), ayUrl=(s,a)=>RECIT+pad3(s)+pad3(a)+'.mp3';
+let qAudio=null;
+function playAyah(s,a,btn,after){try{if(qAudio){qAudio.pause();qAudio=null}qAudio=new Audio(ayUrl(s,a));if(btn)btn.textContent='En lecture…';qAudio.onended=()=>{if(btn)btn.textContent=btn.dataset.lbl||'Écouter';after&&after()};qAudio.onerror=()=>{if(btn)btn.textContent='Audio indisponible'};qAudio.play().catch(()=>{if(btn)btn.textContent=btn.dataset.lbl||'Écouter'})}catch(e){}}
+async function ayahFetch(ref){const r=await fetch(QAPI+'ayah/'+ref+'/editions/quran-uthmani,fr.hamidullah,en.transliteration');const j=await r.json();if(j.code!==200)throw 0;const [ar,fr,tr]=j.data;return {ref,s:ar.surah.number,a:ar.numberInSurah,name:ar.surah.englishName,ar:ar.text,fr:fr.text,tr:tr.text}}
+async function dailyRappel(force){
+  const F=FA(); if(F.daily&&F.daily.d===TODAY()&&!force) return F.daily;
+  const n=Math.floor(Date.now()/864e5), ref=AYAT[(n+(force?Math.floor(Math.random()*AYAT.length):0))%AYAT.length];
+  const v=await ayahFetch(ref); let refl='';
+  if(getKey()) try{refl=((await sample(`Tu es le coach de vie musulman de ${S.profile.name||'Luva'}, un frère bienveillant (pas un savant). Voici le verset du jour (Coran ${ref}, sourate ${v.name}) : « ${v.fr} ».
+Écris un rappel de 3 phrases maximum, en tutoyant : ce que ce verset veut dire simplement, puis UNE application concrète pour sa journée (travail, famille, prière, argent, patience). N'invente aucun hadith ni aucune citation, ne donne pas d'avis juridique. Pas de markdown.`)).text||'').trim()}catch(e){}
+  F.daily={d:TODAY(),...v,refl}; cache(); return F.daily;
+}
+async function renderFoi(){
+  const box=$('#foiDaily'); box.innerHTML='<p class="sm">Chargement du rappel du jour…</p>';
+  try{const v=await dailyRappel();
+    box.innerHTML=`<span class="sm" style="color:var(--acc);font-weight:600">Rappel du jour · Coran ${esc(v.ref)} (${esc(v.name)})</span>
+    <p dir="rtl" lang="ar" style="font-size:26px;line-height:1.9;margin:10px 0 6px;text-align:right;font-family:'Amiri','Scheherazade New','Geeza Pro',serif">${esc(v.ar)}</p>
+    <p class="sm" style="font-style:italic;margin:0 0 6px">${esc(v.tr)}</p>
+    <p style="margin:0 0 8px;line-height:1.5">« ${esc(v.fr)} »</p><p class="sm" style="margin:0 0 8px">Traduction : Muhammad Hamidullah. Récitation : Mishary Alafasy.</p>
+    ${v.refl?`<div style="border-left:3px solid var(--acc);padding-left:10px;line-height:1.5">${esc(v.refl)}</div>`:''}
+    <div class="grid2" style="margin-top:12px"><button class="done" id="foiPlay" data-lbl="Écouter la récitation" type="button" style="margin:0">Écouter la récitation</button><button class="done ok" id="foiRead" type="button" style="margin:0">Me le lire en français</button></div>
+    <button class="link" id="foiOther" type="button" style="width:100%">Un autre rappel</button>`;
+    $('#foiPlay').onclick=e=>playAyah(v.s,v.a,e.target);
+    $('#foiRead').onclick=()=>speak(v.fr+'. '+(v.refl||''));
+    $('#foiOther').onclick=async()=>{box.innerHTML='<p class="sm">Un autre rappel…</p>';await dailyRappel(true);renderFoi()};
+  }catch(e){box.innerHTML='<p class="sm">Rappel indisponible pour le moment (connexion ?). Réessaie plus tard.</p>'}
+  renderSalat(); renderPron();
+}
+/* apprendre la prière, étape par étape */
+const SALAT=[
+ {p:'stand',t:'L\'intention',d:'Debout, tourné vers la qibla. Dans ton cœur, fais l\'intention de la prière que tu vas faire (par exemple : 2 rakats de Fajr). Elle ne se prononce pas à voix haute.'},
+ {p:'takbir',t:'Le takbir',ar:'اللَّهُ أَكْبَرُ',tr:'Allâhu akbar',fr:'Allah est le plus grand',d:'Lève les mains à hauteur des oreilles ou des épaules et dis-le. Ta prière commence : tu laisses le monde derrière toi.'},
+ {p:'stand',t:'Al-Fâtiha',d:'Mains posées sur la poitrine (ou le long du corps selon ton école). Récite Al-Fâtiha, puis une autre sourate dans les 2 premières rakats (par exemple Al-Ikhlâs).',sur:1},
+ {p:'ruku',t:'L\'inclinaison (rukû\')',ar:'سُبْحَانَ رَبِّيَ الْعَظِيمِ',tr:'Subhâna rabbiya-l-ʿadhîm',fr:'Gloire à mon Seigneur, le Très Grand',d:'Dis « Allâhu akbar » et incline-toi, dos plat, mains sur les genoux. Dis la formule 3 fois.'},
+ {p:'stand',t:'Se redresser',ar:'سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ ، رَبَّنَا وَلَكَ الْحَمْدُ',tr:'Samiʿa-llâhu liman hamidah. Rabbanâ wa laka-l-hamd',fr:'Allah entend celui qui Le loue. Notre Seigneur, à Toi la louange',d:'Remonte en disant la première partie, puis, debout et immobile, la seconde.'},
+ {p:'sujud',t:'La prosternation (sujûd)',ar:'سُبْحَانَ رَبِّيَ الْأَعْلَى',tr:'Subhâna rabbiya-l-aʿlâ',fr:'Gloire à mon Seigneur, le Très Haut',d:'Dis « Allâhu akbar » et prosterne-toi : front et nez, mains, genoux et orteils au sol. Dis la formule 3 fois. C\'est le moment où tu es le plus proche de ton Seigneur.'},
+ {p:'sit',t:'Assis entre les deux prosternations',ar:'رَبِّ اغْفِرْ لِي',tr:'Rabbi-ghfir lî',fr:'Seigneur, pardonne-moi',d:'Dis « Allâhu akbar », assieds-toi un instant et dis la formule. Puis « Allâhu akbar » et deuxième prosternation, comme la première. La rakat est finie : relève-toi pour la suivante.'},
+ {p:'sit',t:'Le tashahhud (assis, après 2 rakats)',ar:'التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ ، السَّلَامُ عَلَيْنَا وَعَلَى عِبَادِ اللَّهِ الصَّالِحِينَ ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ',tr:'At-tahiyyâtu lillâhi was-salawâtu wat-tayyibât. As-salâmu ʿalayka ayyuha-n-nabiyyu wa rahmatu-llâhi wa barakâtuh. As-salâmu ʿalaynâ wa ʿalâ ʿibâdi-llâhi-s-sâlihîn. Ash-hadu an lâ ilâha illa-llâh, wa ash-hadu anna Muhammadan ʿabduhu wa rasûluh',fr:'Les salutations, les prières et les bonnes œuvres sont à Allah. Paix sur toi, ô Prophète, ainsi que la miséricorde d\'Allah et Ses bénédictions. Paix sur nous et sur les serviteurs vertueux d\'Allah. J\'atteste qu\'il n\'y a de divinité qu\'Allah, et j\'atteste que Muhammad est Son serviteur et Son messager',d:'Après la 2e rakat, assis. Pour Dhohr, Asr, Maghreb et Icha, tu te relèves ensuite pour les rakats suivantes. À la dernière rakat, ajoute la prière sur le Prophète (as-salât al-ibrâhîmiyya) : apprends-la avec ton imam.'},
+ {p:'sit',t:'Le salut final (taslîm)',ar:'السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ',tr:'As-salâmu ʿalaykum wa rahmatu-llâh',fr:'Que la paix et la miséricorde d\'Allah soient sur vous',d:'Tourne la tête à droite en le disant, puis à gauche. Ta prière est terminée.'}];
+const RAKATS='Nombre de rakats : Fajr 2 · Dhohr 4 · Asr 4 · Maghreb 3 · Icha 4.';
+function prayFig(p){const S2={stand:'M100 45 L100 110 L100 185 M100 60 L118 92 M100 60 L88 92',takbir:'M100 45 L100 110 L100 185 M100 60 L120 50 L118 30 M100 60 L82 50 L84 30',ruku:'M120 80 L60 80 L66 120 L66 185 M110 80 L112 118 M60 80 L62 118',sujud:'M150 168 L95 125 L60 160 L60 185 M150 168 L170 178 M95 125 L130 172',sit:'M100 70 L100 135 L140 150 L100 175 M100 85 L122 128 M100 85 L112 130'}[p]||'';const H={stand:[100,30],takbir:[100,30],ruku:[134,72],sujud:[160,170],sit:[100,55]}[p];return `<svg viewBox="0 0 200 200" width="110" height="110" aria-hidden="true" style="flex:none;background:rgba(242,193,78,.08);border-radius:16px"><line x1="10" x2="190" y1="187" y2="187" stroke="rgba(241,244,239,.25)" stroke-width="2"/><path d="${S2}" fill="none" stroke="#F2C14E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${H[0]}" cy="${H[1]}" r="13" fill="#F2C14E"/></svg>`}
+let salI=0;
+function renderSalat(){
+  const st=SALAT[salI], el=$('#foiSalat');
+  el.innerHTML=`<div class="next"><span class="sm" style="font-weight:600">Apprendre la prière · étape ${salI+1}/${SALAT.length}</span></div>
+  <div style="display:flex;gap:12px;align-items:flex-start;margin-top:8px">${prayFig(st.p)}<div><b style="font-size:17px">${esc(st.t)}</b><p class="sm" style="margin:4px 0 0;color:var(--ink);line-height:1.5">${esc(st.d)}</p></div></div>
+  ${st.ar?`<p dir="rtl" lang="ar" style="font-size:24px;line-height:1.8;text-align:right;margin:10px 0 4px;font-family:'Amiri','Geeza Pro',serif">${esc(st.ar)}</p><p style="margin:0;font-weight:600">${esc(st.tr)}</p><p class="sm" style="margin:2px 0 0">${esc(st.fr)}</p>`:''}
+  ${st.sur?`<button class="done ok" id="salFat" data-lbl="Écouter Al-Fâtiha" type="button">Écouter Al-Fâtiha</button>`:''}
+  <div class="grid2" style="margin-top:10px"><button class="done ok" id="salPrev" type="button" style="margin:0" ${salI?'':'disabled'}>Précédent</button><button class="done" id="salNext" type="button" style="margin:0">${salI<SALAT.length-1?'Suivant':'Recommencer'}</button></div>
+  <p class="sm" style="margin:8px 0 0">${RAKATS} Il existe de petites différences entre les écoles (position des mains, formules) : en cas de doute, demande à l'imam de ta mosquée.</p>`;
+  $('#salPrev').onclick=()=>{salI=Math.max(0,salI-1);renderSalat()};
+  $('#salNext').onclick=()=>{salI=salI<SALAT.length-1?salI+1:0;renderSalat();$('#foiSalat').scrollIntoView({block:'start',behavior:'smooth'})};
+  const f=$('#salFat'); if(f) f.onclick=()=>{let a=1;const nx=()=>{if(a<=7)playAyah(1,a++,f,nx)};nx()};
+}
+/* prononciation : écouter le récitateur, réciter, recevoir une correction */
+const SURS={1:'Al-Fâtiha',112:'Al-Ikhlâs',113:'Al-Falaq',114:'An-Nâs',103:'Al-ʿAsr',108:'Al-Kawthar'};
+let pronS=1,pronA=1,pronData={};
+async function surahFetch(s){if(pronData[s])return pronData[s];const r=await fetch(QAPI+'surah/'+s+'/editions/quran-uthmani,en.transliteration,fr.hamidullah');const j=await r.json();const [a,t,f]=j.data;pronData[s]=a.ayahs.map((x,i)=>({ar:x.text,tr:t.ayahs[i].text,fr:f.ayahs[i].text}));return pronData[s]}
+async function renderPron(){
+  const el=$('#foiPron'); let d; try{d=await surahFetch(pronS)}catch(e){el.innerHTML='<p class="sm">Indisponible pour le moment (connexion ?).</p>';return}
+  if(pronA>d.length)pronA=1; const v=d[pronA-1], best=FA().pron[pronS+':'+pronA];
+  el.innerHTML=`<div class="next"><span class="sm" style="font-weight:600">Prononciation · ${esc(SURS[pronS])} · verset ${pronA}/${d.length}</span>${best!=null?`<span class="sm" style="color:#9BD27A">meilleur : ${best}/10</span>`:''}</div>
+  <div class="row" style="gap:6px;margin:8px 0">${Object.entries(SURS).map(([k,n])=>`<button class="chip${+k===pronS?' on':''}" data-psur="${k}" type="button">${n}</button>`).join('')}</div>
+  <p dir="rtl" lang="ar" style="font-size:28px;line-height:1.9;text-align:right;margin:6px 0;font-family:'Amiri','Geeza Pro',serif">${esc(v.ar)}</p>
+  <p style="margin:0;font-weight:600">${esc(v.tr)}</p><p class="sm" style="margin:2px 0 8px">${esc(v.fr)}</p>
+  <div class="grid2"><button class="done ok" id="prListen" data-lbl="1. Écouter" type="button" style="margin:0">1. Écouter</button><button class="done" id="prRec" type="button" style="margin:0">2. À toi de réciter</button></div>
+  <p id="prOut" style="margin:10px 0 0;line-height:1.5"></p>
+  <div class="grid2" style="margin-top:8px"><button class="done ok" id="prPrev" type="button" style="margin:0">Verset précédent</button><button class="done ok" id="prNext" type="button" style="margin:0">Verset suivant</button></div>
+  <p class="sm" style="margin:8px 0 0">Ton coach repère les erreurs les plus nettes, mais il ne remplace pas un vrai professeur de tajwîd : fais valider ta récitation par quelqu'un de compétent.</p>`;
+  $$('#foiPron [data-psur]').forEach(b=>b.onclick=()=>{pronS=+b.dataset.psur;pronA=1;renderPron()});
+  $('#prListen').onclick=e=>playAyah(pronS,pronA,e.target);
+  $('#prPrev').onclick=()=>{pronA=Math.max(1,pronA-1);renderPron()};
+  $('#prNext').onclick=()=>{pronA=pronA<d.length?pronA+1:1;renderPron()};
+  $('#prRec').onclick=()=>pronRecord(v);
+}
+let rec=null;
+async function pronRecord(v){
+  const btn=$('#prRec'),out=$('#prOut');
+  if(rec){rec.stop();return}
+  if(!getKey()){out.textContent='Ajoute ta clé Google dans les réglages pour la correction.';return}
+  let st; try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){out.textContent='Micro refusé : autorise-le dans les réglages.';return}
+  const ac=new (window.AudioContext||window.webkitAudioContext)(), src=ac.createMediaStreamSource(st), pr=ac.createScriptProcessor(4096,1,1), chunks=[];
+  pr.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); src.connect(pr); pr.connect(ac.destination);
+  btn.textContent='Je t\'écoute… touche pour finir'; out.textContent='Récite le verset, puis touche le bouton.';
+  const auto=setTimeout(()=>rec&&rec.stop(),20000);
+  rec={stop:async()=>{clearTimeout(auto);rec=null;pr.disconnect();src.disconnect();st.getTracks().forEach(t=>t.stop());const sr=ac.sampleRate;ac.close();btn.textContent='2. À toi de réciter';
+    const len=chunks.reduce((a,c)=>a+c.length,0); if(len<sr*0.8){out.textContent='Trop court : récite tout le verset.';return}
+    const ratio=sr/16000,n=Math.floor(len/ratio),pcm=new Int16Array(n),all=new Float32Array(len);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+    for(let i=0;i<n;i++){const x=all[Math.floor(i*ratio)];pcm[i]=Math.max(-1,Math.min(1,x))*32767}
+    const buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf),w=(p,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(p+i,s.charCodeAt(i))};
+    w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);new Int16Array(buf,44).set(pcm);
+    const wav=new Blob([buf],{type:'audio/wav'}); out.textContent='Ton coach écoute ta récitation…';
+    try{const r=await sample.json(`Tu aides un musulman francophone qui apprend à réciter le Coran. Voici l'enregistrement de sa récitation du verset suivant (sourate ${SURS[pronS]}, verset ${pronA}) :
+Arabe : ${v.ar}
+Transcription : ${v.tr}
+Écoute attentivement. Sois honnête et bienveillant, en tutoyant. Si l'audio est inaudible ou ne correspond pas au verset, dis-le simplement.
+Renvoie uniquement un objet JSON : {"note": nombre de 0 à 10 (fidélité des mots et netteté des lettres), "correct": true ou false, "corrections": ["au plus 2 corrections précises et faciles à appliquer : quel mot, quelle lettre, comment la prononcer"], "encouragement": "une phrase courte"}`,{images:[wav]});
+      const note=Math.max(0,Math.min(10,Math.round(+r.note||0))), k=pronS+':'+pronA; FA().pron[k]=Math.max(FA().pron[k]||0,note); cache();
+      out.innerHTML=`<b style="font-size:20px;color:${note>=8?'#9BD27A':note>=5?'#F2C14E':'#FF8A80'}">${note}/10</b> ${esc(r.encouragement||'')}${(r.corrections||[]).length?'<br>'+r.corrections.map(c=>'• '+esc(c)).join('<br>'):''}`;
+      sayIf((r.encouragement||'')+' '+(r.corrections||[]).join(' '));
+    }catch(e){out.textContent=errTxt(e)}
+  }};
+}
+function foiCtx(){const F=FA();return `FOI : ${F.daily&&F.daily.d===TODAY()?`rappel du jour : Coran ${F.daily.ref} « ${F.daily.fr} »`:'pas encore lu le rappel du jour'} ; versets travaillés en prononciation : ${Object.keys(F.pron).length}. L'appli a un écran « Ma foi » (rappel du jour avec récitation, apprentissage de la prière pas à pas, prononciation avec correction) : propose-le quand c'est utile.`}
+PARENT.foi='day';
+$('main').insertAdjacentHTML('beforeend',`<section class="view" id="v-foi"><button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button><h2 class="vt">Ma foi</h2><div class="card" id="foiDaily"></div><div class="card" id="foiSalat"></div><div class="card" id="foiPron"></div></section>`);
+$('#dayPlanBtn').insertAdjacentHTML('afterend',`<button class="card" data-v="foi" type="button" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center"><span><b>Ma foi</b><br><span class="sm">Rappel du jour, apprendre la prière, prononciation</span></span><span style="font-size:22px;color:var(--soft)">›</span></button>`);
+
+/* ---------- ANALYSE DES DÉPENSES ---------- */
+async function moneyAnalyse(file){
+  const out=$('#spendOut'); if(!getKey()){go('me');return}
+  out.innerHTML='<p class="sm">Ton coach épluche ton relevé… (30 secondes environ)</p>';
+  let prompt=`Tu es un conseiller financier expert, concret et bienveillant, qui parle à ${S.profile.name||'Luva'} (conseiller bancaire lui-même, qui veut mettre de l'argent de côté et lancer ses projets). Analyse ce relevé bancaire. Ignore les numéros de compte. Les virements entre ses propres comptes ne sont ni des revenus ni des dépenses.
+Renvoie uniquement un objet JSON : {"periode": "ex. novembre 2026", "revenus": nombre, "depenses": nombre, "categories": [{"nom": "Logement, Courses, Restaurants et livraison, Transport, Abonnements, Shopping, Loisirs, Santé, Crédits, Frais bancaires, Autres…", "montant": nombre}], "abonnements": [{"nom": "…", "montant_mensuel": nombre, "conseil": "garder, réduire ou résilier, et pourquoi"}], "fuites": [{"quoi": "dépense répétée qui pèse (ex. livraisons repas)", "montant_mensuel": nombre}], "economies": [{"action": "action précise et réaliste", "gain_mensuel": nombre}], "epargne_mensuelle_realiste": nombre, "resume": "2 phrases franches, en tutoyant"}`;
+  try{
+    let r;
+    if(/\.csv$|text\/csv|text\/plain/i.test(file.name+' '+file.type)){const t=(await file.text()).slice(0,60000);r=await sample.json(prompt+'\n\nRELEVÉ (CSV) :\n'+t)}
+    else r=await sample.json(prompt,{images:[file]});
+    if(!r||!Array.isArray(r.categories)) throw {code:'error'};
+    S.money.analysis={at:TODAY(),...r}; cache(); renderSpend(); sayIf(r.resume||'');
+  }catch(e){out.innerHTML='<p class="sm">'+esc(errTxt(e))+'</p>'}
+}
+function renderSpend(){
+  const a=S.money.analysis, out=$('#spendOut'); if(!out) return; if(!a){out.innerHTML='';return}
+  const eur0=n=>Math.round(+n||0).toLocaleString('fr-FR')+' €', mx=Math.max(1,...a.categories.map(c=>+c.montant||0)), gain=(a.economies||[]).reduce((s,e)=>s+(+e.gain_mensuel||0),0);
+  out.innerHTML=`<div class="next" style="margin-top:12px"><b>${esc(a.periode||'Ton relevé')}</b><span class="sm">analysé le ${esc(a.at)}</span></div>
+  <div class="stats3"><div class="st"><span>Revenus</span><b style="color:#9BD27A">${eur0(a.revenus)}</b></div><div class="st"><span>Dépenses</span><b>${eur0(a.depenses)}</b></div><div class="st"><span>Épargne possible</span><b style="color:var(--acc)">${eur0(a.epargne_mensuelle_realiste)}</b></div></div>
+  <p style="line-height:1.5">${esc(a.resume||'')}</p>
+  <h2 style="font-size:16px;margin-top:12px">Où part ton argent</h2>${a.categories.sort((x,y)=>y.montant-x.montant).map(c=>`<div style="margin:6px 0"><div class="next" style="margin:0"><span class="sm" style="color:var(--ink)">${esc(c.nom)}</span><span class="sm">${eur0(c.montant)}</span></div><div class="bar" style="height:6px"><i style="width:${(+c.montant||0)/mx*100}%"></i></div></div>`).join('')}
+  ${(a.abonnements||[]).length?`<h2 style="font-size:16px;margin-top:12px">Abonnements</h2>${a.abonnements.map(x=>`<div class="pr" style="align-items:flex-start"><span>${esc(x.nom)} · ${eur0(x.montant_mensuel)}/mois<br><span class="sm">${esc(x.conseil||'')}</span></span></div>`).join('')}`:''}
+  ${(a.fuites||[]).length?`<h2 style="font-size:16px;margin-top:12px">Les fuites</h2>${a.fuites.map(x=>`<div class="pr"><span>${esc(x.quoi)}</span><b>${eur0(x.montant_mensuel)}/mois</b></div>`).join('')}`:''}
+  <h2 style="font-size:16px;margin-top:12px">Tes économies : ${eur0(gain)} par mois</h2>${(a.economies||[]).map(x=>`<div class="pr"><span>${esc(x.action)}</span><b style="color:#9BD27A">+${eur0(x.gain_mensuel)}</b></div>`).join('')}
+  <button class="done" id="spendGoal" type="button">En faire un objectif : ${eur0(a.epargne_mensuelle_realiste)} de côté par mois</button>`;
+  $('#spendGoal').onclick=async()=>{await goalAdd({titre:`Mettre ${Math.round(+a.epargne_mensuelle_realiste||0)} € de côté chaque mois`,domaine:'argent',pourquoi:'Économies trouvées dans mon relevé : '+(a.economies||[]).slice(0,3).map(e=>e.action).join(', '),mesure:'Virement vers l\'épargne fait chaque mois'});go('prog')};
+}
+function spendCtx(){const a=S.money.analysis;return a?`SES DÉPENSES (analyse de son relevé ${a.periode||''}) : revenus ${a.revenus} €, dépenses ${a.depenses} €, épargne possible ${a.epargne_mensuelle_realiste} €/mois ; économies repérées : ${(a.economies||[]).map(e=>e.action+' (+'+e.gain_mensuel+' €)').join(' ; ')}.`:''}
+$('#v-money').insertAdjacentHTML('beforeend',`<div class="card"><h2>Analyse de mes dépenses</h2><p class="sm" style="margin-top:0">Importe ton relevé du mois (fichier CSV ou PDF exporté de ton appli bancaire, ou capture d'écran). Ton coach trouve où part ton argent, tes abonnements et combien tu peux vraiment mettre de côté.</p>
+<input type="file" id="spendFile" accept=".csv,.pdf,application/pdf,text/csv,image/*" hidden><button class="done" id="spendBtn" type="button">Importer mon relevé</button>
+<p class="sm" style="margin:8px 0 0">Le relevé est envoyé à Google Gemini pour l'analyse et n'est pas gardé dans l'appli (seul le résultat l'est). Avec une clé gratuite, Google peut utiliser ces données pour améliorer ses services : si ça te gêne, masque ton nom et ton numéro de compte avant.</p><div id="spendOut"></div></div>`);
+$('#spendBtn').onclick=()=>$('#spendFile').click(); $('#spendFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)moneyAnalyse(f)}; renderSpend();
+
+/* ---------- PARTENAIRE DE SUIVI ---------- */
+function PT(){return S.partner||(S.partner={})}
+function weekSummary(){
+  const ks=[...Array(7)].map((_,i)=>keyOf(new Date(Date.now()-i*864e5))), D=ks.map(k=>S.days[k]||{});
+  const pr=D.reduce((a,d)=>a+PN.filter(([p])=>(d.prayers||{})[p]).length,0), prio=D.filter(d=>d.done).length, sp=D.filter(d=>d.sport).length, fm=ks.reduce((a,k)=>a+focusMin(k),0);
+  const {t}=xpCalc(),L=lvlOf(t), G=GO().filter(g=>!g.done), wins=D.map(d=>d.rit&&d.rit.e&&d.rit.e.win).filter(Boolean);
+  const wt=wTrend();
+  return `Salam ${PT().name||''} ! Mon bilan de la semaine (Coach Warrior) :
+🕌 Prières : ${pr}/35
+🎯 Priorité du jour tenue : ${prio}/7 jours
+⏱️ Focus : ${fmtDur(fm)}
+💪 Sport : ${sp} séance${sp>1?'s':''}${wt!=null?`\n⚖️ Poids : ${wt>0?'+':''}${wt.toFixed(1).replace('.',',')} kg/semaine`:''}
+${G.length?'🚀 Objectifs : '+G.map(g=>`${g.t} (${g.steps.filter(z=>z.done).length}/${g.steps.length})`).join(' · ')+'\n':''}🏅 Niveau ${L.i+1} : ${L.n}
+${wins.length?'✨ Victoire : '+wins[0]+'\n':''}La semaine prochaine, je m'engage à : `;
+}
+function waLink(txt){let p=(PT().phone||'').replace(/[^\d+]/g,'');if(/^0\d{9}$/.test(p))p='33'+p.slice(1);p=p.replace(/^\+/,'');return 'https://wa.me/'+(p||'')+'?text='+encodeURIComponent(txt)}
+function renderPartner(){
+  const el=$('#ptCard'); if(!el) return; const P=PT();
+  el.innerHTML=`<div class="next"><span class="sm" style="font-weight:600">Mon partenaire de suivi</span><span class="sm">${P.last?'dernier envoi : '+esc(P.last):''}</span></div>
+  <p class="sm" style="margin:4px 0 8px">Quelqu'un de confiance qui reçoit ton bilan chaque dimanche. Savoir que quelqu'un regarde double tes chances de tenir.</p>
+  <div class="grid2"><input class="inp" id="ptName" placeholder="Son prénom" value="${esc(P.name||'')}"><input class="inp" id="ptPhone" type="tel" placeholder="Son numéro (WhatsApp)" value="${esc(P.phone||'')}"></div>
+  <textarea class="inp" id="ptTxt" rows="7" style="margin-top:8px;resize:vertical;font-size:13px">${esc(weekSummary())}</textarea>
+  <button class="done" id="ptSend" type="button">Envoyer sur WhatsApp</button>
+  <p class="sm" style="margin:6px 0 0">Tu complètes ton engagement, tu vérifies, puis WhatsApp s'ouvre avec le message prêt : c'est toi qui appuies sur Envoyer.</p>`;
+  const sv=()=>{P.name=$('#ptName').value.trim().slice(0,40);P.phone=$('#ptPhone').value.trim().slice(0,20);cache()};
+  $('#ptName').onchange=()=>{sv();$('#ptTxt').value=weekSummary()}; $('#ptPhone').onchange=sv;
+  $('#ptSend').onclick=()=>{sv();P.last=TODAY();cache();window.open(waLink($('#ptTxt').value),'_blank')};
+}
+$('#pgGoals').insertAdjacentHTML('afterend','<div class="card" id="ptCard"></div>');
+const _renderProg2=renderProg; renderProg=function(){_renderProg2();renderPartner()};
+const _pushPlan=pushPlan; pushPlan=function(){const out=_pushPlan();if(PT().name){for(let i=0;i<7;i++){const d=new Date();d.setHours(19,0,0,0);d.setDate(d.getDate()+i);if(d.getDay()===0&&d.getTime()>Date.now()+60000&&PT().last!==keyOf(d))out.push({at:d.getTime(),t:'Ton bilan pour '+PT().name,b:'Dimanche : envoie ton bilan de la semaine à ton partenaire. 1 minute.',u:'./?go=prog',g:'partner'})}}return out.sort((a,b)=>a.at-b.at)};
+
+/* ---------- AVATAR DU COACH ---------- */
+const AVATAR=`<svg class="av" viewBox="0 0 120 120" aria-hidden="true">
+ <defs><radialGradient id="avg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3A2A1E"/><stop offset="1" stop-color="#1E1610"/></radialGradient></defs>
+ <circle cx="60" cy="62" r="40" fill="url(#avg)"/>
+ <path d="M24 50 Q60 30 96 50 L96 58 Q60 40 24 58Z" fill="#FF6B1A"/><path d="M95 52 l14 -6 l-4 12 l10 4 l-16 2z" fill="#FF6B1A"/>
+ <path d="M34 92 Q60 112 86 92 Q84 80 60 84 Q36 80 34 92Z" fill="#0E0B08"/>
+ <g class="av-brow"><path d="M38 64 L52 61" stroke="#0E0B08" stroke-width="4" stroke-linecap="round"/><path d="M82 64 L68 61" stroke="#0E0B08" stroke-width="4" stroke-linecap="round"/></g>
+ <g class="av-eyes"><ellipse cx="46" cy="71" rx="5" ry="5.5" fill="#F1F4EF"/><ellipse cx="74" cy="71" rx="5" ry="5.5" fill="#F1F4EF"/><circle class="av-pupil" cx="46" cy="72" r="2.6" fill="#0D1310"/><circle class="av-pupil" cx="74" cy="72" r="2.6" fill="#0D1310"/></g>
+ <ellipse class="av-mouth" cx="60" cy="92" rx="9" ry="2.2" fill="#FF6B1A"/>
+</svg>`;
+const avCss=document.createElement('style');avCss.textContent=`
+.orb .av{width:118px;height:118px}
+.orb.hasav>svg:not(.av){display:none}
+.av-eyes{animation:avblink 4.2s infinite;transform-origin:60px 71px}
+@keyframes avblink{0%,93%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.av-mouth{transform-origin:60px 92px;transition:transform .12s}
+.orb.speak .av-mouth{animation:avtalk .22s ease-in-out infinite alternate}
+@keyframes avtalk{from{transform:scaleY(1)}to{transform:scaleY(3.4) scaleX(.85)}}
+.orb.think .av-pupil{transform:translate(2px,-3px);transition:transform .3s}
+.orb.think .av-brow{transform:translateY(-2px)}
+body.incall .orb:not(.speak):not(.think) .av-eyes{animation:avblink 4.2s infinite,avlisten 1.6s ease-in-out infinite}
+@keyframes avlisten{50%{transform:scale(1.08)}}`;
+document.head.appendChild(avCss);
+function setAvatar(on){if(on){if(!orb.querySelector('.av'))orb.insertAdjacentHTML('beforeend',AVATAR);orb.classList.add('hasav')}else{const a=orb.querySelector('.av');if(a)a.remove();orb.classList.remove('hasav')}}
+/* la classe de l'orbe est souvent réécrite : on garde l'avatar */
+new MutationObserver(()=>{if(S.profile.avatar!==false&&!orb.classList.contains('hasav'))orb.classList.add('hasav')}).observe(orb,{attributes:true,attributeFilter:['class']});
+setAvatar(S.profile.avatar!==false);
+$('#siriCard').insertAdjacentHTML('afterend',`<div class="card"><h2>Avatar du coach</h2><label class="pr"><span>Afficher le visage de ton coach (il cligne des yeux, t'écoute et parle)</span><input type="checkbox" id="avOn" ${S.profile.avatar!==false?'checked':''} style="width:24px;height:24px"></label></div>`);
+$('#avOn').onchange=e=>{S.profile.avatar=e.target.checked;saveProfile();cache();setAvatar(e.target.checked)};
+
+const _context5=context; context=function(m){return _context5(m).replace('\nMISSION DE CETTE SÉANCE','\n'+foiCtx()+'\n'+spendCtx()+'\nMISSION DE CETTE SÉANCE')};
+const _go4=go; go=function(v){_go4(v);if(v==='foi')renderFoi();if(v==='money')renderSpend()};
 
 
 
