@@ -98,6 +98,7 @@ details.convo summary{color:var(--soft);font-size:14px;padding:10px 0;cursor:poi
     <div class="grid2"><input class="inp" id="keyIn2" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AQ.…"><button class="done" id="keySave2" type="button" style="margin:0">Valider</button></div>
     <p class="sm" id="keyMsg2" style="margin:8px 0 0"></p>
   </div>
+  <div class="card ritc" id="ritCard" hidden></div>
   <div class="nowc" id="nowCard"><span class="k">Maintenant</span><div class="a"><b id="nowMain">--</b><span id="nowAt"></span></div><div class="sm" id="nowNext" style="margin-top:4px"></div></div>
   <div class="micwrap">
     <div id="micOnly" style="display:flex;flex-direction:column;align-items:center;gap:6px"><button class="bigmic" id="bigmic" aria-label="Répondre au coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -334,6 +335,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2"><input class="inp" id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ta clé ici"><button class="done" id="keySave" style="margin:0">Enregistrer</button></div>
     <p class="sm" id="keyInfo" style="margin:8px 0 0"></p>
   </div>
+  <div class="card" id="nCard"></div>
   <div class="card"><h2>Réglages</h2>
     <label class="pr" style="border:0"><span>Appel en direct (réponses instantanées, voix naturelle)</span><input type="checkbox" id="liveOn" style="width:24px;height:24px"></label>
     <label class="pr"><span>Garder l'écran allumé tant que l'appli est ouverte</span><input type="checkbox" id="awakeOn" style="width:24px;height:24px"></label>
@@ -350,7 +352,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 31. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 32. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -478,6 +480,54 @@ body.sosmode .bg{background:#0B171D!important}
     <div class="grid2" style="margin-top:8px"><input class="inp" id="plS" type="time" aria-label="Début"><input class="inp" id="plE" type="time" aria-label="Fin"></div>
     <button class="done" id="plAdd" type="button">Ajouter</button><p class="sm" id="plMsg" style="margin:8px 0 0">Une nuit qui passe minuit : mets par exemple 22:00 à 05:00.</p>
   </details>
+</section>
+
+<style>
+.fring{width:230px;height:230px;border-radius:50%;margin:18px auto 8px;display:grid;place-items:center;position:relative}
+.fring b{font-family:Anton,sans-serif;font-weight:400;font-size:58px;line-height:1}
+.fring span{position:absolute;bottom:52px;font-size:13px;color:var(--soft)}
+.rstep{min-height:340px}
+.rq{font-size:22px;font-weight:700;line-height:1.3;margin:14px 0}
+.dots10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.dots10 .chip{padding:0}
+.ritc{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;border:1px solid var(--acc)!important}
+</style>
+<section class="view" id="v-focus">
+  <button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button>
+  <h2 class="vt">Focus</h2>
+  <div id="fSetup">
+    <label class="lbl" style="display:block">Sur quoi tu avances ? Une seule chose.</label>
+    <input class="inp" id="fTask" placeholder="Ex. : écrire la page d'accueil de mon appli">
+    <div class="sm" id="fGoalTxt" style="margin-top:6px"></div>
+    <label class="lbl" style="display:block">Durée</label>
+    <div class="row" id="fDur"><button class="chip" data-fd="15" type="button">15 min</button><button class="chip on" data-fd="25" type="button">25 min</button><button class="chip" data-fd="50" type="button">50 min</button></div>
+    <div class="card" style="margin-top:14px"><b>Les règles du Focus</b><p class="sm" style="margin:6px 0 0;color:var(--ink);line-height:1.5">Notifications coupées, téléphone retourné ou appli ouverte devant toi. Une seule tâche. Si une autre idée arrive, note-la et reviens. Le cerveau met 10 minutes à entrer dans le travail profond : ne t'arrête pas avant.</p></div>
+    <button class="done" id="fStart" type="button">Commencer</button>
+  </div>
+  <div id="fRun" hidden>
+    <p class="sm" style="text-align:center;margin:6px 0 0" id="fRunTask"></p>
+    <div class="fring" id="fRing"><b id="fClock">25:00</b><span id="fPhase">concentration</span></div>
+    <p class="sm" style="text-align:center" id="fNote"></p>
+    <div class="grid2"><button class="done ok" id="fPause" type="button" style="margin:0">Pause</button><button class="done" id="fStop" type="button" style="margin:0">Terminer</button></div>
+  </div>
+  <div id="fEnd" hidden>
+    <div class="card" style="text-align:center"><div class="big" id="fEndMin">25 min</div><p style="margin:6px 0 0;font-weight:600">de travail profond. C'est comme ça qu'on bâtit.</p></div>
+    <label class="lbl" style="display:block">Qu'est-ce que tu as avancé ?</label>
+    <input class="inp" id="fWhat" placeholder="En une phrase">
+    <button class="done ok" id="fStepDone" type="button" hidden>L'étape de mon objectif est terminée</button>
+    <div class="grid2" style="margin-top:10px"><button class="done ok" id="fBreak" type="button" style="margin:0">Pause de 5 min</button><button class="done" id="fAgain" type="button" style="margin:0">Encore un Focus</button></div>
+    <button class="link" id="fClose" type="button" style="width:100%">J'ai fini pour l'instant</button>
+  </div>
+  <p class="sm" id="fStats" style="text-align:center;margin-top:14px"></p>
+</section>
+
+<section class="view" id="v-ritual">
+  <button class="back" data-v="coach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Plus tard</button>
+  <span class="sm" id="rKind" style="color:var(--acc);font-weight:600;display:block"></span>
+  <div class="bar" style="height:6px;margin-top:8px"><i id="rBar" style="width:0"></i></div>
+  <div class="rstep" id="rStep"></div>
+  <button class="done" id="rNext" type="button">Suivant</button>
+  <button class="link" id="rSkip" type="button" style="width:100%">Passer cette question</button>
 </section>
 <section class="view" id="v-meal">
   <button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button>
@@ -1085,7 +1135,7 @@ $('#liveOn').checked=S.profile.live!==false;$('#liveOn').onchange=()=>{S.profile
 $('#hfOn').onchange=()=>{S.profile.handsfree=$('#hfOn').checked;saveProfile()};
 $('#exp').onclick=()=>{const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coach-warrior-'+TODAY()+'.json';document.body.appendChild(a);a.click();a.remove()};
 $('#impB').onclick=()=>$('#imp').click();
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;S.dispo=d.dispo||null;cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
+$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d&&d.profile&&d.days){Object.assign(S.profile,d.profile);S.money=Object.assign({goal:0,saved:0,entries:[]},d.money||{});S.days=d.days;S.project=d.project||null;S.pastProjects=d.pastProjects||[];S.evo=d.evo||null;S.agenda=d.agenda||[];S.health=d.health||{};S.requests=d.requests||[];S.weekPlan=d.weekPlan||null;S.nutri=d.nutri||null;S.sport=d.sport||null;S.dispo=d.dispo||null;S.goals=d.goals||[];S.focus=d.focus||[];cache();renderAll();status('Données restaurées.')}}catch(err){status('Ce fichier ne contient pas de sauvegarde valide.')}e.target.value=''};
 $('#gvoice').innerHTML=GVOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 function engineUI(){const g=S.profile.engine!=='iphone';$('#engine').value=g?'google':'iphone';$('#gvRow').hidden=!g;$('#ivRow').hidden=g;$('#voiceInfo').hidden=g;$('#gvoice').value=S.profile.gvoice||'Orus'}
 $('#engine').onchange=()=>{S.profile.engine=$('#engine').value;saveProfile();engineUI()};
@@ -2447,6 +2497,226 @@ document.addEventListener('click',e=>{
 const _agExtract2=agExtract; agExtract=async u=>{_agExtract2(u);goalExtract(u)};
 const _renderProg=renderProg; renderProg=function(){_renderProg();renderGoals()};
 goalsWeekly(); renderGoals();
+
+/* ================= VERSION 32 : Focus, rituels, notifications ================= */
+PARENT.focus='day'; PARENT.ritual='coach';
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)();[0,0.35,0.7].forEach((t,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=i===2?880:660;g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.3,c.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.3);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.32)})}catch(e){}}
+const sayIf=t=>{if(S.profile.voice!==false&&!(typeof L!=='undefined'&&L.on))speak(t)};
+
+/* ---------- FOCUS ---------- */
+function FL(){return S.focus||(S.focus=[])}
+let FC=null, fTimer=0, fDur=25, fLeft=0;
+function focusMin(k){return FL().filter(x=>x.d===k).reduce((a,x)=>a+x.min,0)}
+function focusStats(){const w=FL().filter(x=>x.d>=keyOf(new Date(Date.now()-6*864e5))).reduce((a,x)=>a+x.min,0);let st=0;for(let i=0;;i++){const k=keyOf(new Date(Date.now()-i*864e5));if(focusMin(k)>0)st++;else if(i>0)break;if(i>60)break}return `Aujourd'hui : ${focusMin(TODAY())} min de Focus · 7 jours : ${fmtDur(w)}${st>1?' · série de '+st+' jours':''}`}
+function openFocus(opt={}){
+  go('focus');
+  if(FC&&FC.on){$('#fSetup').hidden=true;$('#fRun').hidden=false;$('#fEnd').hidden=true;return}
+  $('#fSetup').hidden=false;$('#fRun').hidden=true;$('#fEnd').hidden=true;
+  let task=opt.task||'', goal=opt.goal||null;
+  if(opt.agId){const a=AG().find(x=>x.id===opt.agId);if(a){task=a.t;goal=a.goal||null;if(a.dur)fDur=a.dur>=45?50:a.dur>=20?25:15}}
+  if(!task){const g=GO().filter(x=>!x.done).map(x=>({g:x,s:x.steps.find(z=>!z.done)})).filter(x=>x.s).sort((a,b)=>(a.s.due||'9').localeCompare(b.s.due||'9'))[0];
+    if(g){task=g.s.t;goal=g.g.id}else if(PJ()&&pjNextIdx()>=0){task=PJ().steps[pjNextIdx()].t}else if(day().priority&&!day().done)task=day().priority}
+  $('#fTask').value=task; FC={on:false,goal,agId:opt.agId||null};
+  const G=goal&&GO().find(x=>x.id===goal); $('#fGoalTxt').textContent=G?'Pour ton objectif : '+G.t:'';
+  $$('#fDur .chip').forEach(c=>c.classList.toggle('on',+c.dataset.fd===fDur));
+  $('#fStats').textContent=focusStats();
+}
+$('#fDur').addEventListener('click',e=>{const b=e.target.closest('[data-fd]');if(!b)return;fDur=+b.dataset.fd;$$('#fDur .chip').forEach(c=>c.classList.toggle('on',c===b))});
+function fRender(){const s=Math.max(0,Math.ceil(fLeft/1000));$('#fClock').textContent=Math.floor(s/60)+':'+pad(s%60);const tot=FC.min*60000,p=(1-fLeft/tot)*360;$('#fRing').style.background=`conic-gradient(var(--acc) ${p}deg,rgba(255,255,255,.08) 0)`;$('#fRing').style.boxShadow='inset 0 0 0 12px #0D1310'}
+function fTick(){
+  if(!FC||!FC.on||FC.paused) return;
+  fLeft=FC.end-Date.now(); fRender();
+  if(!FC.half&&fLeft<=FC.min*30000&&FC.min>=20){FC.half=true;if(FC.kind!=='break')sayIf('La moitié est faite. Tu tiens bien, continue.')}
+  if(fLeft<=0) fFinish(true);
+}
+$('#fStart').onclick=()=>{unlockVoice&&unlockVoice();fBegin($('#fTask').value.trim()||'Ma tâche',fDur,'work')};
+function fBegin(task,min,kind){
+  FC=Object.assign(FC||{},{on:true,task,min,kind,start:Date.now(),end:Date.now()+min*60000,half:false,paused:false,away:0});
+  S.focusCur={task,end:FC.end,kind,min,start:FC.start,goal:FC.goal||'',agId:FC.agId||''};cache();
+  $('#fSetup').hidden=true;$('#fRun').hidden=false;$('#fEnd').hidden=true;
+  $('#fRunTask').textContent=kind==='break'?'Pause : lève-toi, bois de l\'eau, respire.':task;$('#fPhase').textContent=kind==='break'?'pause':'concentration';$('#fPause').textContent='Pause';
+  keepAwake&&keepAwake(); clearInterval(fTimer); fTimer=setInterval(fTick,500); fTick();
+  if(kind==='break') sayIf('Pause de 5 minutes. Lève-toi, bois de l\'eau, regarde au loin. Pas de réseaux sociaux.');
+  else sayIf(`C'est parti. ${min} minutes sur : ${task}. Une seule chose. Je te préviens à la fin.`);
+}
+$('#fPause').onclick=()=>{if(!FC)return;if(FC.paused){FC.paused=false;FC.end=Date.now()+fLeft;S.focusCur={task:FC.task,end:FC.end,kind:FC.kind,min:FC.min,start:FC.start,goal:FC.goal||'',agId:FC.agId||''};cache();$('#fPause').textContent='Pause'}else{FC.paused=true;fLeft=FC.end-Date.now();S.focusCur=null;cache();$('#fPause').textContent='Reprendre'}};
+$('#fStop').onclick=()=>fFinish(false);
+function fFinish(full){
+  if(!FC) return; clearInterval(fTimer);
+  const min=Math.max(0,Math.round(((full?FC.min*60000:(FC.min*60000-Math.max(0,FC.end-Date.now())))-FC.away)/60000));
+  const kind=FC.kind; FC.on=false; S.focusCur=null;
+  if(kind==='break'){beep();sayIf('Pause terminée. On repart ?');cache();openFocus({task:FC.task,goal:FC.goal});return}
+  if(min>=1) FL().push({d:TODAY(),t:hmOf(new Date()),task:FC.task,min,goal:FC.goal||''}); S.focus=FL().slice(-500);
+  if(FC.agId){const a=AG().find(x=>x.id===FC.agId);if(a&&min>=Math.min(10,(a.dur||15)*.6))a.done=true}
+  cache(); if(full){beep();const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500)}
+  sayIf(full?`Terminé. ${min} minutes de travail profond. Bravo mon frère, c'est exactement comme ça qu'on construit.`:min>=5?`${min} minutes, c'est déjà ça de pris.`:'Pas grave. On recommence quand tu es prêt.');
+  $('#fRun').hidden=true;$('#fEnd').hidden=false;$('#fEndMin').textContent=min+' min';$('#fWhat').value='';
+  const G=FC.goal&&GO().find(x=>x.id===FC.goal);$('#fStepDone').hidden=!(G&&G.steps.some(z=>!z.done));if(G){const s=G.steps.find(z=>!z.done);$('#fStepDone').textContent=s?'Étape terminée : '+s.t:''}
+  $('#fStats').textContent=focusStats();
+}
+$('#fStepDone').onclick=()=>{const G=GO().find(x=>x.id===FC.goal);const s=G&&G.steps.find(z=>!z.done);if(s){s.done=true;cache();$('#fStepDone').hidden=true;sayIf('Étape validée. '+(G.steps.find(z=>!z.done)?'Prochaine : '+G.steps.find(z=>!z.done).t:'Toutes les étapes sont faites.'))}};
+$('#fWhat').addEventListener('change',()=>{const l=FL()[FL().length-1];if(l&&l.d===TODAY()){l.what=$('#fWhat').value.trim().slice(0,160);cache()}});
+$('#fBreak').onclick=()=>fBegin(FC.task,5,'break');
+$('#fAgain').onclick=()=>fBegin(FC.task,fDur,'work');
+$('#fClose').onclick=()=>go('day');
+let fHidAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(!FC||!FC.on||FC.paused||FC.kind==='break') return;
+  if(document.hidden){fHidAt=Date.now();return}
+  const away=Date.now()-fHidAt; fHidAt=0; fTick();
+  if(away>15000&&FC.on){FC.away+=away;const m=Math.round(away/60000);const t=`Tu es parti ${m?m+' minute'+(m>1?'s':''):Math.round(away/1000)+' secondes'}. Reviens à ta tâche : ${FC.task}.`;$('#fNote').textContent=t;sayIf(t)}
+});
+function focusCtx(){const w=FL().filter(x=>x.d>=keyOf(new Date(Date.now()-6*864e5)));return `FOCUS (travail profond, sa meilleure arme contre la procrastination) : aujourd'hui ${focusMin(TODAY())} min, sur 7 jours ${w.reduce((a,x)=>a+x.min,0)} min${w.length?' ; dernières sessions : '+w.slice(-4).map(x=>x.d+' '+x.min+' min sur « '+x.task+' »'+(x.what?' ('+x.what+')':'')).join(' ; '):''}. Quand il procrastine, propose-lui de lancer un Focus de 15 ou 25 minutes tout de suite (bouton Focus sur l'écran Coach).`}
+
+/* ---------- RITUELS ---------- */
+let RIT=null;
+function ritSuggestPrio(){const g=GO().filter(x=>!x.done).map(x=>x.steps.find(z=>!z.done)).filter(Boolean).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))[0];return g?g.t:PJ()&&pjNextIdx()>=0?PJ().steps[pjNextIdx()].t:''}
+function ritSteps(k){
+  const h=HL()[TODAY()], d=day();
+  if(k==='m') return [
+    {q:'Bismillah. Ce matin, pour quoi tu remercies Allah ?',f:'grat',type:'text',ph:'Une seule chose, même petite'},
+    h&&h.score!=null?{q:`Ta montre dit : énergie ${h.score} sur 100, ${ELABEL(h.score).toLowerCase()}. Tu te sens comment, toi ?`,f:'energy',type:'scale5'}:{q:'Ton énergie ce matin, de 1 à 5 ?',f:'energy',type:'scale5'},
+    {q:'La seule chose qui compte aujourd\'hui ? Si tu ne fais que ça, la journée est gagnée.',f:'prio',type:'text',ph:'Ta priorité du jour',val:d.priority||ritSuggestPrio()},
+    {q:'Qu\'est-ce qui pourrait t\'en empêcher, et qu\'est-ce que tu feras à ce moment-là ?',f:'ifthen',type:'text',ph:'Si je suis crevé après le boulot, alors je fais juste 15 minutes'},
+    {q:'Voilà ta journée.',type:'recap'}];
+  return [
+    {q:'Ta journée, sur 10 ?',f:'score',type:'scale10'},
+    {q:'Ta victoire du jour ? Il y en a toujours une.',f:'win',type:'text',ph:'Même petite'},
+    {q:'Qu\'est-ce qui a bloqué, et qu\'est-ce que tu retiens ?',f:'block',type:'text',ph:'Le blocage et la leçon'},
+    {q:'Demain, la seule chose qui compte ?',f:'tomorrow',type:'text',ph:'Ta priorité de demain',val:ritSuggestPrio()},
+    {q:'Le bilan de ta journée.',type:'recap'}];
+}
+function openRitual(k){RIT={k,i:0,a:{},steps:ritSteps(k)};go('ritual');$('#rKind').textContent=k==='m'?'Rituel du matin · 3 minutes':'Bilan du soir · 3 minutes';ritShow()}
+function ritShow(){
+  const st=RIT.steps[RIT.i]; $('#rBar').style.width=(RIT.i/(RIT.steps.length-1)*100)+'%';
+  let h=`<p class="rq">${esc(st.q)}</p>`;
+  if(st.type==='text') h+=`<textarea class="inp" id="rIn" rows="3" style="resize:vertical" placeholder="${esc(st.ph||'')}">${esc(RIT.a[st.f]||st.val||'')}</textarea><p class="sm">Touche le micro du clavier pour répondre à voix haute.</p>`;
+  if(st.type==='scale5') h+=`<div class="row" style="gap:8px">${[1,2,3,4,5].map(n=>`<button class="chip${RIT.a[st.f]===n?' on':''}" data-rv="${n}" type="button" style="flex:1">${n}</button>`).join('')}</div>`;
+  if(st.type==='scale10') h+=`<div class="dots10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="chip${RIT.a[st.f]===n?' on':''}" data-rv="${n}" type="button">${n}</button>`).join('')}</div>`;
+  if(st.type==='recap') h+=ritRecap();
+  $('#rStep').innerHTML=h; $('#rNext').textContent=st.type==='recap'?(RIT.k==='m'?'Je m\'engage':'Bonne nuit'):'Suivant'; $('#rSkip').hidden=st.type==='recap';
+  sayIf(st.type==='recap'?$('#rStep').innerText.slice(0,400):st.q);
+}
+function ritRecap(){
+  const d=day(), n=new Date();
+  if(RIT.k==='m'){
+    const fr=hasDispo()?freeSlots(n.getDay(),n.getHours()*60+n.getMinutes()):[], ag=AG().filter(x=>x.d===TODAY()&&!x.done&&x.h).sort((a,b)=>a.h.localeCompare(b.h));
+    return `<div class="card"><b>Priorité :</b> ${esc(RIT.a.prio||'à fixer')}<br>${RIT.a.ifthen?'<b>Plan B :</b> '+esc(RIT.a.ifthen)+'<br>':''}${ag.length?'<b>Au programme :</b> '+ag.slice(0,4).map(x=>esc(x.h+' '+x.t)).join(' · ')+'<br>':''}${fr.length?'<b>Tes créneaux libres :</b> '+fr.slice(0,3).map(([s,e])=>toH(s)+'–'+toH(e===1440?0:e)).join(', '):''}</div><p class="sm">Le plus dur, c'est de commencer. Dès ton premier créneau libre, lance un Focus de 15 minutes sur ta priorité.</p>`;
+  }
+  const pr=PN.filter(([p])=>d.prayers[p]).length, fm=focusMin(TODAY()), sl=hasDispo()?(DS().blocks.find(b=>b.type==='sommeil'&&b.days.includes((n.getDay()+1)%7))||{}).s:'';
+  return `<div class="card"><b>Prières :</b> ${pr}/5 · <b>Focus :</b> ${fm} min · <b>Sport :</b> ${d.sport?'fait':'non'} · <b>Priorité :</b> ${d.priority?(d.done?'faite':'pas faite'):'aucune'}<br><b>Demain :</b> ${esc(RIT.a.tomorrow||'à fixer')}</div><p class="sm">${RIT.a.score>=7?'Belle journée. ':RIT.a.score&&RIT.a.score<=4?'Journée difficile : demain est une nouvelle page. ':''}Pose ton téléphone${sl?', vise le coucher vers '+sl:''}, fais tes invocations du soir. Le guerrier récupère aussi.</p>`;
+}
+$('#rStep').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;const st=RIT.steps[RIT.i];RIT.a[st.f]=+b.dataset.rv;$$('#rStep [data-rv]').forEach(x=>x.classList.toggle('on',x===b));setTimeout(()=>$('#rNext').click(),250)});
+$('#rSkip').onclick=()=>{RIT.i++;ritShow()};
+$('#rNext').onclick=()=>{
+  const st=RIT.steps[RIT.i]; if(st.type==='text'){const v=$('#rIn').value.trim();if(v)RIT.a[st.f]=v.slice(0,300)}
+  if(st.type==='recap'){ritSave();return}
+  RIT.i++; ritShow();
+};
+function ritSave(){
+  const d=day(); d.rit=d.rit||{}; d.rit[RIT.k]=Object.assign({at:hmOf(new Date())},RIT.a);
+  if(RIT.k==='m'&&RIT.a.prio){d.priority=RIT.a.prio}
+  if(RIT.k==='e'&&RIT.a.tomorrow){const t=day(keyOf(new Date(Date.now()+864e5)));t.priority=RIT.a.tomorrow;saveDay(t.date)}
+  saveDay(TODAY());cache();const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500);
+  if(RIT.k==='m') sayIf('Engagement pris. Allez, on y va.'); RIT=null; go('coach'); renderStats();
+}
+function ritCtx(){const L=[];for(let i=0;i<7;i++){const k=keyOf(new Date(Date.now()-i*864e5)),r=(S.days[k]||{}).rit;if(!r)continue;L.push(`${k}${r.m?` matin : énergie ${r.m.energy||'?'}/5, priorité « ${r.m.prio||'?'} »${r.m.ifthen?', plan B « '+r.m.ifthen+' »':''}`:''}${r.e?` ; soir : ${r.e.score||'?'}/10, victoire « ${r.e.win||'?'} », blocage « ${r.e.block||'?'} »`:''}`)}return L.length?'SES RITUELS (ce qu\'il a dit lui-même) :\n'+L.join('\n'):'SES RITUELS : pas encore faits. Encourage le rituel du matin et le bilan du soir (3 minutes chacun).'}
+function renderRitCard(){
+  const el=$('#ritCard'); if(!el) return; const h=new Date().getHours(), r=day().rit||{};
+  const k=h>=4&&h<12&&!r.m?'m':(h>=19||h<3)&&!r.e?'e':null;
+  el.hidden=!k||document.body.classList.contains('incall'); if(!k) return;
+  el.innerHTML=`<span><b>${k==='m'?'Rituel du matin':'Bilan du soir'}</b><br><span class="sm">${k==='m'?'3 minutes pour gagner ta journée':'3 minutes pour fermer ta journée'}</span></span><button class="sb on" data-rit="${k}" type="button" style="min-height:44px;padding:0 14px">Commencer</button>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rit]');if(b)openRitual(b.dataset.rit)});
+
+/* ---------- branchements ---------- */
+const _context3=context;
+context=function(m){return _context3(m).replace('\nMISSION DE CETTE SÉANCE','\n'+focusCtx()+'\n'+ritCtx()+'\nMISSION DE CETTE SÉANCE')};
+MODE_TXT.soir+=" S'il n'a pas fait son bilan du soir dans l'appli, propose-le-lui (3 minutes, bouton sur l'écran Coach).";
+const _renderNow2=renderNow; renderNow=function(){_renderNow2();renderRitCard()};
+/* dans la journée : toucher une séance d'objectif lance un Focus */
+$('#tl').addEventListener('click',e=>{const b=e.target.closest('[data-tl^="ag:"]');if(!b)return;const a=AG().find(x=>x.id===b.dataset.tl.slice(3));if(a&&a.goal&&!a.done){e.stopImmediatePropagation();openFocus({agId:a.id})}},true);
+$('#quickRow').insertAdjacentHTML('beforeend','');
+$('#quickRow').style.gridTemplateColumns='repeat(3,minmax(0,1fr))';
+$('#writeBtn').insertAdjacentHTML('afterend','<button class="ghost" id="focusBtn" type="button" style="border-color:var(--acc);color:var(--acc)">Focus</button>');
+$('#focusBtn').onclick=()=>openFocus();
+
+/* ---------- NOTIFICATIONS ---------- */
+const PUSH_URL_DEF='', VAPID_PUB='BAlus1c2tNBr1g3zvRfwESHkcpzfAnTme6DpKhroc2HMWEVIaBHQtiqi4vrk6uPKgkKQz4dEL-i9gt0H8mnWXqQ';
+const pushUrl=()=>(S.profile.pushUrl||PUSH_URL_DEF).replace(/\/$/,'');
+function pushId(){let p=null;try{p=JSON.parse(localStorage.getItem('coachPush')||'null')}catch(e){}if(!p){const r=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,n);p={id:r(24),secret:r(32)};localStorage.setItem('coachPush',JSON.stringify(p))}return p}
+const NCAT=[['pray','Prières (10 min avant)'],['rit','Rituel du matin et bilan du soir'],['ses','Séances de tes objectifs et du sport'],['agenda','Rendez-vous et rappels'],['nudge','Relances quand une étape est en retard']];
+function nOn(c){return (S.profile.notif||{})[c]!==false}
+const isStandalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function u8(b){const s=atob(b.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((b.length+3)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))}
+async function pushEnable(){
+  const msg=t=>{$('#nMsg').textContent=t};
+  if(!pushUrl()){msg("Le serveur de notifications n'est pas encore branché. Claude doit d'abord l'installer.");return}
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){msg(isStandalone()?'Ton iPhone doit être sous iOS 16.4 ou plus récent.':"Ouvre Warrior depuis son icône sur l'écran d'accueil (pas depuis Safari), puis réessaie.");return}
+  const perm=await Notification.requestPermission(); if(perm!=='granted'){msg("Notifications refusées. Réactive-les dans Réglages de l'iPhone > Notifications > Warrior.");return}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)});
+    const p=pushId(); const r=await fetch(pushUrl()+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,secret:p.secret,sub:sub.toJSON(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});
+    if(!r.ok) throw new Error('serveur '+r.status);
+    S.profile.pushOn=true;saveProfile();cache();await pushSync(true);
+    await fetch(pushUrl()+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,secret:p.secret,text:"C'est ton coach. Les notifications marchent : maintenant, c'est moi qui viens te chercher."})});
+    msg('Activées. Tu vas recevoir une notification de test.');renderNotif();
+  }catch(e){msg('Activation impossible : '+(e.message||e));log('push : '+(e.message||e))}
+}
+function pushPlan(){
+  const out=[], now=Date.now(), add=(at,t,b,u,g)=>{if(at>now+60000&&at<now+7.5*864e5)out.push({at,t,b,u:u||'./',g:g||''})};
+  for(let i=0;i<7;i++){
+    const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);const k=keyOf(d),dow=d.getDay(),base=d.getTime(),T=ptimes(new Date(base+12*3600e3)),dd=S.days[k]||{};
+    if(nOn('pray')) PN.forEach(([p,n])=>{if(dd.prayers&&dd.prayers[p])return;const m=Math.round(fix(T[p],24)*60);add(base+(m-10)*60000,`${n} à ${toH(m)}`,p==='fajr'?'Lève-toi pour Fajr, le guerrier commence sa journée avec Allah.':'Dans 10 minutes. Prépare-toi, fais tes ablutions.','./?go=day','pray-'+p)});
+    if(nOn('rit')){
+      const sl=hasDispo()?DS().blocks.find(b=>b.type==='sommeil'&&(b.days.includes(dow)||b.days.includes((dow+6)%7))&&toM(b.e)<=720):null, wake=sl?toM(sl.e):420;
+      const rec=plBusy(dow).find(x=>x[2].t&&/Récupération/.test(x[2].t)), mw=Math.min((rec?rec[1]:wake)+20,780);
+      if(!(dd.rit&&dd.rit.m)) add(base+mw*60000,'Rituel du matin · 3 min','Gagne ta journée avant qu\'elle commence : gratitude, priorité, plan B.','./?ritual=m','rit-m');
+      let ev=1290; const bed=hasDispo()?DS().blocks.find(b=>b.type==='sommeil'&&b.days.includes(dow)&&toM(b.s)>=1200):null; if(bed) ev=toM(bed.s)-45;
+      if(hasDispo()&&plBusy(dow).some(x=>x[0]<=ev&&x[1]>ev&&x[2].type!=='sommeil')) ev=-1;
+      if(ev>0&&!(dd.rit&&dd.rit.e)) add(base+ev*60000,'Bilan du soir · 3 min','Ta victoire du jour, ta leçon, ta priorité de demain.','./?ritual=e','rit-e');
+    }
+    AG().filter(a=>a.d===k&&a.h&&!a.done).forEach(a=>{
+      if(a.goal&&nOn('ses')) add(base+toM(a.h)*60000,a.habit?'Ta séance commence':'Ta première action',`${a.t} · touche pour lancer un Focus de ${a.dur||25} min.`,'./?focus='+a.id,'ag-'+a.id);
+      else if(!a.goal&&nOn('agenda')) add(base+(toM(a.h)-(a.type==='rdv'?30:0))*60000,(AGT[a.type]||'Rappel')+(a.type==='rdv'?' dans 30 min':''),a.t,'./?go=day','ag-'+a.id);
+    });
+    if(nOn('ses')&&SP()){const pl=spPlan();(pl.slots||[]).filter(x=>x.d===dow).forEach(x=>{if(!(dd.sport))add(base+x.s*60000,'Séance de sport','Ton créneau sport commence. Le geste, la caméra, on y va.','./?go=sport','sport')})}
+    if(nOn('nudge')&&i<2){const late=GO().filter(g=>!g.done).map(g=>({g,s:g.steps.find(z=>!z.done)})).find(x=>x.s&&x.s.due&&x.s.due<k);
+      if(late){const fr=hasDispo()?freeSlots(dow).find(([s,e])=>s>=1080&&e-s>=20):[1140];if(fr)add(base+fr[0]*60000,'Une étape t\'attend',`« ${late.s.t} » est en retard. 15 minutes maintenant, juste pour démarrer ?`,'./?focus=goal','nudge')}}
+  }
+  if(S.focusCur&&S.focusCur.end>now) out.push({at:S.focusCur.end,t:S.focusCur.kind==='break'?'Pause terminée':'Focus terminé',b:S.focusCur.kind==='break'?'On repart ?':`Bravo. Reviens noter ce que tu as avancé sur « ${S.focusCur.task} ».`,u:'./?go=focus',g:'focus'});
+  return out.sort((a,b)=>a.at-b.at);
+}
+let pushT=0,pushLast='';
+async function pushSync(force){
+  if(!S.profile.pushOn||!pushUrl()) return;
+  const items=pushPlan(), sig=JSON.stringify(items.map(x=>[x.at,x.t,x.b]));
+  if(!force&&sig===pushLast) return; const p=pushId();
+  try{const r=await fetch(pushUrl()+'/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,secret:p.secret,items})});if(r.ok)pushLast=sig;else log('push plan '+r.status)}catch(e){log('push plan : '+(e.message||e))}
+}
+const _cache=cache; cache=function(){_cache();clearTimeout(pushT);pushT=setTimeout(()=>pushSync(false),3000)};
+function renderNotif(){
+  const el=$('#nCard'); if(!el) return; const on=!!S.profile.pushOn;
+  el.innerHTML=`<h2>Notifications</h2><p class="sm" style="margin-top:0">Ton coach vient te chercher, même appli fermée : prières, rituels, séances, rendez-vous, relances.</p>
+  ${on?NCAT.map(([c,n])=>`<label class="pr"><span>${n}</span><input type="checkbox" data-ncat="${c}" ${nOn(c)?'checked':''} style="width:24px;height:24px"></label>`).join('')+`<button class="done ok" id="nTest" type="button">M'envoyer une notification de test</button>`:`<button class="done" id="nOn" type="button">Activer les notifications</button>`}
+  <p class="sm" id="nMsg" style="margin:8px 0 0">${!isStandalone()?"Important : ouvre Warrior depuis son icône sur l'écran d'accueil pour pouvoir les activer.":''}</p>
+  <details style="margin-top:8px"><summary class="sm">Adresse du serveur</summary><input class="inp" id="nUrl" value="${esc(pushUrl())}" placeholder="https://warrior-push….workers.dev" style="margin-top:8px"></details>`;
+  const b=$('#nOn'); if(b) b.onclick=pushEnable;
+  const t=$('#nTest'); if(t) t.onclick=async()=>{const p=pushId();try{const r=await fetch(pushUrl()+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,secret:p.secret})});$('#nMsg').textContent=r.ok?'Envoyée. Elle arrive dans quelques secondes.':'Échec ('+r.status+'). Désactive puis réactive.'}catch(e){$('#nMsg').textContent='Pas de connexion au serveur.'}};
+  $$('#nCard [data-ncat]').forEach(x=>x.onchange=()=>{S.profile.notif=Object.assign(S.profile.notif||{},{[x.dataset.ncat]:x.checked});saveProfile();cache()});
+  $('#nUrl').onchange=()=>{S.profile.pushUrl=$('#nUrl').value.trim();saveProfile();cache()};
+}
+renderNotif();
+/* liens ouverts depuis une notification */
+(function(){const q=new URLSearchParams(location.search);if(![...q.keys()].length)return;history.replaceState(null,'',location.pathname);
+  setTimeout(()=>{if(q.get('ritual'))openRitual(q.get('ritual')==='e'?'e':'m');else if(q.get('focus'))openFocus(q.get('focus')==='goal'?{}:{agId:q.get('focus')});else if(q.get('go'))go(q.get('go'))},300)})();
+navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const u=e.data&&e.data.open;if(!u)return;const q=new URL(u,location.href).searchParams;if(q.get('ritual'))openRitual(q.get('ritual'));else if(q.get('focus'))openFocus(q.get('focus')==='goal'?{}:{agId:q.get('focus')});else if(q.get('go'))go(q.get('go'))});
+/* focus en cours après réouverture */
+if(S.focusCur&&S.focusCur.end>Date.now()){FC={on:false,goal:null};setTimeout(()=>{go('focus');const c=S.focusCur;FC={on:true,task:c.task,min:c.min||Math.ceil((c.end-Date.now())/60000),kind:c.kind,start:c.start||Date.now(),end:c.end,half:true,paused:false,away:0,goal:c.goal||null,agId:c.agId||null};$('#fSetup').hidden=true;$('#fRun').hidden=false;$('#fEnd').hidden=true;$('#fRunTask').textContent=c.task;clearInterval(fTimer);fTimer=setInterval(fTick,500);fTick()},400)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderRitCard();pushSync(false)}});
+renderRitCard(); setTimeout(()=>pushSync(true),2000);
+
 
 }
 </script>
