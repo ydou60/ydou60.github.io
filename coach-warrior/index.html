@@ -352,7 +352,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 34. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 35. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -2772,6 +2772,15 @@ renderNotif=function(){
 };
 renderNotif();
 setTimeout(()=>ntfySync(),2500);
+/* il peut demander au coach, à la voix ou par écrit : « envoie-moi une notification » */
+const NOTIF_RX=/(envoie|envoi|balance|teste?|essaie)[^.?!]{0,40}notif|notif[^.?!]{0,30}(test|essai|maintenant)/i;
+const _agExtract3=agExtract; agExtract=async u=>{_agExtract3(u);
+  if(u&&NOTIF_RX.test(u)){
+    if(S.profile.ntfyOn){try{await ntfySend({t:'Coach Warrior',b:"Tu m'as demandé une notification : la voilà. Si tu la lis, tout marche.",u:'./',tag:'muscle'});toast('Notification de test envoyée.')}catch(e){toast("Notification impossible à envoyer ("+(e.message||e)+").")}}
+    else toast("Les notifications ne sont pas encore activées : roue en haut à droite, carte Notifications.");
+  }};
+MODE_TXT.libre+=" S'il te demande de lui envoyer une notification, l'appli l'envoie toute seule : dis-lui qu'elle part maintenant et qu'il doit la recevoir dans les secondes qui suivent (via l'appli ntfy).";
+
 
 
 
