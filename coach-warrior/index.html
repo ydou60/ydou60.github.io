@@ -350,7 +350,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 29. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 30. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -577,6 +577,7 @@ body.sosmode .bg{background:#0B171D!important}
   </div>
 </div>
 
+<div id="plToast" hidden style="position:fixed;left:12px;right:12px;max-width:536px;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:14;background:#1E2A22;border:1px solid #9BD27A;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.5)"><span style="flex:1;font-size:14px;line-height:1.4"></span><button id="plUndo" type="button" style="min-height:44px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.1);font-weight:700;color:#9BD27A">Annuler</button></div>
 <div class="sheet" id="sheet" hidden><div>
   <h2 style="font-size:20px;margin:0 0 8px">Ajouter</h2>
   <button class="opt" data-add="meal"><i>🍽</i>Photo d'un repas</button>
@@ -2192,7 +2193,7 @@ function dispoCtx(){
   const lines=DORD.map(d=>`${DOW[d]} : occupé ${plBusy(d).filter(x=>x[2].type!=='sommeil').map(x=>x[2].t+' '+toH(x[0])+'-'+toH(x[1]===1440?0:x[1])).join(', ')||'rien'} ; libre ${freeSlots(d).map(([s,e])=>toH(s)+'-'+toH(e===1440?0:e)).join(', ')||'quasiment rien'} (${fmtDur(freeMin(d))}).`);
   const n=new Date(), today=freeSlots(n.getDay(),n.getHours()*60+n.getMinutes());
   return `SON PLANNING RÉEL (semaine type, prières déjà retirées) :\n${lines.join('\n')}\nTemps vraiment libre par semaine : ${fmtDur(weekFree())}. Encore libre aujourd'hui : ${today.map(([s,e])=>toH(s)+'-'+toH(e===1440?0:e)).join(', ')||'plus rien'}.
-OBJECTIFS RÉALISTES (il te l'a demandé : il y a un fossé entre ses objectifs et la réalité de son planning) : chaque objectif, défi, étape de projet, séance de sport ou tâche que tu proposes DOIT tenir dans ses créneaux libres réels. Propose toujours un créneau précis (jour et heure). Si un objectif ne tient pas, dis-le franchement et réduis-le ou étale-le. Garde du temps pour récupérer, surtout après ses nuits de VTC. Tu ne peux PAS modifier son planning toi-même : quand il te parle de ses horaires, dis-lui que tu les as repérés et qu'il doit toucher « Ajouter » sur la carte « Ton coach a noté dans ton planning » (ou les noter dans Aujourd'hui > Ma semaine type). Ne dis jamais que c'est déjà mis à jour.`;
+OBJECTIFS RÉALISTES (il te l'a demandé : il y a un fossé entre ses objectifs et la réalité de son planning) : chaque objectif, défi, étape de projet, séance de sport ou tâche que tu proposes DOIT tenir dans ses créneaux libres réels. Propose toujours un créneau précis (jour et heure). Si un objectif ne tient pas, dis-le franchement et réduis-le ou étale-le. Garde du temps pour récupérer, surtout après ses nuits de VTC. Quand il te donne ses horaires habituels, l'appli les enregistre automatiquement dans son planning (il voit une confirmation avec un bouton Annuler) : confirme-lui simplement ce que tu as compris (jours et heures) pour qu'il puisse corriger si c'est faux.`;
 }
 /* ---- extraction depuis ce qu'il dit ---- */
 const PL_RX=/travaill|boulot|bosse|taf|horaire|vtc|banque|agence|bureau|je commence|je finis|je termine|je sors|je rentre|je dors|je me l[eè]ve|je me couche|r[ée]veil|nuit|week-?end|planning|dispo|libre|occup|trajet|cr[eè]che|[ée]cole|famille|\d{1,2}\s*h\s*(?:à|a|-)\s*\d{1,2}/i;
@@ -2205,10 +2206,9 @@ ${explicit?'Il te décrit son planning de la semaine.':"Ne réponds que s'il dé
 Extrais chaque bloc RÉCURRENT. Jours : 0=dimanche, 1=lundi … 6=samedi. Heures HH:MM ; une nuit qui passe minuit a une fin plus petite que le début (ex. VTC 22:00 à 05:00). N'invente rien : s'il ne précise pas les heures, ne renvoie pas le bloc.
 Renvoie uniquement un objet JSON : {"blocs": [{"titre": "court (ex. Banque, VTC, Trajet)", "type": "travail" | "vtc" | "sommeil" | "famille" | "trajet" | "autre", "jours": [nombres], "debut": "HH:MM", "fin": "HH:MM"}]}`);
     const list=(r&&Array.isArray(r.blocs)?r.blocs:[]).map(plNorm).filter(Boolean);
-    const P=S.dispoPending||(S.dispoPending=[]); let n=0;
-    for(const b of list){if(DS().blocks.some(x=>x.t.toLowerCase()===b.t.toLowerCase()&&x.s===b.s&&x.e===b.e&&String(x.days)===String(b.days))||P.some(x=>x.t===b.t&&x.s===b.s&&String(x.days)===String(b.days)))continue;P.push(b);n++}
-    if(n){S.dispoPending=P.slice(-8);cache();renderPlan()}
-    return n;
+    const fresh=list.filter(b=>!DS().blocks.some(x=>(x.type===b.type||x.t.toLowerCase()===b.t.toLowerCase())&&x.s===b.s&&x.e===b.e&&b.days.every(d=>x.days.includes(d))));
+    if(fresh.length) plAutoAdd(fresh);
+    return fresh.length;
   }catch(e){return -1}
 }
 function plNorm(x){const ok=h=>/^\d{1,2}:\d{2}$/.test(h||'');if(!x||!ok(x.debut)||!ok(x.fin)||!Array.isArray(x.jours))return null;const days=[...new Set(x.jours.map(Number).filter(d=>d>=0&&d<=6))].sort();if(!days.length)return null;return {id:agId(),t:String(x.titre||'Occupé').slice(0,40),type:PLT[x.type]?x.type:'autre',days,s:String(x.debut).padStart(5,'0'),e:String(x.fin).padStart(5,'0')}}
@@ -2241,9 +2241,30 @@ document.addEventListener('click',e=>{
 function plRefresh(){try{renderDay();renderNow()}catch(e){}}
 $('#plAdd').onclick=()=>{const t=$('#plT').value.trim()||PLT[$('#plType').value][0],s=$('#plS').value,e=$('#plE').value;if(!s||!e||!plDays.length){$('#plMsg').textContent='Choisis les jours, le début et la fin.';return}
   DS().blocks.push({id:agId(),t:t.slice(0,40),type:$('#plType').value,days:plDays.slice().sort(),s,e});$('#plT').value='';$('#plMsg').textContent='Ajouté.';cache();renderPlan();plRefresh()};
-$('#plDictGo').onclick=async()=>{const v=$('#plDict').value.trim();if(!v)return;$('#plMsg2').textContent='Ton coach range ton planning…';const n=await plExtract(v,true);$('#plMsg2').textContent=n>0?`${n} bloc${n>1?'s':''} à valider ci-dessus.`:n===0?"Je n'ai pas trouvé d'horaires précis. Donne les jours et les heures, par exemple : « banque du lundi au vendredi de 9h à 18h ».":'Impossible pour le moment, réessaie.';if(n>0){$('#plDict').value='';$('#plPend2').scrollIntoView({behavior:'smooth',block:'center'})}};
+$('#plDictGo').onclick=async()=>{const v=$('#plDict').value.trim();if(!v)return;$('#plMsg2').textContent='Ton coach range ton planning…';const n=await plExtract(v,true);$('#plMsg2').textContent=n>0?`${n} horaire${n>1?'s':''} ajouté${n>1?'s':''} à ta semaine.`:n===0?"Je n'ai pas trouvé d'horaires précis. Donne les jours et les heures, par exemple : « banque du lundi au vendredi de 9h à 18h ».":'Impossible pour le moment, réessaie.';if(n>0){$('#plDict').value='';$('#plWeek').scrollIntoView({behavior:'smooth',block:'start'})}};
 function plDictSetup(){if(dict&&$('#plMic')){$('#plMic').hidden=false}}
 /* brancher l'extraction sur la conversation (écrite et en appel) */
+
+/* remplissage automatique du planning, avec « Annuler » */
+let plUndo=null,plToastT=0;
+function plAutoAdd(list){
+  const before=JSON.stringify(DS().blocks);
+  for(const b of list){
+    /* même activité, mêmes jours : les nouveaux horaires remplacent les anciens */
+    for(const x of DS().blocks.slice()){
+      const same=x.type===b.type&&(x.type!=='autre'||x.t.toLowerCase()===b.t.toLowerCase());
+      if(same&&x.days.some(d=>b.days.includes(d))){x.days=x.days.filter(d=>!b.days.includes(d));if(!x.days.length)S.dispo.blocks=DS().blocks.filter(y=>y!==x)}
+    }
+    DS().blocks.push(b);
+  }
+  S.dispoPending=[];cache();renderPlan();plRefresh();
+  plUndo=before;
+  const txt=list.map(b=>`${b.t} ${daysTxt(b.days)} de ${b.s.replace(':','h')} à ${b.e.replace(':','h')}`).join(' ; ');
+  const el=$('#plToast');el.querySelector('span').textContent='Noté dans ton planning : '+txt+'.';el.hidden=false;
+  clearTimeout(plToastT);plToastT=setTimeout(()=>{el.hidden=true;plUndo=null},12000);
+  if(!(typeof L!=='undefined'&&L.on)&&!busy) speak("C'est noté dans ton planning : "+txt.replace(/h00/g,' heures')+'.');
+}
+$('#plUndo').onclick=()=>{if(plUndo){S.dispo.blocks=JSON.parse(plUndo);plUndo=null;cache();renderPlan();plRefresh()}$('#plToast').hidden=true;status('Planning remis comme avant.')};
 const _agExtract=agExtract; agExtract=async u=>{_agExtract(u);plExtract(u)};
 
 /* ---- le planning dans le reste de l'appli ---- */
