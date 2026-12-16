@@ -350,7 +350,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 30. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 31. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -435,6 +435,7 @@ body.sosmode .bg{background:#0B171D!important}
 
 <section class="view" id="v-prog">
   <h2 class="vt">Progrès</h2>
+  <div class="card" id="pgGoals"></div>
   <div class="card" id="pgProj"></div>
   <div class="card" id="pgBody">
     <div class="next"><span class="sm" style="font-weight:600">Mon poids</span><span class="sm" id="wRate" style="color:#9BD27A"></span></div>
@@ -2168,7 +2169,7 @@ function plBusy(dow){
   const out=[], prev=(dow+6)%7;
   for(const b of DS().blocks){const s=toM(b.s),e=toM(b.e);
     if(b.days.includes(dow)){ if(e>s) out.push([s,e,b]); else out.push([s,1440,b]); }
-    if(b.days.includes(prev)&&e<=s&&e>0) out.push([0,e,b]);
+    if(b.days.includes(prev)&&e<=s&&e>0){out.push([0,e,b]);if(b.type==='vtc'&&e>=120)out.push([e,Math.min(e+420,780),{t:'Récupération après le VTC',type:'sommeil'}])}
   }
   const sl=DS().blocks.filter(b=>b.type==='sommeil');
   if(!sl.some(b=>b.days.includes(dow)||(b.days.includes(prev)&&toM(b.e)<=toM(b.s)))) out.push([0,420,{t:'Sommeil (par défaut)',type:'sommeil'}]);
@@ -2260,7 +2261,7 @@ function plAutoAdd(list){
   S.dispoPending=[];cache();renderPlan();plRefresh();
   plUndo=before;
   const txt=list.map(b=>`${b.t} ${daysTxt(b.days)} de ${b.s.replace(':','h')} à ${b.e.replace(':','h')}`).join(' ; ');
-  const el=$('#plToast');el.querySelector('span').textContent='Noté dans ton planning : '+txt+'.';el.hidden=false;
+  const el=$('#plToast');el.querySelector('span').textContent='Noté dans ton planning : '+txt+'.';el.hidden=false;$('#plUndo').hidden=false;tUndo=null;
   clearTimeout(plToastT);plToastT=setTimeout(()=>{el.hidden=true;plUndo=null},12000);
   if(!(typeof L!=='undefined'&&L.on)&&!busy) speak("C'est noté dans ton planning : "+txt.replace(/h00/g,' heures')+'.');
 }
@@ -2328,6 +2329,124 @@ const _go=go;
 go=function(v){_go(v);if(v==='plan'||v==='day'||v==='coach')renderPlan()};
 PARENT.plan='day';
 renderPlan();
+
+/* ================= VERSION 31 : il apprend ma vie, fixe mes objectifs et les met en œuvre ================= */
+function GO(){return S.goals||(S.goals=[])}
+const GDOM={argent:'Argent',business:'Business',sante:'Santé',sport:'Sport',foi:'Foi',famille:'Famille',loisirs:'Loisirs',apprentissage:'Apprendre',autre:'Autre'};
+/* bandeau de confirmation générique, avec Annuler */
+let tUndo=null;
+function toast(txt,undo){const el=$('#plToast');el.querySelector('span').textContent=txt;el.hidden=false;tUndo=undo||null;$('#plUndo').hidden=!undo;clearTimeout(plToastT);plToastT=setTimeout(()=>{el.hidden=true;tUndo=null;plUndo=null},12000)}
+$('#plUndo').onclick=()=>{if(plUndo){S.dispo.blocks=JSON.parse(plUndo);plUndo=null;cache();renderPlan();plRefresh();status('Planning remis comme avant.')}else if(tUndo){tUndo();tUndo=null}$('#plToast').hidden=true};
+/* ce que le coach ne sait pas encore */
+const KNOW=[['planning','ses horaires et son planning de la semaine',()=>hasDispo()],
+ ['famille','sa famille et les gens importants pour lui',n=>/femme|épouse|enfant|fils|fille|famille|parents|mère|père|frère|sœur/i.test(n)],
+ ['travail','son travail actuel et ce qu\'il en pense',n=>/banque|travail|boulot|job|vtc|métier|conseiller/i.test(n)],
+ ['argent','sa situation d\'argent (revenus, charges, épargne, dettes) et son objectif chiffré',n=>/€|euro|salaire|revenu|dette|épargne|crédit|loyer/i.test(n)],
+ ['loisirs','ses loisirs, ses passions, ce qui le fait vibrer',n=>/aime|passion|hobby|loisir|kiffe|foot|jeu|lecture|musique|voyage|cinéma|manga/i.test(n)],
+ ['avenir','sa vision de sa vie dans 1 an, 5 ans, 10 ans, ses rêves',n=>/rêve|dans \d+ ans|avenir|futur|plus tard|vision|un jour/i.test(n)],
+ ['sante','sa santé, son sommeil, son poids et son sport',n=>/sport|poids|santé|sommeil|muscle|kg|courir|salle/i.test(n)],
+ ['foi','sa pratique religieuse et ce qu\'il veut y améliorer',n=>/prière|coran|mosquée|islam|allah|dieu|ramadan|rappel/i.test(n)],
+ ['objectifs','ses 3 objectifs les plus importants pour cette année',()=>GO().filter(g=>!g.done).length>=2]];
+function gaps(){const n=(S.profile.notes||[]).join(' \n ')+' '+GO().map(g=>g.t).join(' ');return KNOW.filter(([,,f])=>!f(n))}
+function goalsCtx(){
+  const G=GO().filter(g=>!g.done), g=gaps();
+  let s='SES OBJECTIFS DE VIE : '+(G.length?'\n'+G.map(x=>{const i=x.steps.findIndex(z=>!z.done);return `- « ${x.t} » (${GDOM[x.dom]||'autre'}${x.due?', pour le '+x.due:''}${x.why?', pourquoi : '+x.why:''}) : ${x.steps.filter(z=>z.done).length}/${x.steps.length} étapes${i>=0?', étape en cours : '+x.steps[i].t+(x.steps[i].due?' (prévue pour le '+x.steps[i].due+(x.steps[i].due<TODAY()?', EN RETARD : aide-le à la débloquer ou à la redécouper':'')+')':''):''}${x.habit?', habitude : '+x.habit.t+' '+x.habit.n+' fois '+x.habit.min+' min par semaine':''}${x.real?'. Réalisme : '+x.real:''}`}).join('\n'):'aucun encore.');
+  if(g.length) s+=`\nCE QUE TU NE SAIS PAS ENCORE SUR LUI : ${g.map(x=>x[1]).join(' ; ')}.
+TU APPRENDS À LE CONNAÎTRE (il te l'a demandé) : dans chaque séance, quand le moment s'y prête et sans casser ce qu'il est en train de te dire, pose UNE question sur un de ces sujets, avec curiosité sincère, puis creuse sa réponse (pourquoi c'est important, depuis quand, ce qu'il a déjà essayé). Une seule question à la fois.`;
+  s+=`\nTU METS EN ŒUVRE : quand il exprime une envie ou un objectif, aide-le à le rendre précis (quoi exactement, pour quand, comment on saura que c'est atteint, pourquoi c'est important pour lui). L'appli l'enregistre automatiquement, construit un plan d'étapes et place ses séances dans ses créneaux libres : dis-le-lui, et suis chaque objectif dans le temps (étape en cours, régularité, ajustements si ça ne tient pas dans son planning).`;
+  return s;
+}
+const _context2=context;
+context=function(m){return _context2(m).replace('\nMISSION DE CETTE SÉANCE','\n'+goalsCtx()+'\nMISSION DE CETTE SÉANCE')};
+MODE_TXT.vie=`MA VIE ET MES OBJECTIFS : séance d'interview profonde, comme un coach de vie expérimenté lors d'une première vraie rencontre. Objectif : comprendre sa vie entière puis l'aider à fixer ses objectifs et à les mettre en œuvre. Couvre, dans un ordre naturel, en commençant par ce que tu ne sais pas encore : son quotidien et son planning (horaires précis de travail, VTC, trajets, sommeil, moments en famille), sa famille, son travail, son argent, sa santé et son sport, sa foi, ses loisirs et passions, ses rêves et sa vision à 1 an, 5 ans et 10 ans. UNE question à la fois, reformule, creuse ce qui compte (« pourquoi c'est important pour toi ? », « sur 10, ça compte combien ? »). Ensuite, aide-le à choisir 1 à 3 objectifs prioritaires, rends-les précis (date, mesure, pourquoi) et vérifie avec lui qu'ils tiennent dans son temps libre réel. Termine en résumant ses objectifs et la première action de chacun ; dis-lui que l'appli les a enregistrés avec un plan et des séances calées dans sa semaine.`;
+SESS.vie='Ma vie et mes objectifs';
+MODES.unshift(['vie','Ma vie et mes objectifs']); renderModes();
+/* détection des objectifs dans ce qu'il dit */
+const GOAL_RX=/je veux|je voudrais|j'aimerais|objectif|mon r[êe]ve|je r[êe]ve|d'ici|dans \d+ (ans|mois|semaines)|mon but|devenir|arriver à|r[ée]ussir à|me lancer|apprendre à|perdre \d+|gagner \d+|mettre de c[ôo]t[ée]/i;
+async function goalExtract(u){
+  if(!u||!getKey()||!GOAL_RX.test(u)) return;
+  try{
+    const r=await sample.json(`Nous sommes le ${TODAY()}. Message de l'utilisateur à son coach de vie : « ${u} »
+Ses objectifs déjà enregistrés : ${GO().filter(g=>!g.done).map(g=>'« '+g.t+' »').join(', ')||'aucun'}.
+Extrais uniquement les VRAIS objectifs de vie qu'il exprime clairement (un résultat qu'il veut atteindre : argent, business, santé, sport, foi, famille, loisirs, apprentissage). Pas les tâches du jour, pas les rendez-vous, pas une simple question, pas un objectif déjà enregistré (même reformulé). En cas de doute, renvoie une liste vide.
+Renvoie uniquement un objet JSON : {"objectifs": [{"titre": "objectif court et précis, à l'infinitif", "domaine": "argent" | "business" | "sante" | "sport" | "foi" | "famille" | "loisirs" | "apprentissage" | "autre", "pourquoi": "sa raison s'il l'a dite, sinon vide", "echeance": "AAAA-MM-JJ ou null", "mesure": "comment savoir que c'est atteint, ou vide"}]}`);
+    const L=(r&&Array.isArray(r.objectifs)?r.objectifs:[]).filter(x=>x&&x.titre&&!GO().some(g=>g.t.toLowerCase()===String(x.titre).toLowerCase()));
+    for(const x of L.slice(0,2)) await goalAdd(x,true);
+  }catch(e){}
+}
+async function goalAdd(x,auto){
+  const g={id:agId(),t:String(x.titre).slice(0,100),dom:GDOM[x.domaine]?x.domaine:'autre',why:String(x.pourquoi||'').slice(0,200),due:/^\d{4}-\d{2}-\d{2}$/.test(x.echeance||'')?x.echeance:'',m:String(x.mesure||'').slice(0,140),created:TODAY(),steps:[],done:false};
+  GO().push(g);cache();renderGoals();
+  toast(`Nouvel objectif enregistré : « ${g.t} ». Ton coach prépare le plan…`,()=>{S.goals=GO().filter(y=>y.id!==g.id);S.agenda=AG().filter(a=>a.goal!==g.id);cache();renderGoals();renderAgenda();plRefresh();status('Objectif retiré.')});
+  await goalPlan(g,auto);
+  return g;
+}
+async function goalPlan(g,auto){
+  try{
+    const r=await sample.json(`Tu es le coach de vie de ${S.profile.name||'Luva'}. Nous sommes le ${TODAY()}. Construis le plan pour atteindre cet objectif : « ${g.t} »${g.due?' pour le '+g.due:''}${g.why?' (pourquoi : '+g.why+')':''}${g.m?' (mesure : '+g.m+')':''}.
+CE QUE TU SAIS DE LUI :
+${(S.profile.notes||[]).map(n=>'- '+n).join('\n')||'- peu de choses'}
+${dispoCtx()}
+Utilise les meilleures méthodes (objectifs précis, petites étapes vérifiables, habitude régulière plutôt qu'efforts héroïques, règle des 2 minutes pour démarrer). Le plan DOIT tenir dans son temps libre réel : si l'objectif est trop ambitieux pour son planning, propose une version réaliste.
+Renvoie uniquement un objet JSON : {"etapes": [{"titre": "action courte à l'impératif, précise et vérifiable", "detail": "comment faire concrètement, en une ou deux phrases", "pour_le": "AAAA-MM-JJ (date cible réaliste, étapes réparties jusqu'à l'échéance)"}] (4 à 8 étapes dans l'ordre), "habitude": {"titre": "action récurrente courte (ex. 30 min sur le projet)", "fois_par_semaine": nombre (1 à 6), "minutes": nombre (10 à 120)} ou null, "premiere_action": "action de 15 minutes maximum à faire dans les 48 heures, sans indiquer d'heure ni de moment (l'appli la place elle-même)", "realisme": "une phrase honnête : est-ce tenable avec son temps libre, et l'ajustement fait si besoin"}`);
+    if(!r||!Array.isArray(r.etapes)) throw 0;
+    g.steps=r.etapes.slice(0,10).map(x=>({t:String(x.titre||x).slice(0,140),d:String(x.detail||'').slice(0,240),due:/^\d{4}-\d{2}-\d{2}$/.test(x.pour_le||'')?x.pour_le:'',done:false}));
+    if(r.habitude&&r.habitude.titre) g.habit={t:String(r.habitude.titre).slice(0,80),n:Math.max(1,Math.min(6,+r.habitude.fois_par_semaine||2)),min:Math.max(10,Math.min(120,+r.habitude.minutes||30))};
+    { const end=g.due&&g.due>TODAY()?new Date(g.due+'T12:00'):new Date(Date.now()+90*864e5), st=Date.now(), N=g.steps.length;
+      let prev=TODAY(); g.steps.forEach((z,k)=>{const auto=keyOf(new Date(st+(end-st)*(k+1)/N));if(!z.due||z.due<prev||z.due>keyOf(end))z.due=auto;prev=z.due}); }
+    g.first=String(r.premiere_action||'').slice(0,140); g.real=String(r.realisme||'').slice(0,240);
+    cache();
+    const placed=goalSchedule(g,true);
+    renderGoals();
+    const msg=`Plan prêt pour « ${g.t} » : ${g.steps.length} étapes${g.habit?`, ${g.habit.n} séance${g.habit.n>1?'s':''} de ${g.habit.min} min par semaine`:''}${placed?`, ${placed} créneau${placed>1?'x':''} placé${placed>1?'s':''} dans ta semaine`:''}.`;
+    toast(msg); if(!(typeof L!=='undefined'&&L.on)&&!busy) speak(msg.replace(/«|»/g,'')+(g.first?' Première action : '+g.first+'.':''));
+  }catch(e){g.planErr=true;cache();renderGoals()}
+}
+/* place l'habitude et la première action dans les créneaux libres des 7 prochains jours */
+function goalSchedule(g,withFirst){
+  let n=0; const now=new Date(), nowM=now.getHours()*60+now.getMinutes();
+  const taken=(k,h,dur)=>AG().some(a=>a.d===k&&a.h&&Math.abs(toM(a.h)-toM(h))<Math.max(dur,a.dur||30));
+  const slotFor=(off,dur)=>{const d=new Date(now.getTime()+off*864e5),k=keyOf(d),from=off?0:nowM+30;
+    for(const [s,e] of freeSlots(d.getDay(),from)){let st=Math.max(s,360);while(st+dur<=Math.min(e,1350)){const h=toH(Math.ceil(st/15)*15);if(!taken(k,h,dur))return {k,h};st+=30}}return null};
+  if(withFirst&&g.first){for(let off=0;off<3;off++){const sl=slotFor(off,15);if(sl){AG().push({id:agId(),t:g.first,d:sl.k,h:sl.h,type:'tache',done:false,cal:false,goal:g.id,dur:15});n++;break}}}
+  if(g.habit){
+    const have=AG().filter(a=>a.goal===g.id&&a.habit&&a.d>=TODAY()).length;
+    let need=g.habit.n-have; const used=new Set(AG().filter(a=>a.goal===g.id&&a.habit).map(a=>a.d));
+    const order=[0,1,2,3,4,5,6].sort((a,b)=>{const fa=freeMin(new Date(now.getTime()+a*864e5).getDay()),fb=freeMin(new Date(now.getTime()+b*864e5).getDay());return fb-fa});
+    const pick=[]; for(const off of order){if(need<=0)break;const k=keyOf(new Date(now.getTime()+off*864e5));if(used.has(k)||pick.some(p=>Math.abs(p-off)<2&&order.length-pick.length>need))continue;const sl=slotFor(off,g.habit.min);if(sl){pick.push(off);used.add(k);AG().push({id:agId(),t:g.habit.t,d:sl.k,h:sl.h,type:'tache',done:false,cal:false,goal:g.id,habit:true,dur:g.habit.min});n++;need--}}
+  }
+  g.sched=TODAY(); cache(); try{renderAgenda();plRefresh()}catch(e){}
+  return n;
+}
+/* chaque jour : reprogrammer les habitudes de la semaine qui vient */
+function goalsWeekly(){let n=0;for(const g of GO().filter(x=>!x.done&&x.habit)){if(g.sched===TODAY())continue;if(!AG().some(a=>a.goal===g.id&&a.habit&&a.d>=TODAY()))n+=goalSchedule(g,false);else g.sched=TODAY()}if(n){cache();toast(`Ta semaine est calée : ${n} séance${n>1?'s':''} pour tes objectifs ajoutée${n>1?'s':''} dans tes créneaux libres.`)}}
+/* écran des objectifs (onglet Progrès) */
+function renderGoals(){
+  const el=$('#pgGoals'); if(!el) return; const G=GO().filter(g=>!g.done);
+  el.innerHTML=`<div class="next"><span class="sm" style="font-weight:600">Mes objectifs de vie</span><span class="sm">${G.length} en cours</span></div>`+
+  (G.length?G.map(g=>{const dn=g.steps.filter(z=>z.done).length,i=g.steps.findIndex(z=>!z.done),wk=AG().filter(a=>a.goal===g.id&&a.d>=keyOf(new Date(Date.now()-6*864e5))&&a.d<=TODAY()),wkd=wk.filter(a=>a.done).length;
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="next" style="margin:0;align-items:flex-start;gap:8px"><b style="font-size:15px">${esc(g.t)}</b><span class="sm" style="text-align:right;flex:none;max-width:45%">${esc(GDOM[g.dom]||'')}${g.due?' · '+esc(new Date(g.due+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})):''}</span></div>
+    ${g.steps.length?`<div class="bar" style="height:6px;margin:8px 0"><i style="width:${dn/g.steps.length*100}%"></i></div><div class="sm" style="color:var(--ink)">${i>=0?'Prochaine étape : <b>'+esc(g.steps[i].t)+'</b>'+(g.steps[i].due?' · pour le '+esc(new Date(g.steps[i].due+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})):''):'Toutes les étapes sont faites'}</div>${i>=0&&g.steps[i].d?`<div class="sm">${esc(g.steps[i].d)}</div>`:''}
+    <details style="margin-top:4px"><summary class="sm">Voir le plan complet</summary>${g.steps.map((z,k)=>`<div class="sm" style="padding:4px 0;color:${z.done?'var(--soft)':'var(--ink)'};${z.done?'text-decoration:line-through':''}">${k+1}. ${esc(z.t)}${z.due?' · '+esc(new Date(z.due+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})):''}</div>`).join('')}</details>`:`<div class="sm">${g.planErr?'Plan pas encore prêt.':'Ton coach prépare le plan…'}</div>`}
+    ${g.habit?`<div class="sm" style="margin-top:4px">${esc(g.habit.t)} · ${g.habit.n}×${g.habit.min} min/sem.${wk.length?` · cette semaine : ${wkd}/${wk.length}`:''}</div>`:''}
+    ${g.real?`<div class="sm" style="margin-top:4px;font-style:italic">${esc(g.real)}</div>`:''}
+    <div class="row" style="margin-top:8px;gap:6px">${!g.steps.length?'':i>=0?`<button class="sb on" data-gstep="${g.id}" type="button">Étape faite</button>`:`<button class="sb on" data-gdone="${g.id}" type="button">Objectif atteint</button>`}${!g.steps.length?`<button class="sb" data-gplan="${g.id}" type="button">Faire le plan</button>`:''}<button class="sb" data-gdel="${g.id}" type="button">Retirer</button></div></div>`}).join(''):'<p class="sm" style="margin:6px 0 0">Pas encore d\'objectif. Fais le point avec ton coach : il te pose des questions sur ta vie, puis il fixe tes objectifs avec toi et les cale dans ta semaine.</p>')+
+  `<button class="done" data-mode="vie" type="button">${G.length?'Faire le point avec mon coach':'Commencer : ma vie et mes objectifs'}</button>
+  <details style="margin-top:8px"><summary class="sm">Ajouter un objectif moi-même</summary><div class="grid2" style="margin-top:8px"><input class="inp" id="gIn" placeholder="Ex. : mettre 3 000 € de côté d'ici juin"><button class="done" id="gAdd" type="button" style="margin:0">Ajouter</button></div></details>`;
+  const ga=$('#gAdd'); if(ga) ga.onclick=async()=>{const v=$('#gIn').value.trim();if(!v)return;if(!getKey()){go('me');return}$('#gIn').value='';const r=await sample.json(`Objectif exprimé : « ${v} ». Nous sommes le ${TODAY()}. Renvoie uniquement un objet JSON : {"titre": "objectif court et précis", "domaine": "argent" | "business" | "sante" | "sport" | "foi" | "famille" | "loisirs" | "apprentissage" | "autre", "pourquoi": "", "echeance": "AAAA-MM-JJ ou null", "mesure": "comment savoir que c'est atteint"}`).catch(()=>null);goalAdd(r&&r.titre?r:{titre:v,domaine:'autre'})};
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const g=GO().find(x=>x.id===(b.dataset.gstep||b.dataset.gdone||b.dataset.gdel||b.dataset.gplan)); if(!g) return;
+  if(b.dataset.gstep){const s=g.steps.find(z=>!z.done);if(s){s.done=true;speak(`Étape validée : ${s.t}. ${g.steps.find(z=>!z.done)?'Prochaine : '+g.steps.find(z=>!z.done).t+'.':'Toutes les étapes sont faites, bravo.'}`)}}
+  if(b.dataset.gdone){g.done=true;g.doneAt=TODAY();const x=document.createElement('div');x.className='burst';document.body.appendChild(x);setTimeout(()=>x.remove(),2500);speak(`Objectif atteint : ${g.t}. Allahoumma barik, t'as tenu jusqu'au bout.`)}
+  if(b.dataset.gdel){S.goals=GO().filter(x=>x!==g);S.agenda=AG().filter(a=>!(a.goal===g.id&&!a.done&&a.d>=TODAY()));renderAgenda()}
+  if(b.dataset.gplan){goalPlan(g)}
+  cache();renderGoals();
+});
+/* brancher sur la conversation */
+const _agExtract2=agExtract; agExtract=async u=>{_agExtract2(u);goalExtract(u)};
+const _renderProg=renderProg; renderProg=function(){_renderProg();renderGoals()};
+goalsWeekly(); renderGoals();
 
 }
 </script>
