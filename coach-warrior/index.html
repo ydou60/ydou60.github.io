@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 45. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 46. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -3514,6 +3514,123 @@ sample.json=async(p,o)=>{if(/Prépare les menus de la semaine/.test(p))p=p.repla
 const _fBack=$('#fBack').onclick;
 new MutationObserver(()=>{const fo=$('#fridgeOut');if(fo&&!fo.hidden&&!fo.querySelector('[data-img]')){const name=($('#fTxt').textContent||'').split('\n')[0];fo.insertAdjacentHTML('afterbegin',`<div data-img="${esc(MEALQ(name))}" data-ico="🍳" style="height:170px;border-radius:14px;margin-bottom:10px"></div>`);fillImgs(fo)}}).observe($('#fridgeOut'),{attributes:true,attributeFilter:['hidden']});
 renderRail();
+
+
+/* ================= VERSION 46 : repas petit budget près de moi ================= */
+const CH={budget:5,nolimit:false,stores:1,equip:'micro',pause:45,mode:'pied'};
+try{Object.assign(CH,JSON.parse(localStorage.getItem('coachCheap')||'{}'))}catch(e){}
+const EQUIP={micro:['Micro-ondes',3],airfryer:['Air fryer',12],plaque:['Plaque',10],rien:['Rien (froid)',0]};
+const MODES2={pied:['À pied',80,600],loin:['À pied, plus loin',80,1200],voiture:['En voiture',350,3000]};
+const hav=(a,b)=>{const R=6371e3,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+function getPos(){return new Promise((ok,ko)=>{if(!navigator.geolocation)return ko(new Error('pas de GPS'));navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),e=>ko(e),{enableHighAccuracy:true,timeout:15000,maximumAge:120000})})}
+const SHOPT={supermarket:'Supermarché',convenience:'Supérette',bakery:'Boulangerie',butcher:'Boucherie',greengrocer:'Primeur',deli:'Traiteur',general:'Épicerie',frozen_food:'Surgelés',health_food:'Magasin bio',marketplace:'Marché'};
+async function nearShops(pos,radius){
+  const q=`[out:json][timeout:20];(nwr(around:${radius},${pos[0]},${pos[1]})[shop~"^(supermarket|convenience|bakery|butcher|greengrocer|deli|general|frozen_food|health_food)$"];nwr(around:${radius},${pos[0]},${pos[1]})[amenity=marketplace];);out center tags 80;`;
+  let j=null;
+  for(const ep of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();break}}catch(e){}}
+  if(!j) throw new Error('carte indisponible');
+  const sp=MODES2[CH.mode][1];
+  return (j.elements||[]).map(e=>{const la=e.lat??(e.center||{}).lat,lo=e.lon??(e.center||{}).lon,t=e.tags||{};if(la==null)return null;const d=Math.round(hav(pos,[la,lo])*1.3);
+    const kind=t.amenity==='marketplace'?'marketplace':t.shop;return {name:t.name||t.brand||SHOPT[kind]||'Commerce',brand:t.brand||'',type:SHOPT[kind]||kind,halal:/yes|only/.test(t['diet:halal']||'')||/halal/i.test(t.name||''),lat:la,lon:lo,d,min:Math.max(1,Math.round(d/sp)),hours:t.opening_hours||''}})
+    .filter(Boolean).sort((a,b)=>a.d-b.d).filter((s,i,a)=>a.findIndex(x=>x.name===s.name&&Math.abs(x.d-s.d)<40)===i).slice(0,25);
+}
+/* calcul réel du temps : aller, achats, retour, chauffe, repas */
+function cheapTimes(pos,shops,heat){
+  const sp=MODES2[CH.mode][1]; let t=0,cur=pos; const legs=[];
+  for(const s of shops){const m=Math.max(1,Math.round(hav(cur,[s.lat,s.lon])*1.3/sp));legs.push({k:'go',m,s});t+=m;const shop=/Supermarché/.test(s.type)?7:4;legs.push({k:'shop',m:shop,s});t+=shop;cur=[s.lat,s.lon]}
+  const back=Math.max(1,Math.round(hav(cur,pos)*1.3/sp)); legs.push({k:'back',m:back}); t+=back;
+  if(heat){legs.push({k:'heat',m:heat});t+=heat}
+  const eat=Math.max(12,Math.min(20,Math.round(CH.pause*0.35))); legs.push({k:'eat',m:eat}); t+=eat;
+  return {legs,total:t};
+}
+let cheapPos=null, cheapShops=null;
+async function cheapRun(){
+  const out=$('#chOut'), msg=t=>{out.innerHTML=`<p class="sm" style="text-align:center">${t}</p>`};
+  if(!getKey()){go('me');return}
+  msg('Je te localise…');
+  try{cheapPos=await getPos()}catch(e){msg("Je n'ai pas accès à ta position. Autorise la localisation pour Warrior (Réglages de l'iPhone > Confidentialité > Service de localisation), puis réessaie.");return}
+  msg('Je cherche les magasins autour de toi…');
+  const radius=MODES2[CH.mode][2];
+  try{cheapShops=await nearShops(cheapPos,radius)}catch(e){msg('La carte des magasins ne répond pas pour le moment. Réessaie dans une minute.');return}
+  if(!cheapShops.length){msg(`Aucun magasin trouvé à moins de ${radius>=1000?radius/1000+' km':radius+' m'}. Essaie « plus loin » ou « en voiture ».`);return}
+  const heatMax=EQUIP[CH.equip][1], eat=Math.max(12,Math.min(20,Math.round(CH.pause*0.35)));
+  const walkBudget=CH.pause-eat-(heatMax?heatMax:0)-(CH.stores*5);
+  const reach=cheapShops.filter(s=>s.min*2<=Math.max(4,walkBudget));
+  const coldOnly=CH.equip==='rien'||walkBudget<6;
+  msg(`${cheapShops.length} magasins trouvés. Ton coach compose ton repas…`);
+  const t=nTarget(), kcal=t?Math.round(t.kcal*0.35):650, prot=t?Math.round(t.prot*0.35):35;
+  const list=(reach.length?reach:cheapShops.slice(0,6)).map((s,i)=>`${i} : ${s.name}${s.brand&&s.brand!==s.name?' ('+s.brand+')':''} — ${s.type}${s.halal?' — halal':''} — à ${s.d} m, ${s.min} min ${CH.mode==='voiture'?'en voiture':'à pied'}${s.hours?' — horaires : '+s.hours:''}`).join('\n');
+  const now=new Date(), hhmm=hmOf(now);
+  try{
+    const r=await sample.json(`Tu es un coach nutrition malin et pragmatique. Il est ${hhmm} (${['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][now.getDay()]}). Compose UN repas pour ${S.profile.name||'Luva'}, qui est en pause.
+CONTRAINTES STRICTES :
+- Budget : ${CH.nolimit?'pas de limite, mais reste raisonnable':'MAXIMUM '+CH.budget+' € au total (vise 10 % en dessous pour la marge)'}.
+- Magasins : ${CH.stores===1?'UN SEUL magasin':'au maximum '+CH.stores+' magasins'}, choisis UNIQUEMENT dans cette liste (vrais magasins autour de lui), en privilégiant les plus proches et ceux qui sont ouverts maintenant :
+${list}
+- Temps : pause de ${CH.pause} minutes au total, trajets et achats compris, avec ${eat} minutes pour manger tranquillement. ${coldOnly?'Pas le temps ou pas de matériel pour chauffer : repas à manger FROID (temps de chauffe 0).':'Matériel disponible : '+EQUIP[CH.equip][0]+'. Donne le temps de chauffe réel du plat avec ce matériel (0 si c\'est meilleur froid).'}
+- HALAL OBLIGATOIRE : de la viande ou de la volaille SEULEMENT si elle vient d'un magasin marqué « halal » dans la liste, ou d'un produit vendu explicitement comme halal (écris « halal » dans le nom de l'article). Dans une boulangerie, une supérette ou un supermarché ordinaire, un sandwich ou un plat au poulet, jambon ou viande n'est PAS halal : choisis plutôt thon, sardines, œufs, fromage, houmous, falafels, légumineuses. Aucun porc, aucun alcool, pas de gélatine de porc.
+- Healthy et rassasiant : environ ${kcal} kcal et au moins ${prot} g de protéines, des légumes ou des fruits, peu de sucre et de friture. Il fait un rééquilibrage alimentaire.
+- Prix : estime avec les prix réels habituels de chaque enseigne en France (format, marque distributeur). Les prix des petites supérettes sont plus chers.
+Renvoie uniquement un objet JSON : {"plat": "nom court et appétissant", "pourquoi": "une phrase", "magasins": [{"id": numéro dans la liste, "achats": [{"article": "produit précis (format)", "prix": nombre}]}], "total": nombre, "chauffe_min": nombre, "froid": true ou false, "preparation": ["étapes courtes et concrètes"], "kcal": nombre, "proteines": nombre, "photo_en": "2 à 4 mots en anglais pour une photo du plat", "astuce": "une astuce pour payer encore moins ou gagner du temps"}`);
+    if(!r||!Array.isArray(r.magasins)) throw {code:'error'};
+    const pool=reach.length?reach:cheapShops.slice(0,6);
+    const chosen=r.magasins.map(m=>({...m,s:pool[+m.id]})).filter(m=>m.s);
+    if(!chosen.length) throw {code:'error'};
+    const heat=r.froid?0:Math.max(0,Math.round(+r.chauffe_min||0)), T=cheapTimes(cheapPos,chosen.map(m=>m.s),heat);
+    const total=Math.round(chosen.reduce((a,m)=>a+(m.achats||[]).reduce((b,x)=>b+(+x.prix||0),0),0)*100)/100;
+    S.cheapLast={at:TODAY(),r,chosen:chosen.map(m=>({achats:m.achats,s:m.s})),T,total}; cache();
+    cheapShow();
+  }catch(e){msg(errTxt(e))}
+}
+function cheapShow(){
+  const L=S.cheapLast, out=$('#chOut'); if(!L){out.innerHTML='';return}
+  const r=L.r, over=!CH.nolimit&&L.total>CH.budget, late=L.T.total>CH.pause;
+  let clock=new Date(); const tl=L.T.legs.map(l=>{const h=hmOf(clock);clock=new Date(clock.getTime()+l.m*60000);const lbl={go:`Marche jusqu'à ${esc(l.s&&l.s.name)}`,shop:`Achats chez ${esc(l.s&&l.s.name)}`,back:'Retour',heat:`Chauffe (${esc(EQUIP[CH.equip][0].toLowerCase())})`,eat:'Tu manges tranquille'}[l.k];return `<div class="pr"><span class="sm" style="width:46px">${h}</span><span style="flex:1">${lbl}</span><b class="sm">${l.m} min</b></div>`}).join('');
+  out.innerHTML=`<div data-img="${esc(r.photo_en||'healthy lunch bowl')}" data-ico="🍽" style="height:180px;border-radius:18px;margin-top:12px"></div>
+  <div class="next" style="margin-top:10px;align-items:flex-start;gap:8px"><b style="font-size:19px">${esc(r.plat)}</b><b style="font-size:20px;color:${over?'#FF8A80':'#9BD27A'};white-space:nowrap">${eu2(L.total)}</b></div>
+  <p class="sm" style="margin:2px 0 8px">${esc(r.pourquoi||'')} · ~${Math.round(+r.kcal||0)} kcal · ${Math.round(+r.proteines||0)} g de protéines · ${r.froid?'se mange froid':'chauffe '+(L.T.legs.find(l=>l.k==='heat')||{m:0}).m+' min'}</p>
+  ${L.chosen.map((m,i)=>`<div class="card" style="margin:8px 0"><div class="next" style="margin:0;align-items:flex-start"><span><span class="sm" style="color:var(--acc);font-weight:700">MAGASIN ${i+1}</span><br><b>${esc(m.s.name)}</b><br><span class="sm">${esc(m.s.type)}${m.s.halal?' · halal':''} · ${m.s.d} m · ${m.s.min} min ${CH.mode==='voiture'?'en voiture':'à pied'}</span></span><a class="sb on" href="https://maps.apple.com/?daddr=${m.s.lat},${m.s.lon}&dirflg=${CH.mode==='voiture'?'d':'w'}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">Y aller</a></div>
+    ${(m.achats||[]).map(a=>`<div class="pr"><span>${esc(a.article)}</span><span class="sm">${eu2(a.prix)}</span></div>`).join('')}</div>`).join('')}
+  <div class="card"><h2 style="font-size:16px">Ta pause, minute par minute</h2>${tl}<p style="margin:8px 0 0;font-weight:700;color:${late?'#FF8A80':'#9BD27A'}">${late?`Attention : il faut ${L.T.total} min pour une pause de ${CH.pause} min. Choisis 1 seul magasin ou « rien » comme matériel.`:`Total : ${L.T.total} min sur ${CH.pause} min de pause. Ça passe.`}</p></div>
+  <div class="card"><h2 style="font-size:16px">Préparation</h2>${(r.preparation||[]).map((p,i)=>`<div class="cue"><em>${i+1}</em><span>${esc(p)}</span></div>`).join('')}${r.astuce?`<p class="sm" style="margin:8px 0 0">💡 ${esc(r.astuce)}</p>`:''}</div>
+  ${over?`<p class="sm" style="color:#FF8A80">Le total dépasse un peu ton budget : relance pour une autre idée.</p>`:''}
+  <p class="sm">Magasins réels (OpenStreetMap), prix estimés à 10 à 20 % près : vérifie sur place.</p>
+  <div class="grid2"><button class="done ok" id="chAgain" type="button" style="margin:0">Autre idée</button><button class="done" id="chAte" type="button" style="margin:0">Je l'ai mangé</button></div>`;
+  fillImgs(out);
+  $('#chAgain').onclick=cheapRun;
+  $('#chAte').onclick=()=>{meals().push({name:r.plat,kcal:Math.round(+r.kcal||0),prot:Math.round(+r.proteines||0),t:hmOf(new Date())});const F=FN();F.spent.push({d:TODAY(),m:L.total,label:r.plat});saveDay(TODAY());cache();toast('Repas et dépense notés.');go('day')};
+}
+const eu2=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+function renderCheap(){
+  const el=$('#chForm');
+  el.innerHTML=`<label class="lbl" style="display:block">Ton budget : <b id="chBv" style="color:var(--acc);font-size:20px">${CH.nolimit?'pas de limite':CH.budget+' €'}</b></label>
+   <input type="range" id="chB" min="1" max="20" step="1" value="${CH.budget}" style="width:100%;accent-color:#FF6B1A" ${CH.nolimit?'disabled':''}>
+   <label class="pr"><span>Pas de limite</span><input type="checkbox" id="chNL" ${CH.nolimit?'checked':''} style="width:24px;height:24px"></label>
+   <label class="lbl" style="display:block">Ta pause : <b id="chPv" style="color:var(--acc)">${CH.pause} min</b></label>
+   <input type="range" id="chP" min="15" max="90" step="5" value="${CH.pause}" style="width:100%;accent-color:#FF6B1A">
+   <label class="lbl" style="display:block">Combien de magasins ?</label>
+   <div class="row" id="chS">${[1,2,3].map(n=>`<button class="chip${CH.stores===n?' on':''}" data-chs="${n}" type="button" style="flex:1">${n}</button>`).join('')}</div>
+   <label class="lbl" style="display:block">Ton matériel</label>
+   <div class="row" id="chE">${Object.entries(EQUIP).map(([k,v])=>`<button class="chip${CH.equip===k?' on':''}" data-che="${k}" type="button">${v[0]}</button>`).join('')}</div>
+   <label class="lbl" style="display:block">Comment tu y vas ?</label>
+   <div class="row" id="chM">${Object.entries(MODES2).map(([k,v])=>`<button class="chip${CH.mode===k?' on':''}" data-chm="${k}" type="button">${v[0]}</button>`).join('')}</div>
+   <button class="done" id="chGo" type="button">Trouve-moi un repas</button>`;
+  const sv=()=>{localStorage.setItem('coachCheap',JSON.stringify(CH))};
+  $('#chB').oninput=e=>{CH.budget=+e.target.value;$('#chBv').textContent=CH.budget+' €';sv()};
+  $('#chP').oninput=e=>{CH.pause=+e.target.value;$('#chPv').textContent=CH.pause+' min';sv()};
+  $('#chNL').onchange=e=>{CH.nolimit=e.target.checked;sv();renderCheap()};
+  el.querySelectorAll('[data-chs]').forEach(b=>b.onclick=()=>{CH.stores=+b.dataset.chs;sv();renderCheap()});
+  el.querySelectorAll('[data-che]').forEach(b=>b.onclick=()=>{CH.equip=b.dataset.che;sv();renderCheap()});
+  el.querySelectorAll('[data-chm]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.chm;sv();renderCheap()});
+  $('#chGo').onclick=cheapRun;
+  if(S.cheapLast&&S.cheapLast.at===TODAY()) cheapShow(); else $('#chOut').innerHTML='';
+}
+PARENT.cheap='day';
+$('main').insertAdjacentHTML('beforeend',`<section class="view" id="v-cheap"><button class="back" data-v="meal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Mon repas</button><h2 class="vt">Repas petit budget</h2><div data-img="healthy lunch bowl" data-ico="🥗" style="height:120px;border-radius:18px"></div><div class="card" id="chForm"></div><div id="chOut"></div></section>`);
+$('#mealStart').insertAdjacentHTML('afterbegin',`<button class="card" data-v="cheap" type="button" style="width:100%;padding:0;overflow:hidden;text-align:left;border:2px solid var(--acc)"><div data-img="cheap healthy lunch" data-ico="🥗" style="height:110px"></div><div style="padding:12px 14px"><b>Repas petit budget près de moi</b><br><span class="sm">Ton budget, ta pause, ton matériel : il trouve les magasins autour et compose ton repas</span></div></button>`);
+$('#sheet [data-add="meal"]').insertAdjacentHTML('afterend','<button class="opt" data-add="cheap"><i>🥗</i>Repas petit budget près de moi</button>');
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-add="cheap"]');if(b){$('#sheet').hidden=true;go('cheap')}});
+const _go6=go; go=function(v){_go6(v);if(v==='cheap'){renderCheap();fillImgs($('#v-cheap'))}if(v==='meal')fillImgs($('#v-meal'))};
 
 const _context5=context; context=function(m){return _context5(m).replace('\nMISSION DE CETTE SÉANCE','\n'+foiCtx()+'\n'+spendCtx()+'\nMISSION DE CETTE SÉANCE')};
 const _go4=go; go=function(v){_go4(v);if(v==='foi')renderFoi();if(v==='money')renderSpend()};
