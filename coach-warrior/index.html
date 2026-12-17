@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 49. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 50. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -3565,7 +3565,7 @@ async function cheapRun(){
     const r=await sample.json(`Tu es un coach nutrition malin et pragmatique. Il est ${hhmm} (${['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][now.getDay()]}). Compose UN repas pour ${S.profile.name||'Luva'}, qui est en pause.
 CONTRAINTES STRICTES :
 - Budget : ${CH.nolimit?'pas de limite, mais reste raisonnable':'MAXIMUM '+CH.budget+' € au total (vise 10 % en dessous pour la marge)'}.
-- Magasins : ${CH.stores===1?'UN SEUL magasin':'au maximum '+CH.stores+' magasins'}, choisis UNIQUEMENT dans cette liste (vrais magasins autour de lui), en privilégiant les plus proches et ceux qui sont ouverts maintenant :
+- Magasins : ${CH.stores===1?'UN SEUL magasin':'au maximum '+CH.stores+' magasins'}, choisis UNIQUEMENT dans cette liste (vrais magasins autour de lui), en privilégiant les plus proches et ceux qui sont ouverts maintenant (les magasins fermés ont déjà été retirés ; pour ceux aux horaires inconnus, tiens compte de l'heure : une boulangerie ou un marché est rarement ouvert tard le soir) :
 ${list}
 - Temps : pause de ${CH.pause} minutes au total, trajets et achats compris, avec ${eat} minutes pour manger tranquillement. ${coldOnly?'Pas le temps ou pas de matériel pour chauffer : repas à manger FROID (temps de chauffe 0).':'Matériel disponible : '+EQUIP[CH.equip][0]+'. Donne le temps de chauffe réel du plat avec ce matériel (0 si c\'est meilleur froid).'}
 - CE QU'IL VEUT MANGER : ${({tout:'peu importe : viande halal, poisson ou sans viande, choisis le meilleur rapport santé-prix',halal:'de la viande halal de préférence (si aucun magasin halal autour, propose quand même du poisson ou un plat sans viande, jamais « rien »)',poisson:'du poisson ou des fruits de mer (thon, sardines, saumon, maquereau, surimi…)',vege:'sans viande ni poisson (œufs, fromage, légumineuses, houmous, falafels, tofu)'})[CH.prot||'tout']}. Il y a TOUJOURS une solution : ne réponds jamais qu'il n'y a rien.
@@ -3797,6 +3797,76 @@ const _go7=go; go=function(v){_go7(v);if(v==='courses'){renderCrForm();renderCou
 LAUNCH.splice(LAUNCH.findIndex(x=>x[0]==='courses'),1,['courses','🛒','Courses de la maison','courses liste menus semaine recette halal lidl aldi supermarché',()=>go('courses')]);
 $('#sheet [data-add="cheap"]').insertAdjacentHTML('afterend','<button class="opt" data-add="courses"><i>🛒</i>Courses de la maison</button>');
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-add="courses"]');if(b){$('#sheet').hidden=true;go('courses')}});
+
+
+/* ================= VERSION 50 : horaires d'ouverture des magasins ================= */
+/* lecture des horaires OpenStreetMap les plus courants : "Mo-Sa 08:30-20:00; Su 09:00-12:30", "24/7", "Mo-Fr 08:00-12:00,14:00-19:00", "Su off" */
+const OHD=['Su','Mo','Tu','We','Th','Fr','Sa'];
+function ohParse(str){
+  if(!str) return null; str=String(str).trim(); if(/^24\/7$/.test(str)) return 'always';
+  const week=Array.from({length:7},()=>null);
+  for(const part of str.split(';').map(x=>x.trim()).filter(Boolean)){
+    if(/\bPH\b|\bSH\b/.test(part)&&!/^[A-Z][a-z]/.test(part.replace(/^PH\s*(off|closed)?/,'').trim())) continue;
+    const m=part.match(/^((?:[A-Z][a-z](?:-[A-Z][a-z])?)(?:\s*,\s*[A-Z][a-z](?:-[A-Z][a-z])?)*)?\s*(.*)$/); if(!m) continue;
+    let days=[0,1,2,3,4,5,6];
+    if(m[1]){days=[];for(const seg of m[1].split(',').map(x=>x.trim())){const [a,b]=seg.split('-');const i=OHD.indexOf(a),j=b?OHD.indexOf(b):i;if(i<0||j<0)continue;let k=i;for(;;){days.push(k);if(k===j)break;k=(k+1)%7}}}
+    const rest=m[2].trim();
+    if(/^(off|closed)$/i.test(rest)){days.forEach(d=>week[d]=[]);continue}
+    const ranges=[...rest.matchAll(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g)].map(r=>[+r[1]*60+ +r[2],+r[3]*60+ +r[4]]).map(([a,b])=>[a,b<=a?b+1440:b]);
+    if(!ranges.length) continue; days.forEach(d=>week[d]=ranges);
+  }
+  return week.some(x=>x!==null)?week:null;
+}
+/* état d'un magasin à un moment donné, en tenant compte du temps qu'il faut pour y être et faire ses achats */
+function ohState(hours,at,needMin){
+  const w=ohParse(hours); if(!w) return {known:false,txt:'horaires inconnus'};
+  if(w==='always') return {known:true,open:true,txt:'ouvert 24 h/24'};
+  const d=at.getDay(), m=at.getHours()*60+at.getMinutes(), fmt=x=>toH(x%1440);
+  const prev=w[(d+6)%7]||[]; for(const [a,b] of prev) if(b>1440&&m<b-1440) return {known:true,open:m+(needMin||0)<=b-1440,txt:'ouvert jusqu\'à '+fmt(b),until:b-1440};
+  for(const [a,b] of (w[d]||[])) if(m>=a&&m<b){const ok=m+(needMin||0)<=b;return {known:true,open:ok,txt:ok?'ouvert jusqu\'à '+fmt(b):'ferme à '+fmt(b)+', trop juste',until:b}}
+  for(let i=0;i<7;i++){const dd=(d+i)%7;for(const [a] of (w[dd]||[])){if(i===0&&a<=m)continue;return {known:true,open:false,txt:'fermé · ouvre '+(i===0?'à ':i===1?'demain à ':['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'][dd]+' à ')+fmt(a)}}}
+  return {known:true,open:false,txt:'fermé'};
+}
+const ohBadge=st=>`<span class="sm" style="color:${!st.known?'var(--soft)':st.open?'#9BD27A':'#FF8A80'}">${esc(st.txt)}</span>`;
+/* repas petit budget : on écarte les magasins fermés ou qui ferment avant qu'on ait fini */
+const _nearShops=nearShops;
+nearShops=async function(pos,radius){
+  const L=await _nearShops(pos,radius), now=new Date();
+  L.forEach(s=>{s.st=ohState(s.hours,new Date(now.getTime()+s.min*60000),/Supermarché/.test(s.type)?8:5)});
+  return L;
+};
+const _cheapRun=cheapRun;
+cheapRun=async function(){
+  const _ns=nearShops;
+  nearShops=async(pos,r)=>{const L=await _ns(pos,r);const open=L.filter(s=>!s.st||s.st.open||!s.st.known);const closed=L.length-open.length;window.__closedN=closed;return open.sort((a,b)=>(a.st&&a.st.known?0:1)-(b.st&&b.st.known?0:1)||a.d-b.d)};
+  try{await _cheapRun()}finally{nearShops=_ns}
+};
+const _cheapShow=cheapShow;
+cheapShow=function(){
+  _cheapShow(); const L=S.cheapLast; if(!L) return;
+  const cards=[...$('#chOut').querySelectorAll('.card')].filter(c=>/MAGASIN \d/.test(c.textContent));
+  L.chosen.forEach((m,i)=>{const c=cards[i];if(!c)return;const st=ohState(m.s.hours,new Date(),5);const sp=c.querySelector('.sm:not([style])')||c.querySelector('span .sm');const line=c.querySelector('span');if(line)line.insertAdjacentHTML('beforeend','<br>'+ohBadge(st))});
+  if(window.__closedN) $('#chOut').insertAdjacentHTML('beforeend',`<p class="sm">${window.__closedN} magasin${window.__closedN>1?'s':''} écarté${window.__closedN>1?'s':''} car fermé${window.__closedN>1?'s':''} ou fermant avant que tu aies fini tes achats.</p>`);
+};
+/* courses de la maison : horaires des magasins autour, pour le jour et l'heure où tu y vas */
+const CRW=(()=>{try{return JSON.parse(localStorage.getItem('coachCrsWhen')||'null')||{day:0,h:'10:00'}}catch(e){return {day:0,h:'10:00'}}})();
+function crWhen(){const d=new Date();d.setDate(d.getDate()+CRW.day);const [h,m]=CRW.h.split(':').map(Number);d.setHours(h||10,m||0,0,0);return d}
+const _renderCrForm=renderCrForm;
+renderCrForm=function(){
+  _renderCrForm();
+  const days=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()+i);return [i,i===0?'Aujourd\'hui':i===1?'Demain':d.toLocaleDateString('fr-FR',{weekday:'long'})]});
+  $('#crNearBtn').insertAdjacentHTML('beforebegin',`<label class="lbl" style="display:block">Tu y vas quand ?</label><div class="grid2"><select class="inp" id="crDay">${days.map(([i,l])=>`<option value="${i}" ${CRW.day===i?'selected':''}>${l}</option>`).join('')}</select><input class="inp" id="crHour" type="time" value="${CRW.h}"></div>`);
+  const upd=()=>{CRW.day=+$('#crDay').value;CRW.h=$('#crHour').value||'10:00';localStorage.setItem('coachCrsWhen',JSON.stringify(CRW));renderCrForm()};
+  $('#crDay').onchange=upd; $('#crHour').onchange=upd;
+  if(crNear.length){const at=crWhen();
+    $$('#crForm [data-crs2]').forEach(b=>{const s=crNear.find(x=>x.name===b.dataset.crs2);if(!s)return;const st=ohState(s.hours,at,45);b.insertAdjacentHTML('beforeend',`<br><span style="font-size:11px;color:${!st.known?'var(--soft)':st.open?'#9BD27A':'#FF8A80'}">${esc(st.txt)}</span>`);if(st.known&&!st.open)b.style.opacity='.55'})}
+};
+const _crRun=crRun;
+crRun=async function(){
+  const at=crWhen(), bad=CR.shops.map(n=>crNear.find(s=>s.name===n)).filter(s=>s&&ohState(s.hours,at,45).known&&!ohState(s.hours,at,45).open);
+  if(bad.length){$('#crsMsg').innerHTML=`⚠️ ${bad.map(s=>esc(s.name)+' : '+esc(ohState(s.hours,at,45).txt)).join(' · ')}. Change le moment ou le magasin.`;return}
+  return _crRun();
+};
 
 const _context5=context; context=function(m){return _context5(m).replace('\nMISSION DE CETTE SÉANCE','\n'+foiCtx()+'\n'+spendCtx()+'\nMISSION DE CETTE SÉANCE')};
 const _go4=go; go=function(v){_go4(v);if(v==='foi')renderFoi();if(v==='money')renderSpend()};
