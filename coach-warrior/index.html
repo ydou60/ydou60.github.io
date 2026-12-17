@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 47. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 48. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -3264,7 +3264,7 @@ Renvoie uniquement un objet JSON : {"verdict": "2 phrases franches sur leur situ
 async function finCourses(){
   const F=FN(), A=F.analysis, b=+($('#crsBudget').value||A&&A.courses_semaine||80), t=nTarget();
   $('#crsMsg').textContent='Ton coach prépare les menus et la liste…';
-  try{const r=await sample.json(`Prépare les menus de la semaine et la liste de courses pour une famille musulmane française : ${F.adults} adulte(s) et ${F.kids} enfant(s). Budget STRICT : ${b} € pour la semaine (prix moyens Lidl, Aldi, Leclerc). OBLIGATOIRE : tout est halal, car la famille est musulmane. Viande et volaille halal uniquement (à acheter en boucherie halal ou au rayon halal, et précise-le dans la liste), aucun porc ni dérivé (lardons, jambon, gélatine de porc, saindoux), aucun alcool ni vin, même en cuisine. Préfère les produits laitiers et confiseries sans gélatine animale non halal.
+  try{const r=await sample.json(`Prépare les menus de la semaine et la liste de courses pour une famille musulmane française : ${F.adults} adulte(s) et ${F.kids} enfant(s). Budget STRICT : ${b} € pour la semaine (prix moyens Lidl, Aldi, Leclerc). Varie les protéines sur la semaine : viande halal, poisson (au moins 2 repas), et des repas sans viande (œufs, légumineuses). OBLIGATOIRE : tout est halal, car la famille est musulmane. Viande et volaille halal uniquement (à acheter en boucherie halal ou au rayon halal, et précise-le dans la liste), aucun porc ni dérivé (lardons, jambon, gélatine de porc, saindoux), aucun alcool ni vin, même en cuisine. Préfère les produits laitiers et confiseries sans gélatine animale non halal.
 Cuisine familiale simple, rapide (30 minutes maximum en semaine), économique (légumineuses, œufs, poulet, riz, pâtes, légumes de saison, surgelés), cuisine du quotidien et plats africains ou maghrébins bienvenus. Le père fait un rééquilibrage alimentaire avec un déficit calorique${t?' ('+t.kcal+' kcal par jour)':''} : des repas rassasiants, riches en légumes et protéines, peu gras, sans le priver ; on adapte juste sa portion. Utilise les restes pour éviter le gaspillage. Petit-déjeuner et goûter des enfants inclus.
 Renvoie uniquement un objet JSON : {"repas": [{"jour": "Lundi", "midi": "…", "soir": "…"}] (7 jours), "petit_dejeuner": "idée simple pour la semaine", "gouter": "idée simple", "liste": [{"rayon": "Fruits et légumes, Viande et poisson, Crèmerie, Épicerie, Surgelés, Boulangerie, Hygiène et maison…", "articles": [{"nom": "…", "quantite": "…", "prix": nombre}]}], "total": nombre, "astuces": ["3 astuces pour dépenser moins en magasin"]}`);
     if(!r||!Array.isArray(r.liste)) throw {code:'error'};
@@ -3517,7 +3517,7 @@ renderRail();
 
 
 /* ================= VERSION 46 : repas petit budget près de moi ================= */
-const CH={budget:5,nolimit:false,stores:1,equip:'micro',pause:45,mode:'pied'};
+const CH={budget:5,nolimit:false,stores:1,equip:'micro',pause:45,mode:'pied',prot:'tout'};
 try{Object.assign(CH,JSON.parse(localStorage.getItem('coachCheap')||'{}'))}catch(e){}
 const EQUIP={micro:['Micro-ondes',3],airfryer:['Air fryer',12],plaque:['Plaque',10],rien:['Rien (froid)',0]};
 const MODES2={pied:['À pied',80,600],loin:['À pied, plus loin',80,1200],voiture:['En voiture',350,3000]};
@@ -3568,17 +3568,18 @@ CONTRAINTES STRICTES :
 - Magasins : ${CH.stores===1?'UN SEUL magasin':'au maximum '+CH.stores+' magasins'}, choisis UNIQUEMENT dans cette liste (vrais magasins autour de lui), en privilégiant les plus proches et ceux qui sont ouverts maintenant :
 ${list}
 - Temps : pause de ${CH.pause} minutes au total, trajets et achats compris, avec ${eat} minutes pour manger tranquillement. ${coldOnly?'Pas le temps ou pas de matériel pour chauffer : repas à manger FROID (temps de chauffe 0).':'Matériel disponible : '+EQUIP[CH.equip][0]+'. Donne le temps de chauffe réel du plat avec ce matériel (0 si c\'est meilleur froid).'}
-- HALAL OBLIGATOIRE : de la viande ou de la volaille SEULEMENT si elle vient d'un magasin marqué « halal » dans la liste, ou d'un produit vendu explicitement comme halal (écris « halal » dans le nom de l'article). Dans une boulangerie, une supérette ou un supermarché ordinaire, un sandwich ou un plat au poulet, jambon ou viande n'est PAS halal : choisis plutôt thon, sardines, œufs, fromage, houmous, falafels, légumineuses. Aucun porc, aucun alcool, pas de gélatine de porc.
+- CE QU'IL VEUT MANGER : ${({tout:'peu importe : viande halal, poisson ou sans viande, choisis le meilleur rapport santé-prix',halal:'de la viande halal de préférence (si aucun magasin halal autour, propose quand même du poisson ou un plat sans viande, jamais « rien »)',poisson:'du poisson ou des fruits de mer (thon, sardines, saumon, maquereau, surimi…)',vege:'sans viande ni poisson (œufs, fromage, légumineuses, houmous, falafels, tofu)'})[CH.prot||'tout']}. Il y a TOUJOURS une solution : ne réponds jamais qu'il n'y a rien.
+- RÈGLE HALAL : de la viande ou de la volaille SEULEMENT si elle vient d'un magasin marqué « halal » dans la liste, ou d'un produit vendu explicitement comme halal (écris « halal » dans le nom de l'article). Dans une boulangerie, une supérette ou un supermarché ordinaire, un sandwich ou un plat au poulet, jambon ou viande n'est PAS halal : choisis plutôt thon, sardines, œufs, fromage, houmous, falafels, légumineuses. Aucun porc, aucun alcool, pas de gélatine de porc.
 - Healthy et rassasiant : environ ${kcal} kcal et au moins ${prot} g de protéines, des légumes ou des fruits, peu de sucre et de friture. Il fait un rééquilibrage alimentaire.
 - Prix : estime avec les prix réels habituels de chaque enseigne en France (format, marque distributeur). Les prix des petites supérettes sont plus chers.
-Renvoie uniquement un objet JSON : {"plat": "nom court et appétissant", "pourquoi": "une phrase", "magasins": [{"id": numéro dans la liste, "achats": [{"article": "produit précis (format)", "prix": nombre}]}], "total": nombre, "chauffe_min": nombre, "froid": true ou false, "preparation": ["étapes courtes et concrètes"], "kcal": nombre, "proteines": nombre, "photo_en": "2 à 4 mots en anglais pour une photo du plat", "astuce": "une astuce pour payer encore moins ou gagner du temps"}`);
+Renvoie uniquement un objet JSON : {"plat": "nom court et appétissant", "pourquoi": "une phrase", "magasins": [{"id": numéro dans la liste, "achats": [{"article": "produit précis (format)", "prix": nombre}]}], "total": nombre, "chauffe_min": nombre, "froid": true ou false, "preparation": ["étapes courtes et concrètes"], "kcal": nombre, "proteines": nombre, "photo_en": "2 à 4 mots en anglais pour une photo du plat", "astuce": "une astuce pour payer encore moins ou gagner du temps", "alternatives": [{"type": "Viande halal" | "Poisson" | "Sans viande", "plat": "…", "id": numéro du magasin, "total": nombre}] (2 autres idées d'un AUTRE type que le plat principal, dans le budget)}`);
     if(!r||!Array.isArray(r.magasins)) throw {code:'error'};
     const pool=reach.length?reach:cheapShops.slice(0,6);
     const chosen=r.magasins.map(m=>({...m,s:pool[+m.id]})).filter(m=>m.s);
     if(!chosen.length) throw {code:'error'};
     const heat=r.froid?0:Math.max(0,Math.round(+r.chauffe_min||0)), T=cheapTimes(cheapPos,chosen.map(m=>m.s),heat);
     const total=Math.round(chosen.reduce((a,m)=>a+(m.achats||[]).reduce((b,x)=>b+(+x.prix||0),0),0)*100)/100;
-    S.cheapLast={at:TODAY(),r,chosen:chosen.map(m=>({achats:m.achats,s:m.s})),T,total}; cache();
+    S.cheapLast={at:TODAY(),r,chosen:chosen.map(m=>({achats:m.achats,s:m.s})),T,total,pool}; cache();
     cheapShow();
   }catch(e){msg(errTxt(e))}
 }
@@ -3593,6 +3594,7 @@ function cheapShow(){
     ${(m.achats||[]).map(a=>`<div class="pr"><span>${esc(a.article)}</span><span class="sm">${eu2(a.prix)}</span></div>`).join('')}</div>`).join('')}
   <div class="card"><h2 style="font-size:16px">Ta pause, minute par minute</h2>${tl}<p style="margin:8px 0 0;font-weight:700;color:${late?'#FF8A80':'#9BD27A'}">${late?`Attention : il faut ${L.T.total} min pour une pause de ${CH.pause} min. Choisis 1 seul magasin ou « rien » comme matériel.`:`Total : ${L.T.total} min sur ${CH.pause} min de pause. Ça passe.`}</p></div>
   <div class="card"><h2 style="font-size:16px">Préparation</h2>${(r.preparation||[]).map((p,i)=>`<div class="cue"><em>${i+1}</em><span>${esc(p)}</span></div>`).join('')}${r.astuce?`<p class="sm" style="margin:8px 0 0">💡 ${esc(r.astuce)}</p>`:''}</div>
+  ${(r.alternatives||[]).length?`<div class="card"><h2 style="font-size:16px">Autres idées</h2>${r.alternatives.map(a=>{const st=(L.pool||[])[+a.id];return `<div class="pr" style="align-items:flex-start"><span style="flex:1"><span class="sm" style="color:var(--acc);font-weight:700">${esc(a.type||'')}</span><br><b>${esc(a.plat)}</b>${st?`<br><span class="sm">${esc(st.name)} · ${st.d} m</span>`:''}</span><b class="sm">${eu2(a.total)}</b></div>`}).join('')}<p class="sm" style="margin:6px 0 0">Touche « Autre idée » et choisis le type en haut pour avoir le détail.</p></div>`:''}
   ${over?`<p class="sm" style="color:#FF8A80">Le total dépasse un peu ton budget : relance pour une autre idée.</p>`:''}
   <p class="sm">Magasins réels (OpenStreetMap), prix estimés à 10 à 20 % près : vérifie sur place.</p>
   <div class="grid2"><button class="done ok" id="chAgain" type="button" style="margin:0">Autre idée</button><button class="done" id="chAte" type="button" style="margin:0">Je l'ai mangé</button></div>`;
@@ -3610,6 +3612,8 @@ function renderCheap(){
    <input type="range" id="chP" min="15" max="90" step="5" value="${CH.pause}" style="width:100%;accent-color:#FF6B1A">
    <label class="lbl" style="display:block">Combien de magasins ?</label>
    <div class="row" id="chS">${[1,2,3].map(n=>`<button class="chip${CH.stores===n?' on':''}" data-chs="${n}" type="button" style="flex:1">${n}</button>`).join('')}</div>
+   <label class="lbl" style="display:block">Tu veux manger</label>
+   <div class="row" id="chF">${[['tout','Peu importe'],['halal','Viande halal'],['poisson','Poisson'],['vege','Sans viande']].map(([k,v])=>`<button class="chip${(CH.prot||'tout')===k?' on':''}" data-chf="${k}" type="button">${v}</button>`).join('')}</div>
    <label class="lbl" style="display:block">Ton matériel</label>
    <div class="row" id="chE">${Object.entries(EQUIP).map(([k,v])=>`<button class="chip${CH.equip===k?' on':''}" data-che="${k}" type="button">${v[0]}</button>`).join('')}</div>
    <label class="lbl" style="display:block">Comment tu y vas ?</label>
@@ -3621,6 +3625,7 @@ function renderCheap(){
   $('#chNL').onchange=e=>{CH.nolimit=e.target.checked;sv();renderCheap()};
   el.querySelectorAll('[data-chs]').forEach(b=>b.onclick=()=>{CH.stores=+b.dataset.chs;sv();renderCheap()});
   el.querySelectorAll('[data-che]').forEach(b=>b.onclick=()=>{CH.equip=b.dataset.che;sv();renderCheap()});
+  el.querySelectorAll('[data-chf]').forEach(b=>b.onclick=()=>{CH.prot=b.dataset.chf;sv();renderCheap()});
   el.querySelectorAll('[data-chm]').forEach(b=>b.onclick=()=>{CH.mode=b.dataset.chm;sv();renderCheap()});
   $('#chGo').onclick=cheapRun;
   if(S.cheapLast&&S.cheapLast.at===TODAY()) cheapShow(); else $('#chOut').innerHTML='';
