@@ -238,7 +238,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
       </ol>
     </details>
   </details>
-  <details class="card fold"><summary><h2>Prières et rattrapages</h2></summary>
+  <details class="card fold" id="prFold"><summary><h2>Prières et rattrapages</h2></summary>
     <div class="next"><span class="sm" id="nextName">Prochaine prière</span><span class="big" id="nextIn" style="font-size:28px">--</span></div>
     <div id="prayers"></div>
     <div id="qada"></div>
@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 46. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 47. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -3631,6 +3631,89 @@ $('#mealStart').insertAdjacentHTML('afterbegin',`<button class="card" data-v="ch
 $('#sheet [data-add="meal"]').insertAdjacentHTML('afterend','<button class="opt" data-add="cheap"><i>🥗</i>Repas petit budget près de moi</button>');
 $('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-add="cheap"]');if(b){$('#sheet').hidden=true;go('cheap')}});
 const _go6=go; go=function(v){_go6(v);if(v==='cheap'){renderCheap();fillImgs($('#v-cheap'))}if(v==='meal')fillImgs($('#v-meal'))};
+
+
+/* ================= VERSION 47 : tout à portée de main ================= */
+const openFold=(sel)=>setTimeout(()=>{const f=$(sel);if(f){f.open=true;f.scrollIntoView({behavior:'smooth',block:'start'})}},120);
+const scrollTo2=(sel,focus)=>setTimeout(()=>{const e=$(sel);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});if(focus)try{e.focus()}catch(x){}}},250);
+const LAUNCH=[
+ ['parler','🎙️','Parler au coach','appel voix parler discuter coach',()=>{go('coach');if(S.profile.live===false||!getKey())startMode(autoMode());else startCall(autoMode())}],
+ ['ecrire','✍️','Écrire au coach','écrire message texte discret',()=>{go('coach');$('#writeBtn').click()}],
+ ['focus','⏱️','Focus','focus concentration travail minuteur procrastination',()=>openFocus()],
+ ['sos','🌊','SOS envie','envie craquer manger faim fringale',()=>go('sos')],
+ ['repas','📸','Photo de repas','repas photo assiette calories manger',()=>go('meal')],
+ ['budget','🥗','Repas petit budget','repas pas cher budget pause midi magasin près',()=>go('cheap')],
+ ['courses','🛒','Menus et courses','courses liste menus semaine recette halal',()=>{go('fin');scrollTo2('#crsCard')}],
+ ['sport','💪','Ma séance','sport séance muscu exercice entraînement',()=>go('sport')],
+ ['camera','📹','Coach caméra','caméra corriger mouvement pompes squat',()=>{go('sport');setTimeout(()=>{const b=$('#spList [data-ex]');if(b)b.click()},200)}],
+ ['foi','📖','Ma foi','foi coran rappel verset prière apprendre récitation',()=>go('foi')],
+ ['prieres','🕌','Prières','prières horaires rattraper fajr dhohr asr maghreb icha',()=>{go('day');openFold('#prFold')}],
+ ['agenda','📅','Agenda','agenda rendez-vous rappel réveil alarme',()=>{go('day');openFold('#agCard')}],
+ ['semaine','🗓️','Ma semaine type','planning horaires disponibilités semaine travail',()=>go('plan')],
+ ['finances','💶','Mes finances','finances argent budget comptes relevé dépenses',()=>go('fin')],
+ ['depense','🧾','Noter une dépense','dépense noter payé acheté',()=>{go('fin');scrollTo2('#spAmt',true)}],
+ ['objectifs','🎯','Mes objectifs','objectifs plan but rêve',()=>go('prog')],
+ ['poids','⚖️','Ma pesée','poids pesée kilos maigrir',()=>{go('prog');scrollTo2('#wIn',true)}],
+ ['niveau','🏅','Ma progression','niveau points badges quêtes',()=>go('xp')],
+ ['rituel','☀️','Rituel matin / soir','rituel matin soir bilan journée gratitude',()=>{const h=new Date().getHours();openRitual(h>=4&&h<15?'m':'e')}],
+ ['projet','🚀','Mon projet','projet business étapes revenus',()=>go('project')],
+ ['bilan','📈','Bilan de la semaine','bilan semaine évolution améliorations',()=>go('evo')],
+ ['montre','⌚','Ma montre','montre apple watch sommeil pas énergie',()=>{go('day');openFold('#hwCard')}],
+ ['reglages','⚙️','Réglages','réglages paramètres clé voix',()=>go('me')],
+ ['notifs','🔔','Notifications','notifications rappels alertes',()=>{go('me');scrollTo2('#nCard')}]];
+function useCount(){try{return JSON.parse(localStorage.getItem('coachUse')||'{}')}catch(e){return{}}}
+function launch(id){const it=LAUNCH.find(x=>x[0]===id);if(!it)return;const u=useCount();u[id]=(u[id]||0)+1;localStorage.setItem('coachUse',JSON.stringify(u));$('#launcher').hidden=true;it[4]()}
+const lcss=document.createElement('style');lcss.textContent=`
+.lgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lgrid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:18px;background:#17201A;border:1px solid var(--line);min-height:92px}
+.lgrid button i{font-style:normal;font-size:30px;line-height:1}
+.lgrid button span{font-size:12px;font-weight:600;line-height:1.2;text-align:center}
+#launcher{position:fixed;inset:0;z-index:16;background:rgba(9,13,11,.97);overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 100px)}
+#launcher .lq{width:100%;min-height:52px;border-radius:16px;background:#17201A;border:1px solid var(--line);padding:0 16px;font-size:17px;color:var(--ink);margin:12px 0 14px}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.qgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:16px;background:rgba(23,32,26,.86);border:1px solid var(--line)}
+.qgrid button i{font-style:normal;font-size:24px}
+.qgrid button span{font-size:11px;font-weight:600;text-align:center;line-height:1.15}
+body.incall .qgrid{display:none}`;document.head.appendChild(lcss);
+document.body.insertAdjacentHTML('beforeend',`<div id="launcher" hidden><div class="next"><h2 class="vt" style="margin:0">Tout</h2><button class="gear" id="lClose" type="button" aria-label="Fermer" style="font-size:22px">✕</button></div>
+ <input class="lq" id="lQ" type="search" placeholder="Qu'est-ce que tu veux faire ?" autocomplete="off">
+ <div class="lgrid" id="lGrid"></div><p class="sm" style="text-align:center;margin-top:14px">Astuce : dis simplement au coach « ouvre mes finances » ou « lance un focus ».</p></div>`);
+function renderLauncher(f){
+  const q=(f||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''), u=useCount();
+  let L=LAUNCH.filter(x=>!q||(x[2]+' '+x[3]).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
+  if(!q) L=L.slice().sort((a,b)=>(u[b[0]]||0)-(u[a[0]]||0)||LAUNCH.indexOf(a)-LAUNCH.indexOf(b));
+  $('#lGrid').innerHTML=L.map(x=>`<button type="button" data-l="${x[0]}"><i>${x[1]}</i><span>${x[2]}</span></button>`).join('')||'<p class="sm">Rien trouvé. Essaie un autre mot.</p>';
+}
+$('#lGrid').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)launch(b.dataset.l)});
+$('#lQ').oninput=e=>renderLauncher(e.target.value);
+$('#lClose').onclick=()=>{$('#launcher').hidden=true};
+function openLauncher(){$('#lQ').value='';renderLauncher('');$('#launcher').hidden=false}
+/* 4e onglet : Tout */
+$('#nav').insertAdjacentHTML('beforeend','<button data-launch="1" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>Tout</button>');
+$('#nav [data-launch]').onclick=e=>{e.stopPropagation();openLauncher()};
+document.addEventListener('click',e=>{if(e.target.closest('#nav button[data-v]'))$('#launcher').hidden=true},true);
+/* accueil : 8 raccourcis, les plus utilisés en premier */
+function renderQuick(){
+  let el=$('#qgrid'); if(!el){($('#rail')||$('#ritCard')).insertAdjacentHTML('afterend','<div class="qgrid" id="qgrid"></div>');el=$('#qgrid')}
+  const u=useCount(), base=['focus','budget','sport','finances','repas','foi','agenda','objectifs'];
+  const fixed=['ecrire','focus','sos'], ids=fixed.concat([...new Set(Object.entries(u).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).filter(i=>!['parler',...fixed].includes(i)).concat(base))].filter(i=>!fixed.includes(i)).slice(0,4));
+  el.innerHTML=ids.map(i=>{const x=LAUNCH.find(y=>y[0]===i);return x?`<button type="button" data-l="${x[0]}"><i>${x[1]}</i><span>${x[2]}</span></button>`:''}).join('')+`<button type="button" data-open="1"><i>➕</i><span>Tout</span></button>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#qgrid button');if(!b)return;if(b.dataset.open)openLauncher();else launch(b.dataset.l)});
+const _renderNow4=renderNow; renderNow=function(){_renderNow4();try{renderQuick()}catch(e){}};
+/* le coach ouvre l'écran qu'on lui demande (voix ou écrit) */
+const OPEN_RX=/\b(ouvre|ouvrir|affiche|montre|va (sur|dans|à)|emm[eè]ne-moi|lance|mets|je veux voir)\b/i;
+const _agExtract4=agExtract; agExtract=async u=>{_agExtract4(u);
+  if(!u||!OPEN_RX.test(u)) return;
+  const t=u.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const hit=LAUNCH.filter(x=>!['parler','ecrire'].includes(x[0])).map(x=>({x,s:x[3].normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(' ').filter(w=>w.length>3&&t.includes(w)).length+(t.includes(x[2].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''))?3:0)})).sort((a,b)=>b.s-a.s)[0];
+  if(hit&&hit.s>0){const inCall=typeof L!=='undefined'&&L.on;toast('J\'ouvre : '+hit.x[2]+(inCall?' (touche ici pour y aller)':''));if(!inCall)setTimeout(()=>launch(hit.x[0]),700);else $('#plToast').onclick=()=>launch(hit.x[0])}
+};
+MODE_TXT.libre+=" S'il te demande d'ouvrir un écran de l'appli (finances, sport, focus, foi, courses…), l'appli l'ouvre toute seule : confirme simplement.";
+renderQuick();
+
+/* accueil plus léger : les 3 boutons du bas sont dans les raccourcis */
+$('#quickRow').style.setProperty('display','none','important');
 
 const _context5=context; context=function(m){return _context5(m).replace('\nMISSION DE CETTE SÉANCE','\n'+foiCtx()+'\n'+spendCtx()+'\nMISSION DE CETTE SÉANCE')};
 const _go4=go; go=function(v){_go4(v);if(v==='foi')renderFoi();if(v==='money')renderSpend()};
