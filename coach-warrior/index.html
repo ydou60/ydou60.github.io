@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 48. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 49. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -3719,6 +3719,84 @@ renderQuick();
 
 /* accueil plus léger : les 3 boutons du bas sont dans les raccourcis */
 $('#quickRow').style.setProperty('display','none','important');
+
+
+/* ================= VERSION 49 : les courses de la maison ================= */
+const CR=(()=>{try{return Object.assign({shops:['Lidl'],batch:false,pantry:'',budget:null},JSON.parse(localStorage.getItem('coachCrs')||'{}'))}catch(e){return {shops:['Lidl'],batch:false,pantry:'',budget:null}}})();
+const crSave=()=>localStorage.setItem('coachCrs',JSON.stringify(CR));
+const CHAINS=['Lidl','Aldi','Leclerc','Auchan','Carrefour','Intermarché','Super U','Boucherie halal','Marché'];
+function crBudgetAuto(){
+  const F=FN(), A=F.analysis, st=finStats();
+  if(A&&+A.courses_semaine>0) return {v:Math.round(+A.courses_semaine),why:'conseillé par ton diagnostic financier'};
+  if(st&&st.inc>0){const v=Math.round(st.inc*0.15/4.33/5)*5;return {v:Math.max(40,v),why:`15 % de vos revenus (${Math.round(st.inc)} € par mois)`}}
+  const n=(F.adults||2)+(F.kids??2); return {v:n*25,why:`environ 25 € par personne et par semaine (${n} personnes)`};
+}
+let crNear=[];
+async function crFindNear(){
+  const m=$('#crNearMsg'); m.textContent='Je cherche les grandes surfaces autour de toi…';
+  try{const pos=await getPos();const save=CH.mode;CH.mode='voiture';const L=await nearShops(pos,5000);CH.mode=save;
+    crNear=L.filter(s=>/Supermarché|Boucherie|Marché|Primeur/.test(s.type)).slice(0,10);
+    m.textContent=crNear.length?'Touche les magasins où tu veux aller :':'Aucune grande surface trouvée à moins de 5 km.';renderCrForm()}
+  catch(e){m.textContent="Position ou carte indisponible : choisis une enseigne dans la liste."}
+}
+function renderCrForm(){
+  const F=FN(), au=crBudgetAuto(), b=CR.budget||au.v, el=$('#crForm');
+  el.innerHTML=`<label class="lbl" style="display:block">Budget courses de la semaine : <b id="crBv" style="color:var(--acc);font-size:22px">${b} €</b></label>
+  <input type="range" id="crB" min="20" max="400" step="5" value="${b}" style="width:100%;accent-color:#FF6B1A">
+  <p class="sm" style="margin:2px 0 0">${CR.budget?'Choisi par toi · <button class="link" id="crAuto" type="button" style="padding:0">revenir au calcul auto ('+au.v+' €)</button>':'Calculé automatiquement : '+esc(au.why)}</p>
+  <div class="grid2" style="margin-top:8px"><label class="sm">Adultes<input class="inp" id="crAd" type="number" min="1" value="${F.adults}"></label><label class="sm">Enfants<input class="inp" id="crKi" type="number" min="0" value="${F.kids}"></label></div>
+  <label class="lbl" style="display:block">Où tu fais tes courses (1 ou 2)</label>
+  <div class="row" style="gap:6px">${CHAINS.concat(crNear.map(s=>s.name)).filter((x,i,a)=>a.indexOf(x)===i).map(c=>`<button class="chip${CR.shops.includes(c)?' on':''}" data-crs2="${esc(c)}" type="button">${esc(c)}${(crNear.find(s=>s.name===c)||{}).d?' · '+(Math.round(crNear.find(s=>s.name===c).d/100)/10)+' km':''}</button>`).join('')}</div>
+  <button class="link" id="crNearBtn" type="button" style="padding-left:0">📍 Trouver les magasins autour de moi</button><p class="sm" id="crNearMsg" style="margin:0"></p>
+  <label class="pr" style="margin-top:6px"><span>Préparer les repas à l'avance le dimanche (batch cooking)</span><input type="checkbox" id="crBatch" ${CR.batch?'checked':''} style="width:24px;height:24px"></label>
+  <label class="lbl" style="display:block">Ce que vous avez déjà (pour ne pas le racheter)</label>
+  <textarea class="inp" id="crPantry" rows="2" placeholder="Ex. : riz, pâtes, huile, épices, 6 œufs, oignons">${esc(CR.pantry||'')}</textarea>
+  <button class="done" id="crGo" type="button">${F.courses?'Nouvelle semaine de courses':'Faire ma liste de courses'}</button><p class="sm" id="crsMsg" style="text-align:center"></p>`;
+  $('#crB').oninput=e=>{CR.budget=+e.target.value;$('#crBv').textContent=CR.budget+' €';crSave()};
+  const ra=$('#crAuto'); if(ra) ra.onclick=()=>{CR.budget=null;crSave();renderCrForm()};
+  $('#crAd').onchange=e=>{F.adults=Math.max(1,+e.target.value||1);cache();renderCrForm()}; $('#crKi').onchange=e=>{F.kids=Math.max(0,+e.target.value||0);cache();renderCrForm()};
+  el.querySelectorAll('[data-crs2]').forEach(x=>x.onclick=()=>{const c=x.dataset.crs2;CR.shops=CR.shops.includes(c)?CR.shops.filter(y=>y!==c):CR.shops.concat(c).slice(-2);crSave();renderCrForm()});
+  $('#crNearBtn').onclick=crFindNear;
+  $('#crBatch').onchange=e=>{CR.batch=e.target.checked;crSave()};
+  $('#crPantry').onchange=e=>{CR.pantry=e.target.value.trim().slice(0,400);crSave()};
+  $('#crGo').onclick=crRun;
+}
+async function crRun(){
+  if(!getKey()){go('me');return}
+  const F=FN(), b=CR.budget||crBudgetAuto().v, t=nTarget(), shops=CR.shops.length?CR.shops:['Lidl'];
+  $('#crsMsg').textContent='Ton coach prépare les menus et la liste… (30 secondes environ)';
+  try{const r=await sample.json(`Tu es un expert des courses économiques en France. Prépare les menus de la semaine et la liste de courses pour une famille musulmane : ${F.adults} adulte(s) et ${F.kids} enfant(s).
+BUDGET STRICT : ${b} € pour toute la semaine. Le total de la liste doit être inférieur ou égal à ${Math.round(b*0.95)} € (marge de 5 %).
+MAGASINS : ${shops.join(' + ')}. Prends les prix habituels réels de ces enseignes en France (marques distributeur, formats familiaux, promotions fréquentes ignorées). Pour chaque article, indique dans quel magasin l'acheter.
+${CR.pantry?'DÉJÀ À LA MAISON (ne pas racheter) : '+CR.pantry+'.':''}
+REPAS : midi et soir pour 7 jours, plus petit-déjeuner et goûter des enfants. Cuisine familiale simple (30 minutes maximum en semaine), plats du quotidien, africains ou maghrébins bienvenus, restes réutilisés. Varie les protéines : viande halal, poisson (au moins 2 repas), et repas sans viande (œufs, légumineuses).
+HALAL OBLIGATOIRE : viande et volaille halal uniquement (boucherie halal ou rayon halal, précise-le), aucun porc ni dérivé, aucun alcool, pas de gélatine de porc.
+Le père fait un rééquilibrage alimentaire${t?' ('+t.kcal+' kcal par jour)':''} : repas rassasiants, riches en légumes et protéines, peu gras ; on adapte juste sa portion.
+${CR.batch?'BATCH COOKING : organise une séance de préparation le dimanche (2 heures maximum) pour que les repas de la semaine soient presque prêts.':''}
+Renvoie uniquement un objet JSON : {"repas": [{"jour": "Lundi", "midi": "…", "midi_en": "2 à 4 mots en anglais pour une photo", "soir": "…", "soir_en": "…"}] (7 jours), "petit_dejeuner": "…", "gouter": "…", "liste": [{"rayon": "Fruits et légumes, Viande et poisson, Crèmerie, Épicerie, Surgelés, Boulangerie, Hygiène et maison…", "articles": [{"nom": "produit précis", "quantite": "…", "prix": nombre, "magasin": "un des magasins"}]}], "total": nombre, "par_magasin": [{"magasin": "…", "total": nombre}], "batch": ["étapes du dimanche, si demandé"], "astuces": ["3 astuces pour dépenser moins"]}`);
+    if(!r||!Array.isArray(r.liste)) throw {code:'error'};
+    F.courses={at:TODAY(),budget:b,shops,...r,done:{}}; cache(); renderCourses(); $('#crsMsg').textContent='';
+    $('#crsOut').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){$('#crsMsg').textContent=errTxt(e)}
+}
+/* après les courses : le vrai montant payé */
+const _renderCourses2=renderCourses;
+renderCourses=function(){
+  _renderCourses2(); const C=FN().courses, el=$('#crsOut'); if(!el||!C) return;
+  if(C.par_magasin&&C.par_magasin.length) el.insertAdjacentHTML('afterbegin',`<div class="stats3" style="margin-top:8px">${C.par_magasin.map(p=>`<div class="st"><span>${esc(p.magasin)}</span><b>${eu(p.total)}</b></div>`).join('')}</div>`);
+  el.querySelectorAll('[data-crs]').forEach(cb=>{const [i,j]=cb.dataset.crs.split('-').map(Number),a=(C.liste[i]||{}).articles[j];if(a&&a.magasin&&C.shops&&C.shops.length>1){const s=cb.parentElement.querySelector('.sm');if(s)s.insertAdjacentText('afterend',' · '+a.magasin)}});
+  if(C.batch&&C.batch.length) el.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:10px"><h2 style="font-size:16px">Le dimanche : préparation</h2>${C.batch.map((p,i)=>`<div class="cue"><em>${i+1}</em><span>${esc(p)}</span></div>`).join('')}</div>`);
+  el.insertAdjacentHTML('beforeend',`<div class="card" style="margin-top:10px"><h2 style="font-size:16px">Courses faites ?</h2>${C.paid?`<p style="margin:0">Payé : <b>${eu(C.paid)}</b> pour un budget de ${eu(C.budget)} · <b style="color:${C.paid<=C.budget?'#9BD27A':'#FF8A80'}">${C.paid<=C.budget?'budget tenu, bravo':'dépassé de '+eu(C.paid-C.budget)}</b></p>`:`<div class="grid2"><input class="inp" id="crPaid" type="number" step="0.01" inputmode="decimal" placeholder="Montant payé (€)"><button class="done" id="crPaidGo" type="button" style="margin:0">Enregistrer</button></div>`}</div>`);
+  const pg=$('#crPaidGo'); if(pg) pg.onclick=()=>{const v=+String($('#crPaid').value).replace(',','.');if(!(v>0))return;C.paid=v;const F=FN();F.spent.push({d:TODAY(),m:v,label:'Courses de la semaine'});const a=F.accounts.find(x=>x.id==='joint'&&x.balance!=null)||F.accounts.find(x=>x.balance!=null);if(a){a.balance=Math.round(((+a.balance||0)-v)*100)/100;a.balAt=TODAY()}cache();renderCourses();sayIf(v<=C.budget?'Budget tenu. C\'est comme ça qu\'on remonte la pente.':'Un peu au-dessus cette fois. On regarde ensemble ce qui a fait monter la note la semaine prochaine.')};
+};
+PARENT.courses='day';
+$('main').insertAdjacentHTML('beforeend',`<section class="view" id="v-courses"><button class="back" data-v="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Aujourd'hui</button><h2 class="vt">Courses de la maison</h2><div data-img="grocery shopping basket vegetables" data-ico="🛒" style="height:120px;border-radius:18px"></div><div class="card" id="crForm"></div><div id="crsOut"></div><p class="sm" style="text-align:center;margin-top:10px">Prix estimés selon les prix habituels de chaque enseigne, à environ 10 % près : il n'existe pas de prix officiels en temps réel. Garde une petite marge.</p></section>`);
+/* dans l'assistant finances, la carte courses renvoie vers cet écran */
+const _renderFin2=renderFin; renderFin=function(){_renderFin2();const c=$('#v-fin #crsCard');if(c)c.outerHTML=`<button class="card" data-v="courses" type="button" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center"><span><b>🛒 Courses de la maison</b><br><span class="sm">Menus de la semaine et liste de courses dans votre budget</span></span><span style="font-size:22px;color:var(--soft)">›</span></button>`};
+const _go7=go; go=function(v){_go7(v);if(v==='courses'){renderCrForm();renderCourses();fillImgs($('#v-courses'))}};
+LAUNCH.splice(LAUNCH.findIndex(x=>x[0]==='courses'),1,['courses','🛒','Courses de la maison','courses liste menus semaine recette halal lidl aldi supermarché',()=>go('courses')]);
+$('#sheet [data-add="cheap"]').insertAdjacentHTML('afterend','<button class="opt" data-add="courses"><i>🛒</i>Courses de la maison</button>');
+$('#sheet').addEventListener('click',e=>{const b=e.target.closest('[data-add="courses"]');if(b){$('#sheet').hidden=true;go('courses')}});
 
 const _context5=context; context=function(m){return _context5(m).replace('\nMISSION DE CETTE SÉANCE','\n'+foiCtx()+'\n'+spendCtx()+'\nMISSION DE CETTE SÉANCE')};
 const _go4=go; go=function(v){_go4(v);if(v==='foi')renderFoi();if(v==='money')renderSpend()};
