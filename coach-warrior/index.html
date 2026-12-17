@@ -354,7 +354,7 @@ body[data-v]:not([data-v=coach]) .top{display:none}
     <div class="grid2" style="margin-top:10px"><button class="done ok" id="exp" type="button" style="margin:0">Sauvegarder mes données</button><button class="done ok" id="impB" type="button" style="margin:0">Restaurer</button></div><input type="file" id="imp" accept="application/json,.json" hidden>
   </div>
   <details class="card"><summary class="sm">Journal technique (à envoyer à Claude si l'appel bug)</summary><pre id="techlog" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Rien pour l'instant.</pre></details>
-  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 44. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
+  <p class="sm" style="text-align:center">Tes données restent sur ce téléphone. Fais une sauvegarde de temps en temps. Version 45. Le coach ne remplace ni un médecin, ni un imam, ni un conseiller financier.</p>
 </section>
 
 <style>
@@ -369,7 +369,7 @@ body.incall #xpChip{display:none!important}
 .ghost{min-height:48px;border-radius:14px;border:1px solid var(--line);background:transparent;font-weight:600;font-size:15px;padding:0 14px}
 .ghost.sos{border-color:rgba(127,200,232,.45);color:#9FD6EE}
 .quick{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin-top:4px}
-body.incall #quickRow,body.incall #nowCard,body.incall #moreBtn,body.incall #rail{display:none!important}
+body.incall #quickRow,body.incall #nowCard,body.incall #moreBtn,body.incall #rail,body.incall #railCredit{display:none!important}
 .nowc{background:rgba(23,32,26,.86);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:20px}
 .nowc .k{font-size:12px;font-weight:600;color:var(--soft)}
 .nowc .a{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}
@@ -3493,7 +3493,8 @@ function renderRail(){
   t.push(`<button class="tile" data-v="day" type="button"><div data-img="mosque interior prayer light" data-ico="🕌" style="position:absolute;inset:0"></div><div class="sh"></div><div class="tx"><span>Prochaine prière · ${hm(np.at)}</span><b>${esc(np.n)}</b></div></button>`);
   if(G) t.push(`<button class="tile" data-v="prog" type="button"><div data-img="${esc(DOMQ[G.dom]||DOMQ.autre)}" data-ico="🎯" style="position:absolute;inset:0"></div><div class="sh"></div><div class="tx"><span>Ton objectif</span><b>${esc(G.t)}</b></div></button>`);
   t.push(`<button class="tile" data-v="foi" type="button"><div data-img="desert sunrise peaceful" data-ico="📖" style="position:absolute;inset:0"></div><div class="sh"></div><div class="tx"><span>Rappel du jour</span><b>${F&&F.d===TODAY()?'« '+esc(F.fr.slice(0,70))+(F.fr.length>70?'…':'')+' »':'Ton verset du jour t\'attend'}</b></div></button>`);
-  el.innerHTML=t.join('');
+  el.innerHTML=t.join('')+'<span style="flex:0 0 1px"></span>';
+  if(!$('#railCredit'))el.insertAdjacentHTML('afterend','<p class="sm" id="railCredit" style="margin:4px 0 0;font-size:11px;opacity:.6">Photos : Pixabay et leurs auteurs</p>');
   el.querySelectorAll('.athwrap').forEach(w=>{const s=athleteEl(w.dataset.pose,'100%',true);s.style.borderRadius='0';w.replaceWith(s)});
   fillImgs(el);
 }
