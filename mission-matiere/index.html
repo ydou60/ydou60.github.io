@@ -419,6 +419,88 @@ body { background: var(--bg); }
 
 .lphoto { height: 190px; border-radius: 22px; background: linear-gradient(135deg,#f3edff,#fde7f3) center/cover no-repeat; margin-bottom: 12px; opacity: .3; transition: opacity .5s; }
 .lphoto.ok { opacity: 1; }
+/* ═════════ Gaming Universe ═════════ */
+.gu b, .gu h1, .gu small, .gu-step b, .gu-deck b, .gu-pname b, .gu-xp b { color: #fff !important; }
+.gu .gu-title { color: transparent !important; } .gu-pname small, .gu-deck small { color: rgba(255,255,255,.85) !important; }
+.gu { margin: -16px -16px 0; padding: 16px 16px 40px; min-height: 100vh; background: radial-gradient(120% 60% at 50% 0%, #3b2a9e 0%, #14123a 55%, #0b0a24 100%); color: #fff; }
+.gu-back { color: #fff !important; background: rgba(255,255,255,.12) !important; }
+.gu-kick { font-weight: 900; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; color: #ffd23f; margin: 10px 0 0; }
+.gu-title { font-family: 'Archivo Black', system-ui, sans-serif; font-size: 34px; line-height: 1.05; margin: 4px 0 12px; background: linear-gradient(90deg, #fff, #ffb6e6 60%, #9fd9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gu-xp { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.gu-xp small { opacity: .75; }
+.gu-bar { height: 10px; border-radius: 9px; background: rgba(127,127,160,.3); overflow: hidden; }
+.gu-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #ff4fa3, #ffd23f); }
+.gu-step { display: flex; align-items: center; gap: 10px; margin: 22px 0 10px; font-size: 18px; }
+.gu-step span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ff4fa3; font-weight: 900; }
+.gu-decks { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.gu-deck { flex: 0 0 auto; max-width: 220px; text-align: left; padding: 12px 14px; border-radius: 18px; border: 2px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; font: inherit; }
+.gu-deck b { display: block; font-size: 15px; } .gu-deck small { opacity: .75; font-size: 12px; }
+.gu-deck.on { border-color: #ffd23f; background: rgba(255,210,63,.18); box-shadow: 0 0 0 3px rgba(255,210,63,.25); }
+.gu-deck.err { border-style: dashed; }
+.gu-note { opacity: .8; font-size: 14px; margin: -4px 0 12px; }
+.gu-portals { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 700px) { .gu-portals { grid-template-columns: 1fr 1fr; } }
+.gu-portal { position: relative; padding: 0; border: 0; border-radius: 24px; overflow: hidden; aspect-ratio: 16 / 9; background: #000; box-shadow: 0 0 0 3px var(--c), 0 14px 40px -10px var(--c); cursor: pointer; transition: transform .15s; }
+.gu-portal:active { transform: scale(.97); }
+.gu-portal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gu-pname { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 16px 12px; text-align: left; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.78)); }
+.gu-pname b { display: block; font-family: 'Archivo Black', system-ui, sans-serif; font-size: 20px; } .gu-pname small { font-weight: 800; opacity: .9; }
+.gu-portal.soon img { filter: saturate(.55) brightness(.7); }
+.gu-portal.soon::after { content: 'Bientôt'; position: absolute; top: 12px; right: 12px; padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,.6); color: #ffd23f; font-weight: 900; font-size: 13px; }
+.gu-toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 200; max-width: 90vw; padding: 14px 18px; border-radius: 18px; background: #14123a; color: #fff; font-weight: 800; box-shadow: 0 10px 30px rgba(0,0,0,.35); animation: guin .25s; }
+@keyframes guin { from { opacity: 0; transform: translate(-50%, 10px) } }
+.rev.gucard { background: linear-gradient(120deg, #3b2a9e, #ff4fa3) !important; color: #fff !important; }
+.rev.gucard small { color: rgba(255,255,255,.85) !important; }
+/* ═════════ Squishy Lab ═════════ */
+.sq-home { padding-bottom: 30px; }
+.sq-banner { width: 100%; border-radius: 22px; display: block; margin: 8px 0 12px; box-shadow: 0 12px 30px -12px #8f5be6; }
+.sq-me { text-align: center; background: linear-gradient(180deg, #f6eeff, #ffe6f4) !important; }
+.sq-preview { width: 100%; max-width: 320px; aspect-ratio: 320 / 230; touch-action: none; }
+.sq-tip { margin: 0 0 10px; font-weight: 800; color: #8f5be6; }
+.sq-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sq-pick { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border-radius: 16px; border: 2px solid #eee6ff; background: #fff; font: inherit; }
+.sq-pick i { width: 34px; height: 30px; border-radius: 50% 50% 45% 45%; }
+.sq-pick span { font-weight: 800; font-size: 14px; } .sq-pick small { font-size: 11px; color: var(--dim); }
+.sq-pick.on { border-color: #ff4fa3; background: #fff0f8; } .sq-pick.lock { opacity: .45; }
+.sq-rooms { padding-left: 18px; } .sq-rooms li { margin: 6px 0; }
+.sq-end h1 { font-size: 30px; } .sq-evo { font-weight: 900; color: #ff3ea5; }
+#sqlab { position: fixed; inset: 0; z-index: 90; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: Nunito, system-ui, sans-serif; }
+#sqlab canvas { position: absolute; inset: 0; }
+.sq-ui { position: absolute; inset: 0; pointer-events: none; }
+.sq-ui > * { pointer-events: auto; }
+.sq-hud { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; align-items: center; gap: 10px; z-index: 3; }
+.sq-x { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); font-size: 18px; font-weight: 900; color: #5b2a9e; }
+.sq-dots { flex: 1; display: flex; gap: 5px; } .sq-dots i { flex: 1; height: 8px; border-radius: 6px; background: rgba(91,42,158,.18); }
+.sq-dots i.on { background: linear-gradient(90deg, #ff4fa3, #c79bff); } .sq-dots i.cur { background: #ffd23f; }
+.sq-q { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 52px); left: 12px; right: 12px; z-index: 3; padding: 12px 16px; border-radius: 22px; background: rgba(255,255,255,.88); box-shadow: 0 8px 24px -10px rgba(91,42,158,.4); color: #2a1650; }
+.sq-room { margin: 0; font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: #ff3ea5; }
+.sq-qt { font-weight: 900; font-size: 19px; line-height: 1.25; margin: 3px 0; }
+.sq-how { margin: 0; font-size: 14px; font-weight: 700; color: #7a5aa8; }
+.sq-bubble { position: absolute; transform: translate(-50%, -50%); width: 128px; height: 128px; border-radius: 50%; border: 0; padding: 14px; display: grid; place-items: center; font: inherit; font-weight: 900; font-size: 15px; line-height: 1.15; color: #2a1650;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.98), rgba(255,255,255,.55) 45%, rgba(205,164,255,.45) 75%, rgba(255,140,210,.55)); box-shadow: inset -6px -10px 20px rgba(143,91,230,.25), inset 8px 8px 16px rgba(255,255,255,.9), 0 10px 26px -8px rgba(143,91,230,.55); animation: sqfloat 3.2s ease-in-out infinite; }
+.sq-bubble span { overflow-wrap: anywhere; }
+@keyframes sqfloat { 50% { transform: translate(-50%, calc(-50% - 12px)) } }
+.sq-bubble.right { animation: sqpop .3s forwards; } .sq-bubble.wrong { animation: sqpop .4s forwards; filter: grayscale(1); }
+@keyframes sqpop { to { transform: translate(-50%, -50%) scale(1.5); opacity: 0 } }
+.sq-hint { position: absolute; left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 4; padding: 12px 16px; border-radius: 20px; background: #2a1650; color: #fff; animation: guin2 .25s; }
+.sq-hint b { color: #ffd23f; } .sq-hint p { margin: 4px 0 0; font-weight: 700; }
+@keyframes guin2 { from { opacity: 0; transform: translateY(12px) } }
+.sq-win { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 4; padding: 12px 22px; border-radius: 99px; background: linear-gradient(90deg, #ff4fa3, #ffd23f); color: #fff; font-weight: 900; font-size: 20px; white-space: nowrap; animation: sqwin 1.3s forwards; pointer-events: none; }
+@keyframes sqwin { 0% { transform: translate(-50%, -50%) scale(.4) } 20% { transform: translate(-50%, -50%) scale(1.1) } 80% { opacity: 1 } 100% { transform: translate(-50%, -90%); opacity: 0 } }
+.sq-pairs { position: absolute; left: 10px; right: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+.sq-pairs > div { display: grid; gap: 10px; align-content: start; }
+.sq-card { padding: 12px 10px; border-radius: 16px; background: #fff; color: #2a1650; font-weight: 800; font-size: 15px; text-align: center; box-shadow: 0 6px 16px -8px rgba(47,174,128,.5); border: 2px solid #c9f2df; touch-action: none; }
+.sq-card.r { border-color: #d8e2ff; } .sq-card.done { background: #e4fff2; border-color: #2fae80; opacity: .85; }
+.shake { animation: sqshake .4s; } @keyframes sqshake { 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
+.sq-pool { position: absolute; left: 12px; right: 12px; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 92px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sq-frag { padding: 10px 14px; border-radius: 14px; border: 0; background: #fff; color: #7a3d12; font: inherit; font-weight: 900; font-size: 15px; box-shadow: 0 6px 14px -6px rgba(240,122,74,.6); animation: guin2 .3s; }
+.sq-line { position: absolute; left: 12px; right: 12px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 10px; border-radius: 20px; background: rgba(255,255,255,.7); }
+.sq-line i { width: 34px; height: 34px; border-radius: 10px; border: 2px dashed #f0a070; display: grid; place-items: center; font-style: normal; font-weight: 900; color: #f0a070; }
+.sq-slot { padding: 8px 10px; border-radius: 12px; background: #ffbd94; color: #5b2a0e; font-size: 14px; }
+.sq-jars { position: absolute; left: 10px; right: 10px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+.sq-jar { flex: 1; min-height: 120px; border-radius: 26px 26px 34px 34px; border: 3px solid rgba(255,255,255,.95); background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(159,217,255,.6)); box-shadow: inset 0 -20px 30px rgba(58,143,224,.25), 0 10px 20px -10px rgba(58,143,224,.6); font: inherit; font-weight: 900; color: #1d3f70; font-size: 15px; padding: 26px 8px 10px; position: relative; }
+.sq-jar::before { content: ''; position: absolute; left: 18%; right: 18%; top: -10px; height: 14px; border-radius: 8px; background: #c79bff; }
+.sq-tag { position: absolute; left: 50%; transform: translateX(-50%); z-index: 3; max-width: 86vw; padding: 10px 18px; border-radius: 99px; background: #2a1650; color: #fff; font-weight: 900; font-size: 18px; text-align: center; }
 </style>
 
 <div id="app"></div>
@@ -1799,7 +1881,7 @@ function home() {
       h('h2', {}, curL.t), h('p', { className: 'hero-sub' }, cur.t),
       h('div', { className: 'hero-bar' }, h('i', { style: `width:${pct(cur)}%` })),
       h('span', { className: 'hero-go', html: icon('play', 22) })),
-    cur && h('button', { className: 'rev runcard', onclick: () => gamePage(cur, curL) }, h('span', { html: icon('play', 26) }), h('span', {}, h('b', {}, 'Mission Run'), h('small', {}, `Apprends en courant · ${runMastered()} notions maîtrisées`))),
+    h('button', { className: 'rev gucard', onclick: () => universePage() }, h('span', { html: icon('play', 26) }), h('span', {}, h('b', {}, 'Gaming Universe'), h('small', {}, `Tes devoirs dans tes jeux · niveau ${guLevel()}`))),
     n > 0 && h('button', { className: 'rev', onclick: () => run({ title: 'Révision du jour', qs: shuffle(due()).slice(0, 10) }) },
       h('span', { html: icon('brain', 26) }), h('span', {}, h('b', {}, 'Révision du jour'), h('small', {}, `${Math.min(n, 10)} questions à revoir · 3 min`))),
     h('div', { className: 'sechd' }, h('h3', {}, 'Mes cours'), h('button', { onclick: () => { tab = 'ajout'; home() } }, '+ Ajouter')),
@@ -2256,6 +2338,379 @@ function runGame(c, l, pool, th, isBoss) {
 }
 
 // ═════════ La page d'un cours : ses étapes puis son quiz final ═════════
+// ═════════ GAMING UNIVERSE : le socle commun des 6 jeux ═════════
+// Les jeux sont permanents. Seul le contenu change : il vient toujours des devoirs (cours, fiches ajoutées, erreurs à revoir).
+const GU = () => (save.gu = save.gu || { xp: 0, deck: null, sq: { m: [], look: 'lilas', acc: 'aucun', games: 0 } })
+const guLevel = () => Math.floor((GU().xp || 0) / 120) + 1
+const guXpIn = () => (GU().xp || 0) % 120
+// Les « paquets de devoirs » : un par cours, plus les erreurs à revoir
+function guDecks() {
+  const out = courses().map((c) => ({ id: c.id, t: c.t, c, qs: [...c.levels.flatMap((l) => [...(lessonOf(c, l)?.chk || []), ...l.qs]), ...(c.final || [])] }))
+  const d = due(); if (d.length) out.unshift({ id: 'err', t: 'Mes erreurs à revoir', qs: d, err: true })
+  return out.filter((x) => x.qs.length)
+}
+const guDeck = () => { const ds = guDecks(); return ds.find((d) => d.id === GU().deck) || ds.find((d) => !d.err) || ds[0] }
+// Un défi = une notion du devoir, prête pour n'importe quel jeu (choix, paires, ordre, tri)
+function guChallenge(q0) {
+  const q = { ...q0 }; fixQ(q)
+  const base = { id: q.id, q: q.q, why: q.why || '', hint: q.hint || '', d: q.d }
+  if (q.t === 'qcm' && q.o?.length >= 2 && q.o.every((o) => String(o).length <= 70)) return { ...base, k: 'qcm', good: q.o[0], opts: shuffle([q.o[0], ...shuffle(q.o.slice(1)).slice(0, 2)]) }
+  if (q.t === 'pair' && q.p?.length >= 2) { const p = q.p.slice(0, 4); return { ...base, k: 'pair', p } }
+  if (q.t === 'ord' && q.it?.length >= 3 && q.it.length <= 6) return { ...base, k: 'ord', it: [...q.it] }
+  if (q.t === 'tri' && q.b?.length >= 2 && q.b.length <= 3 && q.it?.length) return { ...base, k: 'tri', b: q.b, it: shuffle(q.it).slice(0, 4) }
+  return null
+}
+// Choisir les défis d'une mission : d'abord ce qui est à revoir, puis ce qui n'a jamais été vu, puis le reste
+function guPick(deck, n = 8) {
+  const t = today(), score = (q) => { const c = save.cards[q.id]; return !c ? 1 : c.due <= t ? (c.box === 0 ? 0 : .5) : 2 + c.box }
+  const qs = shuffle(deck.qs).sort((a, b) => score(a) - score(b))
+  const out = [], kinds = {}
+  for (const q of qs) { const ch = guChallenge(q); if (!ch) continue; if ((kinds[ch.k] || 0) >= Math.ceil(n / 2)) continue; kinds[ch.k] = (kinds[ch.k] || 0) + 1; out.push(ch); if (out.length >= n) break }
+  return shuffle(out.slice(0, 3)).concat(out.slice(3))
+}
+function guResult(ch, ok) { srs(ch.id, ok); if (ok) GU().xp = (GU().xp || 0) + 15; store() }
+
+const GU_GAMES = [
+  { id: 'squishy', name: 'Squishy Lab', sub: 'Le laboratoire des squishies', img: 'gu/squishy.jpg', col: '#c79bff', open: (d) => squishyHome(d) },
+  { id: 'turbo', name: 'Turbo Mind', sub: 'La course des génies', img: 'gu/turbo.jpg', col: '#2fb4ff', open: (d) => d.c ? gamePage(d.c) : guToast('Choisis un cours pour la course (pas « Mes erreurs »).') },
+  { id: 'nexus', name: 'Nexus', sub: 'Les portes des mondes oubliés', img: 'gu/nexus.jpg', col: '#ffd60a', soon: true },
+  { id: 'academy', name: 'Academy Quest', sub: 'L’académie des héros', img: 'gu/academy.jpg', col: '#3b30f0', soon: true },
+  { id: 'city', name: 'Smart City', sub: 'Construis ta ville', img: 'gu/city.jpg', col: '#19b36b', soon: true },
+  { id: 'mind', name: 'Mind Breakers', sub: 'Le monde des énigmes', img: 'gu/mind.jpg', col: '#ff8a1c', soon: true },
+]
+function guToast(t) { const el = h('div', { className: 'gu-toast' }, t); document.body.append(el); setTimeout(() => el.remove(), 2600) }
+
+function universePage() {
+  stopVoice(); closeSheet?.()
+  const decks = guDecks(), deck = guDeck()
+  if (!deck) { mount(h('button', { className: 'back', onclick: () => home() }, '‹ Accueil'), h('div', { className: 'card' }, h('p', {}, 'Ajoute d’abord un cours : les jeux utilisent tes devoirs.'))); return }
+  mount(h('div', { className: 'gu' },
+    h('button', { className: 'back gu-back', onclick: () => home() }, '‹ Accueil'),
+    h('p', { className: 'gu-kick' }, 'Gaming Universe'),
+    h('h1', { className: 'gu-title' }, 'L’univers du savoir'),
+    h('div', { className: 'gu-xp' }, h('b', {}, `Niveau ${guLevel()}`), h('div', { className: 'gu-bar' }, h('i', { style: `width:${guXpIn() / 1.2}%` })), h('small', {}, `${guXpIn()} / 120 XP`)),
+    h('div', { className: 'gu-step' }, h('span', {}, '1'), h('b', {}, 'Choisis ton devoir')),
+    h('div', { className: 'gu-decks' }, decks.map((d) => h('button', { className: 'gu-deck' + (d.id === deck.id ? ' on' : '') + (d.err ? ' err' : ''), onclick: () => { GU().deck = d.id; store(); universePage() } },
+      h('b', {}, d.t), h('small', {}, d.err ? `${d.qs.length} notions à retravailler` : `${d.qs.length} questions`)))),
+    h('div', { className: 'gu-step' }, h('span', {}, '2'), h('b', {}, 'Choisis ton jeu')),
+    h('p', { className: 'gu-note' }, `Tous les jeux utilisent : « ${deck.t} »`),
+    h('div', { className: 'gu-portals' }, GU_GAMES.map((g) => h('button', { className: 'gu-portal' + (g.soon ? ' soon' : ''), style: `--c:${g.col}`, onclick: () => g.soon ? guToast(`${g.name} arrive bientôt : il est en construction.`) : g.open(deck) },
+      h('img', { src: g.img, alt: '', loading: 'lazy' }),
+      h('span', { className: 'gu-pname' }, h('b', {}, g.name), h('small', {}, g.soon ? 'En construction · bientôt' : g.sub)))))))
+  if (save.sound) speak([`Choisis ton devoir, puis ton jeu.`])
+}
+
+// ═════════ JEU 1 : SQUISHY LAB ═════════
+const SQ_LOOKS = [
+  { id: 'lilas', name: 'Lilas', lv: 1, c: ['#fbf3ff', '#cda4ff', '#8f5be6'] },
+  { id: 'menthe', name: 'Menthe', lv: 2, c: ['#f0fff8', '#8de8c3', '#2fae80'] },
+  { id: 'peche', name: 'Pêche', lv: 3, c: ['#fff6ef', '#ffbd94', '#f07a4a'] },
+  { id: 'glacier', name: 'Glacier', lv: 4, c: ['#f2fbff', '#9fd9ff', '#3a8fe0'] },
+  { id: 'galaxie', name: 'Galaxie', lv: 5, c: ['#fde6ff', '#b07bff', '#3b2a9e'], stars: true },
+  { id: 'arc', name: 'Arc-en-ciel', lv: 6, c: ['#fffbe6', '#ff9ad5', '#7b6bff'], rainbow: true },
+]
+const SQ_ACC = [{ id: 'aucun', name: 'Rien', lv: 1 }, { id: 'noeud', name: 'Nœud', lv: 2 }, { id: 'lunettes', name: 'Lunettes', lv: 3 }, { id: 'couronne', name: 'Couronne', lv: 4 }, { id: 'ailes', name: 'Ailes', lv: 5 }]
+const sqLevel = () => 1 + Math.floor((GU().sq.m || []).length / 6)
+const sqLook = () => SQ_LOOKS.find((l) => l.id === GU().sq.look && l.lv <= sqLevel()) || SQ_LOOKS[0]
+const sqAcc = () => SQ_ACC.find((a) => a.id === GU().sq.acc && a.lv <= sqLevel()) || SQ_ACC[0]
+
+// Le squishy : un corps mou (24 points reliés par des ressorts) qui se déforme sous le doigt
+function sqBody(x, y, R) { return { x, y, R, pts: Array.from({ length: 28 }, () => ({ r: R, v: 0 })), press: null, amt: 0, str: null, mood: 'idle', moodT: 0, look: { x: 0, y: 0 }, blink: 0, jig: 0 } }
+function sqStep(s, dt) {
+  const n = s.pts.length
+  s.amt += ((s.press ? 1 : 0) - s.amt) * Math.min(1, dt * 9)
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, p = s.pts[i]
+    let tgt = s.R * (1 + s.jig * Math.sin(a * 3 + performance.now() / 90) * .06)
+    if (s.press) { const pa = Math.atan2(s.press.y - s.y, s.press.x - s.x), c = Math.cos(a - pa); tgt += c > 0 ? -s.R * .42 * s.amt * c * c : s.R * .14 * s.amt }
+    else if (s.amt > .02) tgt += s.R * .08 * s.amt
+    if (s.str) { const sa = Math.atan2(s.str.y, s.str.x), len = Math.min(s.R * 1.3, Math.hypot(s.str.x, s.str.y)), c = Math.cos(a - sa); tgt += c > 0 ? len * c ** 4 : -len * .08 }
+    p.v += (tgt - p.r) * .28; p.v *= .8; p.r += p.v
+  }
+  s.jig *= .96; if (s.moodT > 0 && (s.moodT -= dt) <= 0) s.mood = 'idle'
+  s.blink = (s.blink + dt) % 4
+}
+function sqPoint(s, i) { const n = s.pts.length, a = i / n * Math.PI * 2, r = s.pts[i % n].r; let y = s.y + Math.sin(a) * r * .86; const fl = s.y + s.R * .72; if (y > fl) y = fl + (y - fl) * .25; return [s.x + Math.cos(a) * r, y] }
+function sqDraw(ctx, s, look, acc, t) {
+  const L = look || SQ_LOOKS[0], n = s.pts.length, R = s.R
+  ctx.save()
+  ctx.fillStyle = 'rgba(80,40,140,.18)'; ctx.beginPath(); ctx.ellipse(s.x, s.y + R * .8, R * (1.05 + s.amt * .2), R * .14, 0, 0, 7); ctx.fill()
+  if (acc.id === 'ailes') for (const sd of [-1, 1]) { const f = Math.sin(t * 6) * .25; ctx.save(); ctx.translate(s.x + sd * R * .75, s.y - R * .2); ctx.rotate(sd * (.5 + f)); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.strokeStyle = '#d9c4ff'; ctx.lineWidth = 3
+    ctx.beginPath(); ctx.ellipse(sd * R * .35, -R * .1, R * .45, R * .22, sd * -.3, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(sd * R * .25, R * .12, R * .3, R * .15, sd * -.6, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore() }
+  const grad = () => { const g = ctx.createRadialGradient(s.x - R * .35, s.y - R * .45, R * .1, s.x, s.y, R * 1.25); g.addColorStop(0, L.c[0]); g.addColorStop(.45, L.c[1]); g.addColorStop(1, L.c[2]); return g }
+  // oreilles
+  for (const ia of [Math.round(n * .63), Math.round(n * .87)]) { const [ex, ey] = sqPoint(s, ia); ctx.fillStyle = grad(); ctx.beginPath(); ctx.arc(ex, ey + R * .05, R * .26, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,170,210,.55)'; ctx.beginPath(); ctx.arc(ex, ey + R * .07, R * .13, 0, 7); ctx.fill() }
+  // corps en gelée
+  const body = new Path2D(); let p0 = sqPoint(s, 0), pl = sqPoint(s, n - 1); body.moveTo((p0[0] + pl[0]) / 2, (p0[1] + pl[1]) / 2)
+  for (let i = 0; i < n; i++) { const a = sqPoint(s, i), b = sqPoint(s, i + 1); body.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) }
+  body.closePath(); ctx.save(); ctx.shadowColor = L.c[1]; ctx.shadowBlur = 30; ctx.fillStyle = grad(); ctx.fill(body); ctx.restore()
+  ctx.save(); ctx.clip(body)
+  if (L.rainbow) { const g = ctx.createLinearGradient(s.x - R, 0, s.x + R, 0); ['#ff8ad8', '#ffd36b', '#8dffc2', '#7ec8ff', '#b78bff'].forEach((c, i) => g.addColorStop(i / 4, c)); ctx.globalAlpha = .35; ctx.fillStyle = g; ctx.fillRect(s.x - R * 1.5, s.y - R * 1.5, R * 3, R * 3); ctx.globalAlpha = 1 }
+  for (let i = 0; i < (L.stars ? 26 : 12); i++) { const a = i * 2.39, rr = R * (.2 + (i * 37 % 70) / 100); ctx.fillStyle = `rgba(255,255,255,${.35 + .35 * Math.sin(t * 2 + i)})`; ctx.beginPath(); ctx.arc(s.x + Math.cos(a) * rr * .9, s.y + Math.sin(a) * rr * .7, L.stars ? 1.6 : 2.2, 0, 7); ctx.fill() }
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(s.x - R * .42, s.y - R * .5, R * .28, R * .14, -.6, 0, 7); ctx.fill()
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.arc(s.x + R * .55, s.y + R * .25, R * .12, 0, 7); ctx.fill()
+  ctx.restore()
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.stroke(body)
+  // visage
+  const sq = s.amt, fy = s.y - R * .02 + sq * R * .08, ex = R * .32, mood = s.mood
+  const lx = Math.max(-1, Math.min(1, s.look.x)) * R * .05, ly = Math.max(-1, Math.min(1, s.look.y)) * R * .04
+  ctx.fillStyle = 'rgba(255,120,170,.45)'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s.x + sd * R * .52, fy + R * .22, R * .13, R * .07, 0, 0, 7); ctx.fill() }
+  ctx.strokeStyle = '#2a1650'; ctx.fillStyle = '#2a1650'; ctx.lineWidth = R * .07; ctx.lineCap = 'round'
+  for (const sd of [-1, 1]) {
+    const cx = s.x + sd * ex, cy = fy
+    if (sq > .45 || mood === 'happy') { ctx.beginPath(); if (mood === 'happy') ctx.arc(cx, cy + R * .04, R * .1, Math.PI * 1.1, Math.PI * 1.9); else { ctx.moveTo(cx - sd * R * .1, cy - R * .08); ctx.lineTo(cx + sd * R * .04, cy); ctx.lineTo(cx - sd * R * .1, cy + R * .08) } ctx.stroke() }
+    else if (mood === 'dizzy') { ctx.lineWidth = R * .04; ctx.beginPath(); for (let k = 0; k < 18; k++) { const a = k * .7 + t * 6 * sd, r = k * .007 * R; ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r) } ctx.stroke(); ctx.lineWidth = R * .07 }
+    else if (s.blink > 3.85) { ctx.beginPath(); ctx.moveTo(cx - R * .1, cy); ctx.lineTo(cx + R * .1, cy); ctx.stroke() }
+    else { ctx.beginPath(); ctx.ellipse(cx + lx, cy + ly, R * .11, R * .14, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + lx - R * .035, cy + ly - R * .05, R * .045, 0, 7); ctx.arc(cx + lx + R * .04, cy + ly + R * .04, R * .02, 0, 7); ctx.fill(); ctx.fillStyle = '#2a1650' }
+  }
+  const my = fy + R * .26
+  if (sq > .45 || mood === 'wow') { ctx.beginPath(); ctx.ellipse(s.x, my, R * .08, R * .1, 0, 0, 7); ctx.fill() }
+  else if (mood === 'dizzy' || mood === 'sad') { ctx.lineWidth = R * .05; ctx.beginPath(); ctx.moveTo(s.x - R * .12, my + R * .04); ctx.quadraticCurveTo(s.x - R * .04, my - R * .06, s.x, my + R * .02); ctx.quadraticCurveTo(s.x + R * .06, my + R * .08, s.x + R * .12, my - R * .02); ctx.stroke() }
+  else { ctx.beginPath(); ctx.moveTo(s.x - R * .14, my - R * .03); ctx.quadraticCurveTo(s.x, my + R * .2, s.x + R * .14, my - R * .03); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ff6f9c'; ctx.beginPath(); ctx.ellipse(s.x, my + R * .07, R * .06, R * .035, 0, 0, 7); ctx.fill() }
+  // accessoires
+  const [tx, ty] = sqPoint(s, Math.round(n * .75))
+  if (acc.id === 'noeud') { const [bx, by] = sqPoint(s, Math.round(n * .66)); ctx.fillStyle = '#ff4fa3'; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + sd * R * .26, by - R * .14); ctx.lineTo(bx + sd * R * .26, by + R * .14); ctx.fill() } ctx.beginPath(); ctx.arc(bx, by, R * .07, 0, 7); ctx.fill() }
+  if (acc.id === 'lunettes') { ctx.strokeStyle = '#ff3ea5'; ctx.lineWidth = R * .045; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(s.x + sd * ex, fy, R * .19, 0, 7); ctx.stroke() } ctx.beginPath(); ctx.moveTo(s.x - ex + R * .19, fy); ctx.lineTo(s.x + ex - R * .19, fy); ctx.stroke() }
+  if (acc.id === 'couronne') { ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#e0a800'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx - R * .3, ty - R * .02); ctx.lineTo(tx - R * .3, ty - R * .3); ctx.lineTo(tx - R * .15, ty - R * .15); ctx.lineTo(tx, ty - R * .38); ctx.lineTo(tx + R * .15, ty - R * .15); ctx.lineTo(tx + R * .3, ty - R * .3); ctx.lineTo(tx + R * .3, ty - R * .02); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff4fa3'; ctx.beginPath(); ctx.arc(tx, ty - R * .14, R * .05, 0, 7); ctx.fill() }
+  ctx.restore()
+}
+const sqIn = (s, x, y) => Math.hypot(x - s.x, (y - s.y) / .86) < s.R * 1.1
+// Petits sons du labo (générés en direct)
+function sqSnd(k) { const ac = runAudio(); if (!ac) return; const t = ac.currentTime
+  if (k === 'squish') { SFX.noise(ac, .18, 380, 1.5, .22); SFX.tone(ac, 320, 170, .2, 'sine', .14) }
+  if (k === 'pop') SFX.tone(ac, 700, 1500, .09, 'sine', .2)
+  if (k === 'boing') { SFX.tone(ac, 180, 520, .18, 'sine', .2); SFX.tone(ac, 520, 260, .25, 'sine', .14, t + .16) }
+  if (k === 'charge') SFX.tone(ac, 300, 900, .5, 'triangle', .08)
+  if (k === 'magic') [784, 988, 1175, 1568].forEach((f, i) => SFX.tone(ac, f, f * 1.01, .22, 'sine', .15, t + i * .06))
+  if (k === 'wave') { SFX.noise(ac, .5, 900, .6, .3); SFX.tone(ac, 220, 880, .4, 'sawtooth', .06) }
+  if (k === 'oops') { SFX.tone(ac, 420, 240, .3, 'triangle', .18) }
+}
+
+function squishyHome(deck) {
+  stopVoice(); closeSheet?.()
+  deck = deck || guDeck(); const g = GU().sq, lv = sqLevel(), m = (g.m || []).length
+  const cv = h('canvas', { className: 'sq-preview' }), ctx = cv.getContext('2d')
+  const W = 320, H = 230, dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr
+  const s = sqBody(W / 2, H * .52, 70); let alive = true, last = performance.now()
+  const P = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H } }
+  cv.onpointerdown = (e) => { const p = P(e); if (sqIn(s, p.x, p.y)) { s.press = p; sqSnd('squish') } }
+  cv.onpointermove = (e) => { const p = P(e); s.look = { x: (p.x - s.x) / 60, y: (p.y - s.y) / 60 }; if (s.press) s.press = p }
+  cv.onpointerup = cv.onpointerleave = () => { if (s.press) { s.press = null; s.jig = 1; s.mood = 'happy'; s.moodT = .8; sqSnd('boing') } }
+  const loop = (now) => { if (!alive || !cv.isConnected) return; const dt = Math.min(.05, (now - last) / 1000); last = now; sqStep(s, dt)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); sqDraw(ctx, s, sqLook(), sqAcc(), now / 1000); requestAnimationFrame(loop) }
+  requestAnimationFrame(loop)
+  const pick = (arr, cur, set) => h('div', { className: 'sq-picks' }, arr.map((o) => h('button', { className: 'sq-pick' + (cur === o.id ? ' on' : '') + (o.lv > lv ? ' lock' : ''), onclick: () => { if (o.lv > lv) return guToast(`Débloqué au niveau ${o.lv} de ton squishy.`); set(o.id); store(); squishyHome(deck) } },
+    o.c ? h('i', { style: `background:radial-gradient(circle at 35% 30%,${o.c[0]},${o.c[1]} 50%,${o.c[2]})` }) : null, h('span', {}, o.name), h('small', {}, o.lv > lv ? `Niveau ${o.lv}` : cur === o.id ? 'Choisi' : 'Choisir'))))
+  mount(h('div', { className: 'sq-home' },
+    h('button', { className: 'back', onclick: () => { alive = false; universePage() } }, '‹ Gaming Universe'),
+    h('img', { className: 'sq-banner', src: 'gu/squishy.jpg', alt: 'Squishy Lab' }),
+    h('div', { className: 'card sq-me' }, cv, h('p', { className: 'sq-tip' }, 'Presse-le avec ton doigt !'),
+      h('div', { className: 'gu-xp' }, h('b', {}, `Squishy niveau ${lv}`), h('div', { className: 'gu-bar' }, h('i', { style: `width:${(m % 6) / 6 * 100}%` })), h('small', {}, `${m % 6} / 6 notions pour évoluer`))),
+    h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'Mission du jour'), h('h2', {}, deck.t),
+      h('p', {}, 'Ton squishy a besoin de tes devoirs pour ouvrir les salles du labo : compression, étirement, malaxage et bocaux.'),
+      h('button', { className: 'btn', onclick: () => { alive = false; squishyGame(deck) } }, ...ib('play', 'Lancer la mission · 8 défis'))),
+    h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'Salle des évolutions · couleurs'), pick(SQ_LOOKS, sqLook().id, (v) => GU().sq.look = v),
+      h('p', { className: 'kicker', style: 'margin-top:14px' }, 'Accessoires'), pick(SQ_ACC, sqAcc().id, (v) => GU().sq.acc = v),
+      h('p', { style: 'color:var(--dim);font-size:14px' }, 'Ton squishy évolue quand tu maîtrises de nouvelles notions (bonne réponse du premier coup), pas quand tu joues longtemps.')),
+    h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'Les salles du labo'),
+      h('ul', { className: 'sq-rooms' },
+        h('li', {}, h('b', {}, 'Compression : '), 'presse le squishy pour charger son énergie, puis éclate la bonne bulle-réponse.'),
+        h('li', {}, h('b', {}, 'Étirement : '), 'tire le bras du squishy d’un mot jusqu’à sa paire.'),
+        h('li', {}, h('b', {}, 'Malaxage : '), 'frotte le squishy pour libérer les morceaux, puis remets-les dans l’ordre.'),
+        h('li', {}, h('b', {}, 'Bocaux : '), 'lance le squishy dans le bon bocal.')))))
+}
+
+function squishyGame(deck) {
+  stopVoice()
+  const list = guPick(deck, 8)
+  if (!list.length) return guToast('Pas assez de questions dans ce devoir.')
+  const look = sqLook(), acc = sqAcc()
+  const wrap = h('div', { id: 'sqlab' }), cv = h('canvas'), ctx = cv.getContext('2d'), ui = h('div', { className: 'sq-ui' })
+  const dots = h('div', { className: 'sq-dots' }), qbox = h('div', { className: 'sq-q' })
+  wrap.append(cv, ui, h('div', { className: 'sq-hud' }, h('button', { className: 'sq-x', onclick: () => quit() }, '✕'), dots, h('span', { className: 'sq-xp' }, '')), qbox)
+  document.body.append(wrap)
+  let W = 0, H = 0, dpr = 1
+  const fit = () => { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px' }
+  fit(); addEventListener('resize', fit)
+  const s = sqBody(W / 2, H * .6, Math.min(W, H) * .17)
+  const fx = [], rings = []
+  const burst = (x, y, n, cols) => { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 120 + Math.random() * 380; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: 1, col: cols[i % cols.length], r: 3 + Math.random() * 6, star: Math.random() < .35 }) } }
+  let alive = true, last = performance.now(), i = 0, first = 0, done = 0, xp = 0, tries = 0
+  const queue = [...list], total = list.length, seenWrong = new Set(), mastered = []
+  let mode = null      // l'état du défi en cours
+  const ROOMS = { qcm: ['Salle de compression', ['#efe4ff', '#ffd9f0']], pair: ['Salle d’étirement', ['#ddfff1', '#e4ecff']], ord: ['Salle de malaxage', ['#fff0e2', '#ffe0f0']], tri: ['Salle des bocaux', ['#e2f4ff', '#f0e6ff']] }
+  const bg = (t) => { const r = ROOMS[mode?.k || 'qcm'][1], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, r[0]); g.addColorStop(1, r[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    for (let k = 0; k < 14; k++) { const x = (k * 97 + t * 8 * (k % 3 + 1)) % (W + 80) - 40, y = H * .12 + (k * 53 % 100) / 100 * H * .7 + Math.sin(t + k) * 10; ctx.fillStyle = `rgba(255,255,255,${.25 + (k % 4) * .08})`; ctx.beginPath(); ctx.arc(x, y, 10 + k % 5 * 7, 0, 7); ctx.fill() }
+    const ty = H * .6 + s.R * .72; const tg = ctx.createLinearGradient(0, ty, 0, H); tg.addColorStop(0, 'rgba(255,255,255,.9)'); tg.addColorStop(1, 'rgba(230,210,255,.9)'); ctx.fillStyle = tg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-20, ty, W + 40, H, 30) : ctx.rect(-20, ty, W + 40, H); ctx.fill() }
+  const P = (e) => ({ x: e.clientX, y: e.clientY })
+  const say = (t) => { if (save.sound) speak(Array.isArray(t) ? t : [t]) }
+  const setQ = (room, how, q) => { qbox.replaceChildren(h('p', { className: 'sq-room' }, room), h('div', { className: 'sq-qt' }, q), h('p', { className: 'sq-how' }, how)) }
+  const drawDots = () => dots.replaceChildren(...Array.from({ length: total }, (_, k) => h('i', { className: k < done ? 'on' : k === done ? 'cur' : '' })))
+  const hint = (ch, n) => { const t = n >= 2 && ch.why ? `Regarde bien : ${ch.why}` : ch.hint || 'Pas grave ! Relis bien la question et essaie encore.'
+    const el = h('div', { className: 'sq-hint' }, h('b', {}, n >= 2 ? 'L’explication' : 'Un indice'), h('p', {}, t)); ui.append(el); setTimeout(() => el.remove(), 5200); say(t) }
+  const fail = (ch) => { tries++; s.mood = 'dizzy'; s.moodT = 1.3; s.jig = 1; sqSnd('oops'); navigator.vibrate?.(60); hint(ch, tries) }
+  const win = (ch) => {
+    const ok1 = tries === 0
+    if (ok1) { first++; xp += 15; if (!mastered.includes(ch.id)) mastered.push(ch.id) } else if (!seenWrong.has(ch.id)) { seenWrong.add(ch.id); queue.push(ch) }    // la notion ratée revient à la fin
+    guResult(ch, ok1); s.mood = 'happy'; s.moodT = 1.4; s.jig = 1.2; sqSnd('wave'); setTimeout(() => sqSnd('magic'), 150)
+    rings.push({ x: s.x, y: s.y, r: s.R, life: 1 }, { x: s.x, y: s.y, r: s.R * .6, life: 1.25 }); burst(s.x, s.y - s.R * .3, 46, [look.c[1], '#ffd23f', '#fff', '#ff8ad8'])
+    const el = h('div', { className: 'sq-win' }, ok1 ? 'Passage ouvert ! +15 XP' : 'Bien rattrapé !'); ui.append(el); setTimeout(() => el.remove(), 1300)
+    done++; drawDots(); mode = { k: mode.k, wait: true }; setTimeout(() => next(), 1500)
+  }
+  function next() {
+    ui.replaceChildren(); s.press = null; s.str = null; tries = 0
+    if (!queue.length) return finish()
+    const ch = queue.shift(); mode = { k: ch.k, ch }; s.x = W / 2; s.y = H * .6
+    if (ch.k === 'qcm') startQcm(ch); else if (ch.k === 'pair') startPair(ch); else if (ch.k === 'ord') startOrd(ch); else startTri(ch)
+  }
+  // A. Compression + bulles de savoir
+  function startQcm(ch) {
+    mode.energy = 0; mode.ready = false
+    setQ(ROOMS.qcm[0], 'Presse longtemps le squishy pour charger son énergie !', ch.q); say([ch.q, 'Presse le squishy pour charger son énergie.'])
+    mode.onFull = () => {
+      mode.ready = true; sqSnd('magic'); qbox.querySelector('.sq-how').textContent = 'Éclate la bulle de la bonne réponse.'
+      const spots = [[.22, .36], [.78, .36], [.5, .25]].map(([x, y]) => [x * W, Math.max(y * H, qbox.getBoundingClientRect().bottom + 70)])
+      ch.opts.forEach((o, k) => { const b = h('button', { className: 'sq-bubble', style: `left:${spots[k][0]}px;top:${spots[k][1]}px;animation-delay:${-k * .7}s` }, h('span', {}, o))
+        b.onclick = () => { if (mode.ch !== ch || mode.wait) return; const r = b.getBoundingClientRect()
+          if (o === ch.good) { sqSnd('pop'); burst(r.left + r.width / 2, r.top + r.height / 2, 24, ['#fff', look.c[1]]); b.classList.add('right'); setTimeout(() => win(ch), 250) }
+          else { sqSnd('pop'); b.classList.add('wrong'); setTimeout(() => b.remove(), 400); fail(ch) } }
+        ui.append(b) })
+      say(['Les réponses possibles :', ...ch.opts])
+    }
+  }
+  // B. Étirement : relier les paires avec le bras élastique du squishy
+  function startPair(ch) {
+    const L = ch.p.map((x) => x[0]), Rr = shuffle(ch.p.map((x) => x[1])); mode.links = []; mode.left = new Set()
+    setQ(ROOMS.pair[0], 'Pose le doigt sur une case de gauche et tire jusqu’à sa paire à droite.', ch.q || 'Relie chaque élément à sa paire.'); say([ch.q || 'Relie chaque élément à sa paire.', 'Tire le bras du squishy d’une case à gauche jusqu’à sa paire à droite.'])
+    s.y = H * .86; s.R0 = s.R
+    const col = h('div', { className: 'sq-pairs' }), cl = h('div', {}), cr = h('div', {})
+    L.forEach((t, k) => { const b = h('div', { className: 'sq-card', 'data-l': k }, t); b.onpointerdown = (e) => { if (mode.left.has(k) || mode.wait) return; e.preventDefault(); const r = b.getBoundingClientRect(); mode.drag = { k, el: b, x0: r.right - 6, y0: r.top + r.height / 2, x: e.clientX, y: e.clientY }; sqSnd('squish') }; cl.append(b) })
+    Rr.forEach((t, k) => cr.append(h('div', { className: 'sq-card r', 'data-r': t }, t)))
+    col.append(cl, cr); ui.append(col); col.style.top = qbox.getBoundingClientRect().bottom + 12 + 'px'
+    mode.move = (p) => { if (mode.drag) { mode.drag.x = p.x; mode.drag.y = p.y; s.str = { x: p.x - s.x, y: p.y - s.y } } }
+    mode.up = (p) => { const d = mode.drag; if (!d) return; mode.drag = null; s.str = null
+      const el = document.elementFromPoint(p.x, p.y)?.closest?.('[data-r]')
+      if (!el) { sqSnd('boing'); return }
+      if (el.dataset.r === ch.p[d.k][1]) { sqSnd('pop'); const r = el.getBoundingClientRect(); mode.links.push({ a: [d.x0, d.y0], b: [r.left + 6, r.top + r.height / 2] }); mode.left.add(d.k); d.el.classList.add('done'); el.classList.add('done'); burst(r.left, r.top + r.height / 2, 14, ['#fff', look.c[1]])
+        if (mode.left.size === L.length) win(ch) }
+      else { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); fail(ch) } }
+  }
+  // C. Malaxage : frotter pour libérer les morceaux, puis les remettre dans l'ordre
+  function startOrd(ch) {
+    mode.rub = 0; mode.freed = 0; mode.next = 0; mode.frags = shuffle(ch.it.map((t, k) => ({ t, k })))
+    setQ(ROOMS.ord[0], 'Frotte le squishy avec ton doigt pour libérer les morceaux.', ch.q); say([ch.q, 'Malaxe le squishy en le frottant avec ton doigt pour libérer les morceaux.'])
+    s.y = H * .5
+    const pool = h('div', { className: 'sq-pool' }), line = h('div', { className: 'sq-line' }, ch.it.map((_, k) => h('i', {}, String(k + 1))))
+    ui.append(pool, line); mode.pool = pool; mode.line = line; s.y = Math.max(H * .45, qbox.getBoundingClientRect().bottom + s.R * 1.3)
+    mode.release = () => { const f = mode.frags[mode.freed++]; sqSnd('pop'); burst(s.x, s.y, 10, ['#fff', look.c[1]])
+      const b = h('button', { className: 'sq-frag' }, f.t); b.onclick = () => { if (mode.wait) return
+        if (f.k === mode.next) { sqSnd('pop'); const slot = line.children[mode.next]; slot.replaceWith(h('b', { className: 'sq-slot' }, f.t)); b.remove(); mode.next++; if (mode.next === ch.it.length) win(ch) }
+        else { b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); fail(ch) } }
+      pool.append(b)
+      if (mode.freed === mode.frags.length) { qbox.querySelector('.sq-how').textContent = 'Touche les morceaux dans le bon ordre : d’abord le premier.'; say('Maintenant, touche les morceaux dans le bon ordre.') } }
+  }
+  // D. Bocaux : lancer le squishy dans la bonne catégorie
+  function startTri(ch) {
+    mode.idx = 0
+    const jars = h('div', { className: 'sq-jars' }, ch.b.map((b, k) => h('button', { className: 'sq-jar', 'data-j': k, onclick: () => mode.choose?.(k) }, h('span', {}, b))))
+    const tag = h('div', { className: 'sq-tag' }); ui.append(tag, jars); s.y = H * .5; tag.style.top = qbox.getBoundingClientRect().bottom + 10 + 'px'
+    const show = () => { const it = ch.it[mode.idx]; tag.textContent = it[0]; setQ(ROOMS.tri[0], 'Fais glisser le squishy jusqu’au bon bocal (ou touche le bocal).', ch.q + ` (${mode.idx + 1}/${ch.it.length})`); tag.style.top = qbox.getBoundingClientRect().bottom + 12 + 'px'; s.y = Math.max(H * .5, qbox.getBoundingClientRect().bottom + 70 + s.R * 1.2); say([ch.q, it[0]]) }
+    mode.choose = (k) => { if (mode.wait || mode.fly) return; const it = ch.it[mode.idx], jar = jars.children[k].getBoundingClientRect()
+      if (k === it[1]) { sqSnd('boing'); mode.fly = { x0: s.x, y0: s.y, x1: jar.left + jar.width / 2, y1: jar.top, t: 0, ok: true } }
+      else { s.x = W / 2; s.y = H * .5; jars.children[k].classList.add('shake'); setTimeout(() => jars.children[k].classList.remove('shake'), 400); fail(ch) } }
+    mode.land = () => { burst(s.x, s.y, 26, ['#7ec8ff', '#fff', look.c[1]]); sqSnd('pop'); mode.idx++; s.x = W / 2; s.y = H * .5; s.jig = 1
+      if (mode.idx >= ch.it.length) { win(ch); tag.remove() } else show() }
+    mode.dragSq = true; show()
+  }
+  // Le doigt sur l'écran
+  cv.onpointerdown = (e) => { const p = P(e); if (!mode || mode.wait) return
+    if (mode.k === 'qcm' && !mode.ready && sqIn(s, p.x, p.y)) { s.press = p; sqSnd('squish'); sqSnd('charge') }
+    if (mode.k === 'ord' && sqIn(s, p.x, p.y)) { s.press = p; mode.rubAt = p; sqSnd('squish') }
+    if (mode.k === 'tri' && sqIn(s, p.x, p.y) && !mode.fly) { mode.held = { dx: s.x - p.x, dy: s.y - p.y }; s.press = p } }
+  const onMove = (e) => { const p = P(e); s.look = { x: (p.x - s.x) / 80, y: (p.y - s.y) / 80 }; if (!mode) return
+    mode.move?.(p)
+    if (s.press && mode.k !== 'tri') s.press = p
+    if (mode.k === 'ord' && mode.rubAt && mode.freed < mode.frags.length) { mode.rub += Math.hypot(p.x - mode.rubAt.x, p.y - mode.rubAt.y); mode.rubAt = p; s.jig = Math.min(1.2, s.jig + .05); if (mode.rub > 240) { mode.rub = 0; mode.release() } }
+    if (mode.held) { s.x = p.x + mode.held.dx; s.y = p.y + mode.held.dy; s.press = p } }
+  const onUp = (e) => { const p = P(e); if (!mode) return
+    mode.up?.(p)
+    if (s.press) { s.press = null; s.jig = 1; sqSnd('boing') }
+    mode.rubAt = null
+    if (mode.held) { mode.held = null; const el = document.elementFromPoint(p.x, p.y)?.closest?.('[data-j]'); if (el) mode.choose(+el.dataset.j); else { s.x = W / 2; s.y = H * .5 } } }
+  addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp)
+  // La boucle d'animation
+  const loop = (now) => {
+    if (!alive) return
+    const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now
+    if (mode?.k === 'qcm' && !mode.ready && s.press) { mode.energy = Math.min(1, mode.energy + dt / 1.1); if (mode.energy >= 1) { s.press = null; s.jig = 1.3; mode.onFull() } }
+    if (mode?.fly) { const f = mode.fly; f.t += dt * 2.2; const k = Math.min(1, f.t); s.x = f.x0 + (f.x1 - f.x0) * k; s.y = f.y0 + (f.y1 - f.y0) * k - Math.sin(k * Math.PI) * 120; if (k >= 1) { mode.fly = null; mode.land() } }
+    sqStep(s, dt)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); bg(t)
+    for (const l of mode?.links || []) { ctx.strokeStyle = look.c[1]; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.globalAlpha = .9; ctx.beginPath(); ctx.moveTo(...l.a); ctx.quadraticCurveTo((l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2 + 18, ...l.b); ctx.stroke(); ctx.globalAlpha = 1 }
+    if (mode?.drag) { const d = mode.drag, g = ctx.createLinearGradient(s.x, s.y, d.x, d.y); g.addColorStop(0, look.c[2]); g.addColorStop(1, look.c[1]); ctx.strokeStyle = g; ctx.lineCap = 'round'
+      const len = Math.hypot(d.x - s.x, d.y - s.y); ctx.lineWidth = Math.max(10, 34 - len / 18); ctx.beginPath(); ctx.moveTo(s.x, s.y - s.R * .3); ctx.quadraticCurveTo(d.x0, d.y0, d.x, d.y); ctx.stroke()
+      ctx.fillStyle = look.c[1]; ctx.beginPath(); ctx.arc(d.x, d.y, 16, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(d.x - 4, d.y - 5, 5, 0, 7); ctx.fill() }
+    if (mode?.k === 'ord') for (let k = mode.freed; k < (mode.frags?.length || 0); k++) { const a = k * 2.2 + t * 1.5, rr = s.R * .45; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16, 6) : ctx.rect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16); ctx.fill() }
+    sqDraw(ctx, s, look, acc, t)
+    if (mode?.k === 'ord' && mode.freed < (mode.frags?.length || 0)) { ctx.globalAlpha = .55; for (let k = mode.freed; k < mode.frags.length; k++) { const a = k * 2.2 + t * 1.5, rr = s.R * .45; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16, 6) : ctx.rect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16); ctx.fill() } ctx.globalAlpha = 1 }
+    if (mode?.k === 'qcm' && !mode.ready) { const e = mode.energy || 0; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(s.x, s.y, s.R * 1.35, -Math.PI / 2, Math.PI * 1.5); ctx.stroke()
+      const g = ctx.createLinearGradient(s.x - s.R, 0, s.x + s.R, 0); g.addColorStop(0, '#ff4fa3'); g.addColorStop(1, '#ffd23f'); ctx.strokeStyle = g; ctx.shadowColor = '#ff4fa3'; ctx.shadowBlur = 18 * e; ctx.beginPath(); ctx.arc(s.x, s.y, s.R * 1.35, -Math.PI / 2, -Math.PI / 2 + e * Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0
+      if (!s.press && e < .05) { const k = (t * 1.2) % 1; ctx.strokeStyle = `rgba(255,79,163,${1 - k})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(s.x, s.y, s.R * (1.1 + k * .5), 0, 7); ctx.stroke(); ctx.fillStyle = '#5b2a9e'; ctx.font = '800 15px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Presse-moi !', s.x, s.y + s.R * 1.6) } }
+    if (mode?.k === 'ord' && mode.freed < (mode.frags?.length || 0) && !mode.rubAt) { ctx.fillStyle = '#7a3d12'; ctx.font = '800 15px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Frotte-moi ! ↔', s.x, s.y + s.R * 1.45) }
+    for (let k = rings.length - 1; k >= 0; k--) { const r = rings[k]; r.life -= dt * 1.3; r.r += dt * 520; if (r.life <= 0) { rings.splice(k, 1); continue } ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, r.life)})`; ctx.lineWidth = 8 * r.life; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke() }
+    for (let k = fx.length - 1; k >= 0; k--) { const f = fx[k]; f.life -= dt * 1.1; f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.life <= 0) { fx.splice(k, 1); continue } ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.fillStyle = f.col
+      if (f.star) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.life * 6); ctx.beginPath(); for (let j = 0; j < 10; j++) { const rr = j % 2 ? f.r * .45 : f.r * 1.2; ctx.lineTo(Math.cos(j * Math.PI / 5) * rr, Math.sin(j * Math.PI / 5) * rr) } ctx.fill(); ctx.restore() } else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill() } ctx.globalAlpha = 1 }
+    requestAnimationFrame(loop)
+  }
+  function cleanup() { alive = false; stopVoice(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); removeEventListener('resize', fit); wrap.remove() }
+  function quit() { cleanup(); squishyHome(deck) }
+  function finish() {
+    const n20 = Math.round(20 * first / total), lv0 = sqLevel()
+    const g = GU().sq; g.games = (g.games || 0) + 1; for (const id of mastered) if (!g.m.includes(id)) g.m.push(id)
+    const rw = earn(n20, 'squishy:' + deck.id, false, first === total); store()
+    const lv1 = sqLevel(); cleanup(); confetti(40); beep([523, 659, 784, 1047])
+    const missed = list.filter((c) => seenWrong.has(c.id))
+    mount(h('div', { className: 'sq-home' },
+      h('div', { className: 'card sq-end' }, h('p', { className: 'kicker' }, 'Mission terminée'), h('h1', {}, `${first} / ${total} du premier coup`),
+        h('p', {}, `+${xp} XP · ${rw.coins ? `+${rw.coins} gouttes 💧` : 'gouttes déjà gagnées cette semaine pour ce devoir'}`),
+        lv1 > lv0 && h('p', { className: 'sq-evo' }, `Ton squishy évolue : niveau ${lv1} ! De nouvelles couleurs et accessoires sont débloqués.`),
+        ...rw.bonusMsgs.map((m) => h('p', {}, m))),
+      missed.length ? h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'À retravailler (elles reviendront dans tes jeux)'), h('ul', {}, missed.map((c) => h('li', {}, h('b', {}, c.q), c.why ? h('p', { style: 'color:var(--dim)' }, c.why) : null)))) : null,
+      h('button', { className: 'btn', onclick: () => squishyGame(deck) }, ...ib('play', 'Nouvelle mission')),
+      h('button', { className: 'btn ghost', onclick: () => squishyHome(deck) }, 'Mon squishy'),
+      h('button', { className: 'btn ghost', onclick: () => universePage() }, 'Changer de jeu')))
+    if (save.sound) speak([first === total ? 'Parfait ! Tout du premier coup !' : `Mission terminée. ${first} sur ${total} du premier coup.`])
+  }
+  drawDots(); next(); requestAnimationFrame(loop)
+}
+
+// ═════════ Ajouter un cours sans Claude : la fiche est lue par Google (même clé que la voix) ═════════
+const GEM_TEXT_MODELS = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
+const blob64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b) })
+async function gemAsk(prompt, opt = {}, json) {
+  if (!gemKey()) throw { code: 'sampling_disabled' }
+  const parts = []
+  for (const im of opt.images || []) parts.push({ inline_data: { mime_type: im.type || 'image/jpeg', data: await blob64(im) } })
+  parts.push({ text: prompt })
+  let lim = 0
+  for (const m of [save.gemTextModel, ...GEM_TEXT_MODELS].filter((x, i, a) => x && a.indexOf(x) === i)) {
+    let r
+    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', signal: opt.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
+      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature: .4, ...(json ? { responseMimeType: 'application/json' } : {}) } }) }) }
+    catch (e) { if (e?.name === 'AbortError') throw { code: 'cancelled' }; continue }
+    if (!r.ok) { if (r.status === 429) lim++; continue }
+    const j = await r.json(), txt = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('')
+    if (!txt) continue
+    if (save.gemTextModel !== m) { save.gemTextModel = m; store() }
+    return txt
+  }
+  throw { code: lim ? 'rate_limited' : 'refused' }
+}
+const gemSample = Object.assign((prompt, opt) => gemAsk(prompt, opt).then((text) => ({ text })), {
+  json: async (prompt, opt) => { const t = await gemAsk(prompt, opt, true); try { return JSON.parse(t.replace(/^```(json)?|```$/g, '').trim()) } catch { throw { code: 'invalid_json' } } },
+  limits: async () => ({ images: { maxCount: 8 } }),
+})
+
 function coursePage(c) {
   closeSheet()
   const st = save.stars[c.id] || {}
@@ -2772,7 +3227,8 @@ const TYPES = {
 // ═════════ Ajouter un cours : Claude lit la leçon et prépare fiches + quiz ═════════
 let sampleFn = null, imgLimits = null
 const ready = (window.claude?.use ? window.claude.use('sample') : Promise.resolve(null)).then(async (s) => {
-  sampleFn = s
+  sampleFn = s || (gemKey() ? gemSample : null)
+  if (!s && sampleFn) imgLimits = { maxCount: 8 }
   if (s) imgLimits = (await s.limits().catch(() => null))?.images || null
 }).catch(() => {})
 
@@ -2978,11 +3434,11 @@ function addPage() {
     h('label', { className: 'field' }, 'Ou colle le texte du cours', ta),
     h('label', { className: 'field' }, 'Ta classe', classe),
     go, status,
-    h('p', { style: 'color:var(--dim);font-size:15px' }, 'La préparation prend environ une minute et utilise le compte Claude ouvert sur cet appareil. Le cours ajouté reste sur cet appareil.'))
+    h('p', { style: 'color:var(--dim);font-size:15px' }, 'La préparation prend environ une minute (Google lit ta fiche avec la clé de l’espace parents). Le cours ajouté reste sur cet appareil et apparaît aussitôt dans tous les jeux.'))
   ready.then(() => {
     if (!sampleFn && go.isConnected) {
       go.disabled = true; status.hidden = false; status.classList.add('err')
-      status.textContent = 'Pour ajouter un cours, ouvre cette page en étant connectée à un compte Claude. Les cours déjà présents fonctionnent sans ça.'
+      status.textContent = 'Pour ajouter un cours ici, mets d’abord ta clé Google dans l’espace parents (case « Voix Google »). Les cours déjà présents fonctionnent sans ça.'
     }
   })
 }
@@ -2991,7 +3447,8 @@ let ctl = null
 async function generate(go, status) {
   const say = (t, err) => { status.hidden = false; status.classList.toggle('err', Boolean(err)); status.replaceChildren(...(err ? [t] : [h('div', { className: 'spin' }, '💧'), h('div', {}, t), h('button', { className: 'del', onclick: () => ctl?.abort() }, 'Arrêter')])) }
   await ready
-  if (!sampleFn) return say(ERR.sampling_disabled, true)
+  if (!sampleFn && gemKey()) { sampleFn = gemSample; imgLimits = { maxCount: 8 } }
+  if (!sampleFn) return say('Pour ajouter un cours, mets d’abord ta clé Google dans l’espace parents (case « Voix Google »).', true)
   if (!draft.text.trim() && !draft.files.length) return say('Ajoute d’abord une photo, un fichier ou le texte de ta leçon.', true)
   go.disabled = true
   ctl = new AbortController()
