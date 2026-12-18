@@ -1,0 +1,11 @@
+{
+  "name": "ecole-facile-serveur",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "deploy": "wrangler deploy",
+    "base:creer": "wrangler d1 execute ecole-facile --remote --file=schema.sql",
+    "test": "node tests/test.mjs"
+  },
+  "devDependencies": { "wrangler": "^4.176.0" }
+}

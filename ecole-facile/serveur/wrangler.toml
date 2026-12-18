@@ -1,0 +1,23 @@
+# L'École Facile : configuration du serveur Cloudflare
+name = "ecole-facile"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Adresses autorisées à appeler le serveur (le site de l'appli)
+ORIGINES = "https://ydou60.github.io"
+APP_URL = "https://ydou60.github.io/ecole-facile/app/"
+# Identifiants des prix Stripe (à remplir après la création des 2 prix dans Stripe)
+PRIX_MENSUEL = "price_A_REMPLIR"
+PRIX_ANNUEL = "price_A_REMPLIR"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ecole-facile"
+database_id = "A_REMPLIR_APRES_CREATION"
+
+[[r2_buckets]]
+binding = "VOIX"
+bucket_name = "ecole-facile-voix"
+
+# Secrets (jamais dans ce fichier) : GOOGLE_KEY, STRIPE_SECRET, STRIPE_WEBHOOK

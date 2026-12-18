@@ -491,10 +491,13 @@ const ready = (window.claude?.use ? window.claude.use('sample') : Promise.resolv
 
 const draft = { text: '', files: [] }       // ce que l'élève a déposé, gardé si elle change d'onglet
 const ERR = {
+  limite_lecons: 'Tu as ajouté 30 leçons ce mois-ci, le maximum de l’abonnement. Le compteur repart le 1er du mois. Tes leçons déjà ajoutées restent disponibles.',
+  abonnement: 'Ton essai gratuit est terminé : choisis une formule pour continuer à ajouter des leçons.',
+  reseau: 'Pas de connexion internet. Vérifie le wifi ou la 4G, puis réessaie.',
   not_granted: 'Claude n’a pas été autorisé pour cette page. Recharge la page et accepte la demande pour ajouter un cours.',
   sampling_disabled: 'Claude n’est pas disponible pour ce compte.',
   rate_limited: 'Trop de demandes pour l’instant, ou limite d’utilisation atteinte. Réessaie un peu plus tard.',
-  session_expired: 'Ta session a expiré. Reconnecte-toi à Claude puis réessaie.',
+  session_expired: 'Ta session a expiré. Reconnecte-toi puis réessaie.',
   image_rejected: 'Une des photos n’a pas pu être lue. Essaie avec une autre photo (JPEG ou PNG).',
   images_unavailable: 'Les photos ne peuvent pas être envoyées ici. Colle plutôt le texte du cours.',
   refused: 'Claude n’a pas pu traiter ce contenu. Essaie avec un autre texte.',
@@ -686,7 +689,7 @@ function addPage() {
     h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Un nouveau cours ?'), h('p', {}, 'Donne-moi ta leçon ou ta fiche. Je la découpe en petites étapes, avec des quiz et un quiz final.'))),
     tabs(),
     h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Retour à mes cours'),
-    !APP.family && h('p', { className: 'kicker', style: 'margin:4px 0 10px' }, `Leçons ajoutées ce mois-ci : ${fichesUsed()} / ${FICHES_MAX}`),
+    !APP.family && h('p', { className: 'kicker', style: 'margin:4px 0 10px' }, `Leçons ajoutées ce mois-ci : ${APP.api && typeof COMPTE !== 'undefined' && COMPTE ? COMPTE.lecons.utilisees : fichesUsed()} / ${FICHES_MAX}`),
     h('label', { className: 'drop' }, '📷 Ajouter des photos ou des fichiers', h('small', {}, 'Photos du cahier, captures d’écran, PDF, Word, PowerPoint, texte… plusieurs à la fois'), input),
     list,
     h('label', { className: 'field' }, 'Ou colle le texte du cours', ta),
@@ -708,7 +711,7 @@ async function generate(go, status) {
   if (!sampleFn && gemKey()) { sampleFn = gemSample; imgLimits = { maxCount: 8 } }
   if (!sampleFn) return say('Pour ajouter un cours, mets d’abord ta clé Google dans l’espace parents (case « Voix Google »).', true)
   if (!draft.text.trim() && !draft.files.length) return say('Ajoute d’abord une photo, un fichier ou le texte de ta leçon.', true)
-  if (!APP.family && fichesLeft() <= 0) return say(`Tu as ajouté ${FICHES_MAX} leçons ce mois-ci, le maximum de l’abonnement. Le compteur repart à zéro le 1er du mois prochain. Toutes tes leçons déjà ajoutées restent disponibles.`, true)
+  if (!APP.family && !APP.api && fichesLeft() <= 0) return say(`Tu as ajouté ${FICHES_MAX} leçons ce mois-ci, le maximum de l’abonnement. Le compteur repart à zéro le 1er du mois prochain. Toutes tes leçons déjà ajoutées restent disponibles.`, true)
   go.disabled = true
   ctl = new AbortController()
   try {
@@ -731,7 +734,7 @@ async function generate(go, status) {
     if (!text && !images.length) throw { code: 'image_rejected' }
     const id = 'c' + Date.now().toString(36)
     say('Je prépare tes fiches et tes quiz… (environ une minute)')
-    const raw = await sampleFn.json(promptCours(save.classe, text, read.images.length > 0), {
+    const raw = await sampleFn.json(promptCours(save.classe, text, read.images.length > 0), { type: 'lecon',
       signal: ctl.signal, images: read.images.length ? read.images : undefined,
       onText: ({ text: t }) => say(`J’écris tes fiches et tes quiz… ${'✏️'.repeat(1 + Math.floor(t.length / 1500) % 5)}`),
     })
@@ -823,7 +826,7 @@ function kidForm(done, first) {
   const kid = { name: '', classe: '6e', genre: 'f', color: PCOLORS[profils().length % PCOLORS.length] }
   const name = h('input', { placeholder: 'Son prénom', maxLength: 20, autocomplete: 'off', oninput: () => { kid.name = name.value.trim(); go.disabled = !kid.name } })
   const chips = (arr, key, lab) => h('div', { className: 'pf-chips' }, arr.map((v) => h('button', { className: 'chip' + (kid[key] === (Array.isArray(v) ? v[0] : v) ? ' on' : ''), onclick: (e) => { kid[key] = Array.isArray(v) ? v[0] : v; e.currentTarget.parentNode.querySelectorAll('.chip').forEach((c) => c.classList.remove('on')); e.currentTarget.classList.add('on') } }, lab ? lab(v) : v)))
-  const go = h('button', { className: 'btn', disabled: true, onclick: () => { if (!kid.name) return; setProfils(addProfile(kid, profils().slice())); if (PROFILES) { PROFILES.length = 0; PROFILES.push(...JSON.parse(localStorage.getItem(APP.id + '-profils'))) } done(kid) } }, first ? 'Continuer' : 'Ajouter cet enfant')
+  const go = h('button', { className: 'btn', disabled: true, onclick: () => { if (!kid.name) return; setProfils(addProfile(kid, profils().slice())); if (APP.api) syncAll(); if (PROFILES) { PROFILES.length = 0; PROFILES.push(...JSON.parse(localStorage.getItem(APP.id + '-profils'))) } done(kid) } }, first ? 'Continuer' : 'Ajouter cet enfant')
   mount(h('div', { className: 'pf' },
     !first && h('button', { className: 'back', onclick: () => whoPage() }, '‹ Retour'),
     h('p', { className: 'kicker' }, first ? 'Étape 1 sur 2' : 'Nouvel enfant'), h('h1', {}, 'Qui va réviser ?'),
@@ -845,7 +848,8 @@ function welcomePage() {
       h('li', {}, h('b', {}, '1'), h('span', {}, 'Tu prends sa leçon en photo.')),
       h('li', {}, h('b', {}, '2'), h('span', {}, 'L’appli en fait un cours clair, lu à voix haute.')),
       h('li', {}, h('b', {}, '3'), h('span', {}, 'Il révise en jouant, et tu suis ses progrès.'))),
-    h('button', { className: 'btn', onclick: () => kidForm(() => pinStep(), true) }, 'Commencer'),
+    h('button', { className: 'btn', onclick: () => APP.api ? authPage('inscription') : kidForm(() => pinStep(), true) }, 'Commencer gratuitement'),
+    APP.api && h('button', { className: 'btn ghost', onclick: () => authPage('connexion') }, 'J’ai déjà un compte'),
     h('p', { className: 'pf-small' }, '7 jours gratuits · Jusqu’à 3 enfants · Sans engagement'),
     !APP.family && h('p', { className: 'pf-small', html: 'En continuant, tu acceptes les <a href="../cgv.html">conditions</a> et la <a href="../confidentialite.html">politique de confidentialité</a>.' })))
 }
@@ -853,9 +857,9 @@ function pinStep() {
   let code = ''
   const dots = h('div', { className: 'pf-dots' }), msg = h('p', { className: 'pf-small' }, 'Ce code protège l’espace parents (réglages, récompenses, suivi). Ne le donne pas à ton enfant.')
   const draw = () => dots.replaceChildren(...[0, 1, 2, 3].map((i) => h('i', { className: i < code.length ? 'on' : '' })))
-  const finish = () => { const list = profils().length ? profils() : JSON.parse(localStorage.getItem(APP.id + '-profils') || '[]')
+  const finish = async () => { const list = profils().length ? profils() : JSON.parse(localStorage.getItem(APP.id + '-profils') || '[]')
     for (const p of list) { const k = APP.key + (p.id ? '-' + p.id : ''); try { const o = JSON.parse(localStorage.getItem(k) || '{}'); o.parent = Object.assign(o.parent || {}, { pin: code }); localStorage.setItem(k, JSON.stringify(o)) } catch {} }
-    try { localStorage.setItem(APP.id + '-pin', code) } catch {} useProfile(list[0]?.id || '') }
+    try { localStorage.setItem(APP.id + '-pin', code) } catch {} if (APP.api) await syncAll(); useProfile(list[0]?.id || '') }
   const key = (d) => { if (d === '⌫') code = code.slice(0, -1); else if (code.length < 4) code += d; draw(); if (code.length === 4) setTimeout(finish, 250) }
   mount(h('div', { className: 'pf' }, h('p', { className: 'kicker' }, 'Étape 2 sur 2'), h('h1', {}, 'Choisis ton code parents'), dots, msg,
     h('div', { className: 'pf-pad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((d) => d ? h('button', { onclick: () => key(d) }, d) : h('span')))))
@@ -863,6 +867,9 @@ function pinStep() {
 }
 // Démarrage
 ;(() => {
+  document.body.classList.toggle('garcon', save.genre === 'g')
+  if (APP.api && !jeton()) return welcomePage()
+  if (APP.api) refreshCompte().then(() => { if (document.querySelector('.hd') && !document.querySelector('.pay-banner') && accountBanner()) home() })
   if (!PROFILES) {
     if (APP.family) setProfils([{ id: '', name: save.name || 'Mon enfant', classe: save.classe || '6e', genre: save.genre || 'f', color: PCOLORS[1] }])
     else return welcomePage()

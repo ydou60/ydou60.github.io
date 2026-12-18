@@ -506,3 +506,24 @@ body { background: var(--bg); }
 .pf-pad button { height: 66px; border-radius: 20px; border: 0; background: #fff; font: inherit; font-weight: 900; font-size: 26px; box-shadow: 0 6px 16px -10px rgba(20,18,58,.4); }
 
 .pf-brand b { color: #14123a !important; }
+
+/* ═════════ Thème garçon : le rose devient bleu ═════════ */
+body.garcon { --bg: #e6f1ff; --line: #cfe0f7; --hot: #1e8bff; --pink-soft: #dbeaff; }
+body.garcon .gu-bar i, body.garcon .sq-dots i.on { background: linear-gradient(90deg, #1e8bff, #3b30f0); }
+body.garcon .sq-me { background: linear-gradient(180deg, #eef5ff, #dcecff) !important; }
+body.garcon .rev.gucard { background: linear-gradient(120deg, #1a237e, #1e8bff) !important; }
+
+/* ═════════ Compte et abonnement ═════════ */
+.pf-err { color: #d9534f; font-weight: 800; margin: 8px 0 0; }
+.pay-plans { display: grid; gap: 12px; margin: 16px 0; }
+.pay-plan { position: relative; background: #fff; border-radius: 22px; padding: 18px; border: 2px solid #ece6fb; }
+.pay-plan.best { border-color: #3b30f0; box-shadow: 0 14px 30px -18px #3b30f0; }
+.pay-plan b { font-size: 18px; } .pay-plan p { margin: 4px 0 12px; color: var(--dim); }
+.pay-amt { font-family: 'Archivo Black', sans-serif; font-size: 34px; color: var(--ink) !important; margin: 6px 0 !important; } .pay-amt small { font-family: Nunito, sans-serif; font-size: 15px; }
+.pay-tag { position: absolute; top: -11px; right: 14px; background: #ffd23f; padding: 3px 10px; border-radius: 99px; font-weight: 900; font-size: 12px; }
+.pay-banner { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 16px; border: 0; border-radius: 16px; background: #14123a; color: #fff; font: inherit; font-weight: 800; }
+.pay-banner span { color: #ffd23f; }
+.pay-del { margin-top: 14px; } .pay-del summary { color: #d9534f; font-weight: 800; cursor: pointer; }
+.pf input[type=password], .pf input[type=email], .pay-del input { width: 100%; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); background: #fff; color: var(--ink); box-sizing: border-box; }
+.pay-banner b { color: #fff !important; }
+.card .pay-plan .pay-amt, .pay-plan .pay-amt { font-family: 'Archivo Black', sans-serif !important; font-size: 34px !important; line-height: 1.1; }

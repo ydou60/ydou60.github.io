@@ -690,7 +690,7 @@ function playSegs(segs, rate = 1) {
 // En cas de souci (pas de clé, limite atteinte, pas d'internet) : retour automatique à la voix enregistrée.
 const GEM_VOICES = [['Sulafat', 'Sulafat – chaleureuse'], ['Zephyr', 'Zephyr – claire et lumineuse'], ['Despina', 'Despina – douce et posée'], ['Aoede', 'Aoede – douce et claire'], ['Achernar', 'Achernar – très douce'], ['Leda', 'Leda – jeune et vive'], ['Kore', 'Kore – posée et ferme'], ['Vindemiatrix', 'Vindemiatrix – calme']]
 const GEM_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']  // même ordre que Coach Warrior
-const gemKey = () => { try { return (localStorage.getItem('mmGemKey') || localStorage.getItem('coachKey')) || '' } catch { return '' } }
+const gemKey = () => { if (APP.api) { try { return localStorage.getItem(APP.id + '-jeton') ? 'serveur' : '' } catch { return '' } } try { return (localStorage.getItem('mmGemKey') || localStorage.getItem('coachKey')) || '' } catch { return '' } }
 let gemPause = 0
 const gemOn = () => Boolean(gemKey()) && Date.now() > gemPause && navigator.onLine !== false
 const gemMem = {}, gemWait = {}
@@ -715,6 +715,11 @@ function pcmToWav(b64, rate = 24000, mime = '') {
   new Int16Array(buf, 44).set(out)
   return new Blob([buf], { type: 'audio/wav' })
 }
+const gemKeyJeton = () => { try { return localStorage.getItem(APP.id + '-jeton') || '' } catch { return '' } }
+function voiceChoice() {      // version commerciale : seulement le choix de la voix
+  const sel = h('select', { style: 'width:100%;font-size:16px;padding:10px;border-radius:14px', onchange: () => { save.gemVoice = sel.value; store(); speak('Coucou ! Voici ma voix.') } }, GEM_VOICES.map(([v, l]) => h('option', { value: v, selected: (save.gemVoice || 'Sulafat') === v }, l)))
+  return h('div', { className: 'card' }, h('h3', {}, 'La voix qui lit les leçons'), sel)
+}
 function gemClipRetry(t) { return gemClip(t).catch(() => new Promise((res) => setTimeout(res, 1200)).then(() => gemClip(t))) }
 function gemClip(t) {
   const voice = save.gemVoice || 'Sulafat', id = 'v4|' + voice + '|' + akey(t)
@@ -722,6 +727,11 @@ function gemClip(t) {
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
     let blob = await gemGet(id)
+    if (!blob && APP.api) {                    // version commerciale : la voix passe par notre serveur (clé Google cachée, voix gardée pour tous)
+      const r = await fetch(APP.api + '/voix', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + gemKeyJeton() }, body: JSON.stringify({ texte: t, voix: voice }) }).catch(() => null)
+      if (r && r.ok) { blob = await r.blob(); gemPut(id, blob); save.voiceEngine = 'studio' }
+      if (!blob) { delete gemWait[id]; throw new Error('voix') }
+    }
     if (!blob && Date.now() > (save.chirpOff || 0)) {       // voix studio Google (Chirp 3 HD) : très naturelle, sans limite par jour
       try {
         const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
@@ -1035,7 +1045,7 @@ function parentPage() {
   const sel = (key, opts) => h('select', { onchange: (e) => { p[key] = e.target.value; store(); parentPage() } }, opts.map(([v, l]) => h('option', { value: v, selected: p[key] === v }, l)))
   const due = (x) => unlocked(x.coins, x.target || 1, x.pch)
   const label = (x) => { const f = due(x); if (!f) return 'Pas de récompense'; return x.type === 'cadeau' ? (f === 1 ? `🎁 ${x.gift || 'cadeau'}` : 'Moitié du chemin (pas de cadeau)') : `💶 ${fr(Math.round(x.amount * f * 100) / 100)} €` }
-  mount(h('button', { className: 'back', onclick: () => { tab = 'defis'; home() } }, '‹ Retour'), gemPanel(),
+  mount(h('button', { className: 'back', onclick: () => { tab = 'defis'; home() } }, '‹ Retour'), typeof accountCard === 'function' ? accountCard() : null, APP.api ? voiceChoice() : gemPanel(),
     h('div', { className: 'card' }, h('h2', {}, '⚙️ Réglage de la récompense'),
       h('label', { className: 'field' }, 'Période', sel('period', [['semaine', 'Chaque semaine'], ['mois', 'Chaque mois']])),
       h('label', { className: 'field' }, 'Type de récompense', sel('type', [['argent', '💶 De l’argent'], ['cadeau', '🎁 Un cadeau ou une sortie (mot-clé)']])),
@@ -1164,6 +1174,7 @@ function home() {
   const pct = (c) => Math.round(c.levels.filter((l) => (save.stars[c.id] || {})[l.id]).length / c.levels.length * 100)
   const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   mount(
+    typeof accountBanner === 'function' ? accountBanner() : null,
     h('header', { className: 'hd' },
       h('div', {}, h('p', { className: 'kicker' }, d), h('h1', {}, save.name ? `Salut ${save.name}` : 'Salut !')),
       h('button', { className: 'avatar', 'aria-label': 'Changer d’enfant', style: profileColor() ? `background:${profileColor()}` : '', onclick: () => whoPage() }, (save.name || '?').slice(0, 1).toUpperCase())),
@@ -1197,7 +1208,7 @@ function home() {
     h('details', { className: 'settings' }, h('summary', {}, h('span', { html: icon('gear', 20) }), ' Réglages'),
       h('div', { className: 'genre', style: 'display:flex;gap:8px;align-items:center;margin:10px 0' },
         h('span', { style: 'font-weight:800' }, 'Je suis :'),
-        ...[['f', 'une fille'], ['g', 'un garçon']].map(([g, l]) => h('button', { className: 'chip' + (G('f', 'g') === g ? ' on' : ''), onclick: () => { save.genre = g; store(); home(); speak(g === 'g' ? 'Coucou mon grand. Je suis là pour toi.' : 'Coucou ma chérie. Je suis là pour toi.') } }, l))),
+        ...[['f', 'une fille'], ['g', 'un garçon']].map(([g, l]) => h('button', { className: 'chip' + (G('f', 'g') === g ? ' on' : ''), onclick: () => { save.genre = g; store(); document.body.classList.toggle('garcon', g === 'g'); home(); speak(g === 'g' ? 'Coucou mon grand. Je suis là pour toi.' : 'Coucou ma chérie. Je suis là pour toi.') } }, l))),
       save.name && h('button', { className: 'chip', onclick: () => { save.name = ''; store(); home() } }, 'Changer de prénom'),
       h('button', { className: 'chip', onclick: () => { save.sound = !save.sound; store(); home() } }, save.sound ? 'Sons et voix : activés' : 'Sons et voix : coupés'),
       voicePanel(),

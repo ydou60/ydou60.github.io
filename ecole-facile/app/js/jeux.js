@@ -725,6 +725,17 @@ function squishyGame(deck) {
 const GEM_TEXT_MODELS = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
 const blob64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(b) })
 async function gemAsk(prompt, opt = {}, json) {
+  if (APP.api) {                                    // version commerciale : notre serveur fait l'appel, avec la clé gardée chez lui
+    const images = []
+    for (const im of opt.images || []) images.push({ type: im.type || 'image/jpeg', data: await blob64(im) })
+    let r
+    try { r = await fetch(APP.api + '/ia', { method: 'POST', signal: opt.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + gemKeyJeton() }, body: JSON.stringify({ prompt, images, json: !!json, type: opt.type || '' }) }) }
+    catch (e) { throw { code: e?.name === 'AbortError' ? 'cancelled' : 'reseau' } }
+    const j = await r.json().catch(() => ({}))
+    if (r.ok) return j.texte
+    if (r.status === 402) { setTimeout(() => typeof paywallPage === 'function' && paywallPage(), 1500); throw { code: 'abonnement' } }
+    throw { code: j.erreur === 'limite_lecons' ? 'limite_lecons' : r.status === 429 ? 'rate_limited' : r.status === 401 ? 'session_expired' : 'refused', message: j.message }
+  }
   if (!gemKey()) throw { code: 'sampling_disabled' }
   const parts = []
   for (const im of opt.images || []) parts.push({ inline_data: { mime_type: im.type || 'image/jpeg', data: await blob64(im) } })
