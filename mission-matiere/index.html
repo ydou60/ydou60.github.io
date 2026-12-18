@@ -1305,7 +1305,7 @@ function playSegs(segs, rate = 1) {
 // En cas de souci (pas de clé, limite atteinte, pas d'internet) : retour automatique à la voix enregistrée.
 const GEM_VOICES = [['Sulafat', 'Sulafat – chaleureuse'], ['Aoede', 'Aoede – douce et claire'], ['Achernar', 'Achernar – très douce'], ['Leda', 'Leda – jeune et vive'], ['Kore', 'Kore – posée et ferme'], ['Vindemiatrix', 'Vindemiatrix – calme']]
 const GEM_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview']
-const gemKey = () => { try { return localStorage.getItem('mmGemKey') || '' } catch { return '' } }
+const gemKey = () => { try { return (localStorage.getItem('mmGemKey') || localStorage.getItem('coachKey')) || '' } catch { return '' } }
 let gemPause = 0
 const gemOn = () => Boolean(gemKey()) && Date.now() > gemPause && navigator.onLine !== false
 const gemMem = {}, gemWait = {}
