@@ -1277,16 +1277,25 @@ function playSegs(segs, rate = 1) {
   stopVoice(); const tok = aTok
   aq = segs.map(clean).filter(Boolean).map(gx); aRate = rate
   if (!aq.length) return
-  // Voix Google choisie par le parent : tout le texte part en UNE seule demande (plus rapide, moins de quota, meilleure intonation)
+  // Voix Google : le 1er morceau (l'énoncé) part tout de suite, les suivants se préparent pendant qu'elle parle
   if (gemOn()) {
-    const all = aq.join(' ')
+    const parts = [aq.slice(0, 1), aq.slice(1, 2), aq.slice(2)].filter((p) => p.length)
+    const clips = parts.map((p) => gemClip(p.map((x) => /[.!?…:,]$/.test(x) ? x : x + '.').join(' ')))
+    clips.forEach((c) => c.catch(() => {}))
     let gone = false
-    const timer = setTimeout(() => { if (!gone && tok === aTok) { gone = true; step() } }, 15000)
-    gemClip(all).then((url) => {
-      clearTimeout(timer); if (gone || tok !== aTok) return; gone = true
-      const a = audioEl(); a.onended = () => { aq = [] }; a.onerror = () => step(); a.src = url; a.playbackRate = aRate * vRate()
-      const pr = a.play(); if (pr) pr.catch(() => step())
-    }).catch(() => { clearTimeout(timer); if (!gone && tok === aTok) { gone = true; step() } })
+    const timer = setTimeout(() => { if (!gone && tok === aTok) { gone = true; step() } }, 9000)
+    const play = (n) => {
+      if (tok !== aTok) return
+      if (n >= parts.length) { aq = []; return }
+      clips[n].then((url) => {
+        if (tok !== aTok) return
+        if (n === 0) { if (gone) return; gone = true; clearTimeout(timer) }
+        const a = audioEl(); a.onended = () => play(n + 1); a.onerror = () => rest(n); a.src = url; a.playbackRate = aRate * vRate()
+        const pr = a.play(); if (pr) pr.catch(() => rest(n))
+      }).catch(() => { if (n === 0) { clearTimeout(timer); if (gone) return; gone = true } rest(n) })
+    }
+    const rest = (n) => { if (tok !== aTok) return; aq = parts.slice(n).flat(); step() }   // secours : voix enregistrée pour la suite
+    play(0)
     return
   }
   step()
@@ -1326,15 +1335,15 @@ function pcmToWav(b64, rate = 24000) {
   return new Blob([buf], { type: 'audio/wav' })
 }
 function gemClip(t) {
-  const voice = save.gemVoice || 'Sulafat', id = voice + '|' + akey(t)
+  const voice = save.gemVoice || 'Sulafat', id = 'v2|' + voice + '|' + akey(t)
   if (gemMem[id]) return Promise.resolve(gemMem[id])
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
     let blob = await gemGet(id)
     if (!blob) {
-      const style = 'Lis ce texte en français, d’une voix de femme naturelle, douce, chaleureuse et vivante, avec de vraies intonations, comme une prof bienveillante qui encourage une élève de 11 ans. Lis seulement le texte : '
+      const style = '[Ton : voix de femme naturelle, douce et chaleureuse, intonation vivante, pauses naturelles] '
       let ok = false, lim = 0
-      for (const m of GEM_MODELS) {
+      for (const m of [save.gemModel, ...GEM_MODELS].filter((x, i, a) => x && a.indexOf(x) === i)) {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: style + t }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) }).catch(() => null)
         if (!r) break
@@ -1342,7 +1351,7 @@ function gemClip(t) {
         const j = await r.json(), p = (j.candidates?.[0]?.content?.parts || []).find((x) => x.inlineData || x.inline_data)
         if (!p) continue
         const d = p.inlineData || p.inline_data, rate = +((d.mimeType || d.mime_type || '').match(/rate=(\d+)/)?.[1] || 24000)
-        blob = pcmToWav(d.data, rate); gemPut(id, blob); ok = true; break
+        blob = pcmToWav(d.data, rate); gemPut(id, blob); ok = true; if (save.gemModel !== m) { save.gemModel = m; store() } break
       }
       if (!ok) { if (lim === GEM_MODELS.length) gemPause = Date.now() + 2 * 60 * 1000; delete gemWait[id]; throw new Error('gem') }
     }
@@ -2431,7 +2440,8 @@ function next() {
     h('div', {}, h('button', { className: 'say', onclick: () => speak(readQ(q)) }, ...ib('vol', 'Écouter')), explainBtn(q)))
   if (q.d && !q.w) { const el = drawEl(q.d); if (el) area.append(el) }
   TYPES[q.t](q, area, (ok, extra) => answer(q, ok, extra))
-  if (save.sound) setTimeout(() => { if (S && S.queue && document.querySelector('.q')?.textContent === q.q) speak(readQ(q)) }, 350)   // la voix lit l'énoncé, explique comment répondre et lit les réponses
+  if (save.sound) setTimeout(() => { if (S && S.queue && document.querySelector('.q')?.textContent === q.q) speak(readQ(q)) }, 60)
+  const nq = S.queue[0]; if (nq && gemOn()) setTimeout(() => { try { fixQ(nq); gemClip(gx(clean(nq.q))).catch(() => {}); gemClip(gx(clean(howTxt(nq)))).catch(() => {}) } catch {} }, 2500)   // la voix lit l'énoncé, explique comment répondre et lit les réponses
 }
 // ═════════ Des énoncés plus clairs, avec leur dessin ═════════
 const QFIX = {
