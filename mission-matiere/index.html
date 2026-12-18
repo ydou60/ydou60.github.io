@@ -1327,15 +1327,25 @@ let gemDb = null
 function gemStore() { if (gemDb) return gemDb; gemDb = new Promise((res) => { try { const r = indexedDB.open('mm-voix', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onsuccess = () => res(r.result); r.onerror = () => res(null) } catch { res(null) } }); return gemDb }
 async function gemGet(id) { const db = await gemStore(); if (!db) return null; return new Promise((res) => { try { const q = db.transaction('clips').objectStore('clips').get(id); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null) } catch { res(null) } }) }
 async function gemPut(id, blob) { const db = await gemStore(); if (!db) return; try { db.transaction('clips', 'readwrite').objectStore('clips').put(blob, id) } catch {} }
-function pcmToWav(b64, rate = 24000) {
-  const bin = atob(b64), n = bin.length, buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)) }
-  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n, true)
-  const u8 = new Uint8Array(buf, 44); for (let i = 0; i < n; i++) u8[i] = bin.charCodeAt(i)
+function pcmToWav(b64, rate = 24000, mime = '') {
+  const bin = atob(b64), raw = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i)
+  let pcm = raw
+  if (/wav/i.test(mime) || (raw[0] === 82 && raw[1] === 73 && raw[2] === 70 && raw[3] === 70)) {   // déjà un WAV : on enlève son en-tête (sinon il grésille)
+    let o = 12; while (o + 8 <= raw.length) { const id = String.fromCharCode(...raw.slice(o, o + 4)), sz = raw[o + 4] | raw[o + 5] << 8 | raw[o + 6] << 16 | raw[o + 7] << 24; if (id === 'data') { pcm = raw.slice(o + 8, o + 8 + sz); break } o += 8 + sz }
+  }
+  const n0 = pcm.length >> 1, src = new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + n0 * 2))
+  const pad = Math.round(rate * 0.12), fade = Math.round(rate * 0.025), n = n0 + pad * 2
+  const out = new Int16Array(n)                     // 0,12 s de silence avant et après + fondu doux : plus de grésillement
+  let dc = 0; for (let i = 0; i < n0; i++) dc += src[i]; dc = n0 ? dc / n0 : 0
+  for (let i = 0; i < n0; i++) { let g = 1; if (i < fade) g = i / fade; else if (i > n0 - fade) g = (n0 - i) / fade; out[pad + i] = Math.max(-32768, Math.min(32767, Math.round((src[i] - dc) * g))) }
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)) }
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true)
+  new Int16Array(buf, 44).set(out)
   return new Blob([buf], { type: 'audio/wav' })
 }
 function gemClip(t) {
-  const voice = save.gemVoice || 'Sulafat', id = 'v3|' + voice + '|' + akey(t)
+  const voice = save.gemVoice || 'Sulafat', id = 'v4|' + voice + '|' + akey(t)
   if (gemMem[id]) return Promise.resolve(gemMem[id])
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
@@ -1351,7 +1361,7 @@ function gemClip(t) {
         const j = await r.json(), p = (j.candidates?.[0]?.content?.parts || []).find((x) => x.inlineData || x.inline_data)
         if (!p) continue
         const d = p.inlineData || p.inline_data, rate = +((d.mimeType || d.mime_type || '').match(/rate=(\d+)/)?.[1] || 24000)
-        blob = pcmToWav(d.data, rate); gemPut(id, blob); ok = true; if (save.gemModel !== m) { save.gemModel = m; store() } break
+        blob = pcmToWav(d.data, rate, d.mimeType || d.mime_type || ''); gemPut(id, blob); ok = true; if (save.gemModel !== m) { save.gemModel = m; store() } break
       }
       if (!ok) { if (lim === GEM_MODELS.length) gemPause = Date.now() + 2 * 60 * 1000; delete gemWait[id]; throw new Error('gem') }
     }
@@ -1362,7 +1372,7 @@ function gemPanel() {                      // réglage dans l'espace parent
   const key = h('input', { type: 'password', placeholder: 'Colle ici ta clé Google (la même que Coach Warrior)', value: gemKey(), autocomplete: 'off', style: 'width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid #e4def5' })
   const sel = h('select', { style: 'width:100%;font-size:16px;padding:10px;border-radius:14px;margin-top:8px', onchange: () => { save.gemVoice = sel.value; store() } }, GEM_VOICES.map(([v, l]) => h('option', { value: v, selected: (save.gemVoice || 'Sulafat') === v }, l)))
   const info = h('p', { style: 'font-size:14px;color:var(--dim);margin-top:8px' }, gemKey() ? 'Voix Google activée.' : 'Sans clé, l’appli garde la voix enregistrée.')
-  return h('div', { className: 'card' }, h('h3', {}, 'Voix Google (comme Coach Warrior)'), h('p', { style: 'font-size:12px;color:var(--dim);margin:-4px 0 8px' }, 'Version 3 de la voix'), key, sel,
+  return h('div', { className: 'card' }, h('h3', {}, 'Voix Google (comme Coach Warrior)'), h('p', { style: 'font-size:12px;color:var(--dim);margin:-4px 0 8px' }, 'Version 4 de la voix'), key, sel,
     h('div', { className: 'row2', style: 'margin-top:10px' },
       h('button', { className: 'btn', onclick: () => { try { key.value.trim() ? localStorage.setItem('mmGemKey', key.value.trim()) : localStorage.removeItem('mmGemKey') } catch {} gemPause = 0; info.textContent = key.value.trim() ? 'Clé enregistrée sur ce téléphone.' : 'Clé retirée : voix enregistrée.' } }, 'Enregistrer'),
       h('button', { className: 'btn ghost', onclick: () => { info.textContent = 'Test en cours…'; gemPause = 0; gemClip('Coucou ! Je suis ta nouvelle voix. On révise ensemble ?').then((u) => { const a = audioEl(); a.src = u; a.play(); info.textContent = 'Ça marche !' }).catch(() => { info.textContent = 'La clé ne marche pas ou la limite gratuite est atteinte : la voix enregistrée reste active.' }) } }, 'Tester')),
