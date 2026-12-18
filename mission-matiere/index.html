@@ -1335,13 +1335,13 @@ function pcmToWav(b64, rate = 24000) {
   return new Blob([buf], { type: 'audio/wav' })
 }
 function gemClip(t) {
-  const voice = save.gemVoice || 'Sulafat', id = 'v2|' + voice + '|' + akey(t)
+  const voice = save.gemVoice || 'Sulafat', id = 'v3|' + voice + '|' + akey(t)
   if (gemMem[id]) return Promise.resolve(gemMem[id])
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
     let blob = await gemGet(id)
     if (!blob) {
-      const style = '[Ton : voix de femme naturelle, douce et chaleureuse, intonation vivante, pauses naturelles] '
+      const style = ''
       let ok = false, lim = 0
       for (const m of [save.gemModel, ...GEM_MODELS].filter((x, i, a) => x && a.indexOf(x) === i)) {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
@@ -1362,7 +1362,7 @@ function gemPanel() {                      // réglage dans l'espace parent
   const key = h('input', { type: 'password', placeholder: 'Colle ici ta clé Google (la même que Coach Warrior)', value: gemKey(), autocomplete: 'off', style: 'width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid #e4def5' })
   const sel = h('select', { style: 'width:100%;font-size:16px;padding:10px;border-radius:14px;margin-top:8px', onchange: () => { save.gemVoice = sel.value; store() } }, GEM_VOICES.map(([v, l]) => h('option', { value: v, selected: (save.gemVoice || 'Sulafat') === v }, l)))
   const info = h('p', { style: 'font-size:14px;color:var(--dim);margin-top:8px' }, gemKey() ? 'Voix Google activée.' : 'Sans clé, l’appli garde la voix enregistrée.')
-  return h('div', { className: 'card' }, h('h3', {}, 'Voix Google (comme Coach Warrior)'), key, sel,
+  return h('div', { className: 'card' }, h('h3', {}, 'Voix Google (comme Coach Warrior)'), h('p', { style: 'font-size:12px;color:var(--dim);margin:-4px 0 8px' }, 'Version 3 de la voix'), key, sel,
     h('div', { className: 'row2', style: 'margin-top:10px' },
       h('button', { className: 'btn', onclick: () => { try { key.value.trim() ? localStorage.setItem('mmGemKey', key.value.trim()) : localStorage.removeItem('mmGemKey') } catch {} gemPause = 0; info.textContent = key.value.trim() ? 'Clé enregistrée sur ce téléphone.' : 'Clé retirée : voix enregistrée.' } }, 'Enregistrer'),
       h('button', { className: 'btn ghost', onclick: () => { info.textContent = 'Test en cours…'; gemPause = 0; gemClip('Coucou ! Je suis ta nouvelle voix. On révise ensemble ?').then((u) => { const a = audioEl(); a.src = u; a.play(); info.textContent = 'Ça marche !' }).catch(() => { info.textContent = 'La clé ne marche pas ou la limite gratuite est atteinte : la voix enregistrée reste active.' }) } }, 'Tester')),
