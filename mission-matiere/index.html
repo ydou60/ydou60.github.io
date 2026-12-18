@@ -1276,17 +1276,24 @@ const gx = (t) => boy() ? t.replace(/ma chérie/g, 'mon grand').replace(/Ma ché
 function playSegs(segs, rate = 1) {
   stopVoice(); const tok = aTok
   aq = segs.map(clean).filter(Boolean).map(gx); aRate = rate
-  const step = () => {
+  if (!aq.length) return
+  // Voix Google choisie par le parent : tout le texte part en UNE seule demande (plus rapide, moins de quota, meilleure intonation)
+  if (gemOn()) {
+    const all = aq.join(' ')
+    let gone = false
+    const timer = setTimeout(() => { if (!gone && tok === aTok) { gone = true; step() } }, 15000)
+    gemClip(all).then((url) => {
+      clearTimeout(timer); if (gone || tok !== aTok) return; gone = true
+      const a = audioEl(); a.onended = () => { aq = [] }; a.onerror = () => step(); a.src = url; a.playbackRate = aRate * vRate()
+      const pr = a.play(); if (pr) pr.catch(() => step())
+    }).catch(() => { clearTimeout(timer); if (!gone && tok === aTok) { gone = true; step() } })
+    return
+  }
+  step()
+  function step() {
     if (tok !== aTok || !aq.length) return
     let t = aq.shift(), k = akey(t)
     if (!AUDIO_KEYS.has(k) && save.name && t.includes(save.name)) { const alt = t.split(save.name).join(G('ma chérie', 'mon grand')); if (AUDIO_KEYS.has(akey(alt))) k = akey(alt) }
-    const viaGem = gemOn() ? gemClip(t).then((u) => { if (aq[0]) gemClip(aq[0]).catch(() => {}); return u }) : Promise.reject(new Error('off'))
-    viaGem.then((url) => {
-      if (tok !== aTok) return
-      const a = audioEl(); a.onended = step; a.onerror = () => fallback(); a.src = url; a.playbackRate = aRate * vRate()
-      const pr = a.play(); if (pr) pr.catch(() => fallback())
-    }).catch(() => { if (tok === aTok) fallback() })
-    function fallback() {
     if (AUDIO_KEYS.has(k)) {
       const a = audioEl()
       clipURL(k).then((url) => {
@@ -1296,15 +1303,13 @@ function playSegs(segs, rate = 1) {
         const pr = a.play(); if (pr) pr.catch(() => deviceSay(t, step))
       }).catch(() => { if (tok === aTok) deviceSay(t, step) })
     } else deviceSay(t, step)
-    }
   }
-  step()
 }
 // ═════════ Voix Google (Gemini), la même que Coach Warrior, en voix de femme ═════════
 // La clé reste sur ce téléphone. Chaque phrase n'est demandée qu'une fois puis gardée (IndexedDB).
 // En cas de souci (pas de clé, limite atteinte, pas d'internet) : retour automatique à la voix enregistrée.
 const GEM_VOICES = [['Sulafat', 'Sulafat – chaleureuse'], ['Aoede', 'Aoede – douce et claire'], ['Achernar', 'Achernar – très douce'], ['Leda', 'Leda – jeune et vive'], ['Kore', 'Kore – posée et ferme'], ['Vindemiatrix', 'Vindemiatrix – calme']]
-const GEM_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview']
+const GEM_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']  // même ordre que Coach Warrior
 const gemKey = () => { try { return (localStorage.getItem('mmGemKey') || localStorage.getItem('coachKey')) || '' } catch { return '' } }
 let gemPause = 0
 const gemOn = () => Boolean(gemKey()) && Date.now() > gemPause && navigator.onLine !== false
@@ -1328,19 +1333,18 @@ function gemClip(t) {
     let blob = await gemGet(id)
     if (!blob) {
       const style = 'Lis ce texte en français, d’une voix de femme naturelle, douce, chaleureuse et vivante, avec de vraies intonations, comme une prof bienveillante qui encourage une élève de 11 ans. Lis seulement le texte : '
-      let ok = false
+      let ok = false, lim = 0
       for (const m of GEM_MODELS) {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: style + t }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) }).catch(() => null)
         if (!r) break
-        if (r.status === 429) { gemPause = Date.now() + 10 * 60 * 1000; break }
-        if (!r.ok) continue
+        if (!r.ok) { if (r.status === 429) lim++; continue }  // limite sur ce modèle : on essaie le suivant
         const j = await r.json(), p = (j.candidates?.[0]?.content?.parts || []).find((x) => x.inlineData || x.inline_data)
         if (!p) continue
         const d = p.inlineData || p.inline_data, rate = +((d.mimeType || d.mime_type || '').match(/rate=(\d+)/)?.[1] || 24000)
         blob = pcmToWav(d.data, rate); gemPut(id, blob); ok = true; break
       }
-      if (!ok) { delete gemWait[id]; throw new Error('gem') }
+      if (!ok) { if (lim === GEM_MODELS.length) gemPause = Date.now() + 2 * 60 * 1000; delete gemWait[id]; throw new Error('gem') }
     }
     return (gemMem[id] = URL.createObjectURL(blob))
   })())
