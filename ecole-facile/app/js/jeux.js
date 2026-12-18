@@ -775,7 +775,7 @@ function coursePage(c) {
         h('span', { className: 'em', html: icon('trophy', 26) }),
         h('span', { className: 'tt' }, 'Quiz final', h('small', {}, `Questions au hasard · réussi à ${PASS} %` + (best != null ? ` · ton record : ${best} %` : ''))),
         h('span', { className: 'st' }, passed(c) ? '✅' : '▶'))),
-    c !== BUILTIN && h('p', { className: 'center', style: 'color:var(--dim);font-size:15px' }, c.cloud ? '☁️ Cours mémorisé en ligne et sur cet appareil' : '📱 Cours mémorisé sur cet appareil'),
+    c !== BUILTIN_C && h('p', { className: 'center', style: 'color:var(--dim);font-size:15px' }, c.cloud ? '☁️ Cours mémorisé en ligne et sur cet appareil' : '📱 Cours mémorisé sur cet appareil'),
     delBtn)
 }
 

@@ -479,3 +479,30 @@ body { background: var(--bg); }
 .sq-xp { min-width: 54px; text-align: center; padding: 6px 10px; border-radius: 99px; background: rgba(255,255,255,.85); color: #ff3ea5; font-weight: 900; }
 .sq-hint b { color: #ffd23f; } .sq-hint p { margin: 4px 0 0; font-weight: 700; }
 @keyframes guin2 { from { opacity: 0; transform: translateY(12px) } }
+
+/* ═════════ Profils et premier lancement ═════════ */
+.pf { max-width: 520px; margin: 0 auto; padding: 8px 0 40px; }
+.pf h1 { font-family: 'Archivo Black', system-ui, sans-serif; font-size: 30px; line-height: 1.1; margin: 8px 0 18px; }
+.pf-brand { display: flex; align-items: center; gap: 10px; margin: 6px 0 18px; font-weight: 900; font-size: 18px; }
+.pf-logo { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(135deg, #3b30f0, #ff3ea5); color: #fff; font-family: 'Archivo Black', system-ui, sans-serif; font-size: 20px; }
+.pf-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.pf-kid { display: grid; justify-items: center; gap: 6px; padding: 18px 10px; border-radius: 24px; border: 2px solid transparent; background: #fff; font: inherit; box-shadow: 0 10px 26px -14px rgba(59,48,240,.45); }
+.pf-kid.on { border-color: #3b30f0; } .pf-kid b { font-size: 18px; } .pf-kid small { color: var(--dim); font-weight: 800; }
+.pf-av { display: grid; place-items: center; border-radius: 50%; color: #fff; font-family: 'Archivo Black', system-ui, sans-serif; }
+.pf-av.plus { width: 76px; height: 76px; font-size: 34px; background: #eeeaff; color: #3b30f0; }
+.pf-lab { margin: 16px 0 8px; font-weight: 900; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-col { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #e6e1f7; }
+.pf-col.on { box-shadow: 0 0 0 3px #14123a; }
+.pf-welcome h1 { font-size: 34px; }
+.pf-hero { width: 100%; border-radius: 24px; display: block; margin-bottom: 18px; box-shadow: 0 16px 40px -18px #8f5be6; }
+.pf-steps { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 10px; }
+.pf-steps li { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 17px; }
+.pf-steps b { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #3b30f0; color: #fff; }
+.pf-small { text-align: center; color: var(--dim); font-weight: 700; font-size: 14px; }
+.pf-dots { display: flex; justify-content: center; gap: 16px; margin: 20px 0; }
+.pf-dots i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #3b30f0; } .pf-dots i.on { background: #3b30f0; }
+.pf-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 320px; margin: 16px auto 0; }
+.pf-pad button { height: 66px; border-radius: 20px; border: 0; background: #fff; font: inherit; font-weight: 900; font-size: 26px; box-shadow: 0 6px 16px -10px rgba(20,18,58,.4); }
+
+.pf-brand b { color: #14123a !important; }

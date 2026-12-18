@@ -770,14 +770,94 @@ async function renewFinal(c, btn) {
   btn.disabled = true; btn.textContent = '💧 J’invente de nouvelles questions… (environ une minute)'
   try {
     const avoid = (c.final || []).slice(0, 12).map((q) => q.q).join(' | ').slice(0, 1500)
-    const fresh = normFinal(await sampleFn.json(promptFinal(c === BUILTIN ? '6e' : save.classe, digestOf(c), avoid), { cache: false }), c.id + Date.now().toString(36))
+    const fresh = normFinal(await sampleFn.json(promptFinal(c === BUILTIN_C ? '6e' : save.classe, digestOf(c), avoid), { cache: false }), c.id + Date.now().toString(36))
     if (fresh.length < 8) throw { code: 'invalid_json' }
     c.final = fresh
-    if (c !== BUILTIN) keepCourse(c)
+    if (c !== BUILTIN_C) keepCourse(c)
     startExam(c)
   } catch (e) {
     btn.disabled = false; btn.textContent = ERR[e?.code] || 'Ça n’a pas marché. Touche pour réessayer.'
   }
 }
 
-home()
+
+// ═════════ Profils enfants (jusqu'à 3 par famille) et premier lancement ═════════
+const CLASSES = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e']
+const PCOLORS = ['#3b30f0', '#ff3ea5', '#19b36b', '#ff8a1c', '#8b5cf6', '#2fb4ff']
+const MAX_KIDS = 3
+const profils = () => PROFILES || []
+const setProfils = (list) => { try { localStorage.setItem(APP.id + '-profils', JSON.stringify(list)) } catch {} }
+const profileColor = () => profils().find((p) => p.id === PROFILE_ID)?.color || ''
+function useProfile(id) { try { localStorage.setItem(APP.id + '-profil', id); sessionStorage.setItem(APP.id + '-choisi', '1') } catch {} if (id === PROFILE_ID && PROFILES) home(); else location.reload() }
+function addProfile(kid, list) {
+  const id = list.length ? 'p' + Date.now().toString(36) : ''
+  const k = APP.key + (id ? '-' + id : '')
+  let base = {}; try { base = JSON.parse(localStorage.getItem(k) || '{}') } catch {}
+  Object.assign(base, { name: kid.name, classe: kid.classe, genre: kid.genre }); if (kid.pin) base.parent = Object.assign(base.parent || {}, { pin: kid.pin })
+  try { localStorage.setItem(k, JSON.stringify(base)) } catch {}
+  list.push({ id, name: kid.name, classe: kid.classe, genre: kid.genre, color: kid.color || PCOLORS[list.length % PCOLORS.length] })
+  return list
+}
+const avatarEl = (p, size = 64) => h('span', { className: 'pf-av', style: `background:${p.color};width:${size}px;height:${size}px;font-size:${size * .42}px` }, (p.name || '?').slice(0, 1).toUpperCase())
+// « Qui révise aujourd'hui ? »
+function whoPage() {
+  stopVoice?.()
+  const list = profils()
+  mount(h('div', { className: 'pf' },
+    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'É'), h('b', {}, APP.name)),
+    h('h1', {}, 'Qui révise aujourd’hui ?'),
+    h('div', { className: 'pf-grid' }, list.map((p) => h('button', { className: 'pf-kid' + (p.id === PROFILE_ID ? ' on' : ''), onclick: () => useProfile(p.id) }, avatarEl(p, 76), h('b', {}, p.name), h('small', {}, p.classe))),
+      list.length < MAX_KIDS ? h('button', { className: 'pf-kid add', onclick: () => kidForm(() => whoPage()) }, h('span', { className: 'pf-av plus' }, '+'), h('b', {}, 'Ajouter'), h('small', {}, `${MAX_KIDS - list.length} place${MAX_KIDS - list.length > 1 ? 's' : ''}`)) : null)))
+}
+// Ajouter un enfant
+function kidForm(done, first) {
+  const kid = { name: '', classe: '6e', genre: 'f', color: PCOLORS[profils().length % PCOLORS.length] }
+  const name = h('input', { placeholder: 'Son prénom', maxLength: 20, autocomplete: 'off', oninput: () => { kid.name = name.value.trim(); go.disabled = !kid.name } })
+  const chips = (arr, key, lab) => h('div', { className: 'pf-chips' }, arr.map((v) => h('button', { className: 'chip' + (kid[key] === (Array.isArray(v) ? v[0] : v) ? ' on' : ''), onclick: (e) => { kid[key] = Array.isArray(v) ? v[0] : v; e.currentTarget.parentNode.querySelectorAll('.chip').forEach((c) => c.classList.remove('on')); e.currentTarget.classList.add('on') } }, lab ? lab(v) : v)))
+  const go = h('button', { className: 'btn', disabled: true, onclick: () => { if (!kid.name) return; setProfils(addProfile(kid, profils().slice())); if (PROFILES) { PROFILES.length = 0; PROFILES.push(...JSON.parse(localStorage.getItem(APP.id + '-profils'))) } done(kid) } }, first ? 'Continuer' : 'Ajouter cet enfant')
+  mount(h('div', { className: 'pf' },
+    !first && h('button', { className: 'back', onclick: () => whoPage() }, '‹ Retour'),
+    h('p', { className: 'kicker' }, first ? 'Étape 1 sur 2' : 'Nouvel enfant'), h('h1', {}, 'Qui va réviser ?'),
+    h('div', { className: 'card' },
+      h('label', { className: 'field' }, 'Prénom', name),
+      h('p', { className: 'pf-lab' }, 'Classe'), chips(CLASSES, 'classe'),
+      h('p', { className: 'pf-lab' }, 'L’appli lui parle comme à…'), chips([['f', 'une fille'], ['g', 'un garçon']], 'genre', (v) => v[1]),
+      h('p', { className: 'pf-lab' }, 'Sa couleur'), h('div', { className: 'pf-chips' }, PCOLORS.map((c) => h('button', { className: 'pf-col' + (kid.color === c ? ' on' : ''), style: `background:${c}`, 'aria-label': 'Couleur', onclick: (e) => { kid.color = c; e.currentTarget.parentNode.querySelectorAll('.pf-col').forEach((x) => x.classList.remove('on')); e.currentTarget.classList.add('on') } })))),
+    go))
+  setTimeout(() => name.focus(), 50)
+}
+// Premier lancement (version commerciale) : bienvenue → enfant → code parents
+function welcomePage() {
+  mount(h('div', { className: 'pf pf-welcome' },
+    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'É'), h('b', {}, APP.name)),
+    h('img', { className: 'pf-hero', src: 'gu/squishy.jpg', alt: '' }),
+    h('h1', {}, 'La leçon de ton enfant devient un jeu.'),
+    h('ul', { className: 'pf-steps' },
+      h('li', {}, h('b', {}, '1'), h('span', {}, 'Tu prends sa leçon en photo.')),
+      h('li', {}, h('b', {}, '2'), h('span', {}, 'L’appli en fait un cours clair, lu à voix haute.')),
+      h('li', {}, h('b', {}, '3'), h('span', {}, 'Il révise en jouant, et tu suis ses progrès.'))),
+    h('button', { className: 'btn', onclick: () => kidForm(() => pinStep(), true) }, 'Commencer'),
+    h('p', { className: 'pf-small' }, '7 jours gratuits · Jusqu’à 3 enfants · Sans engagement'),
+    !APP.family && h('p', { className: 'pf-small', html: 'En continuant, tu acceptes les <a href="../cgv.html">conditions</a> et la <a href="../confidentialite.html">politique de confidentialité</a>.' })))
+}
+function pinStep() {
+  let code = ''
+  const dots = h('div', { className: 'pf-dots' }), msg = h('p', { className: 'pf-small' }, 'Ce code protège l’espace parents (réglages, récompenses, suivi). Ne le donne pas à ton enfant.')
+  const draw = () => dots.replaceChildren(...[0, 1, 2, 3].map((i) => h('i', { className: i < code.length ? 'on' : '' })))
+  const finish = () => { const list = profils().length ? profils() : JSON.parse(localStorage.getItem(APP.id + '-profils') || '[]')
+    for (const p of list) { const k = APP.key + (p.id ? '-' + p.id : ''); try { const o = JSON.parse(localStorage.getItem(k) || '{}'); o.parent = Object.assign(o.parent || {}, { pin: code }); localStorage.setItem(k, JSON.stringify(o)) } catch {} }
+    try { localStorage.setItem(APP.id + '-pin', code) } catch {} useProfile(list[0]?.id || '') }
+  const key = (d) => { if (d === '⌫') code = code.slice(0, -1); else if (code.length < 4) code += d; draw(); if (code.length === 4) setTimeout(finish, 250) }
+  mount(h('div', { className: 'pf' }, h('p', { className: 'kicker' }, 'Étape 2 sur 2'), h('h1', {}, 'Choisis ton code parents'), dots, msg,
+    h('div', { className: 'pf-pad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((d) => d ? h('button', { onclick: () => key(d) }, d) : h('span')))))
+  draw()
+}
+// Démarrage
+;(() => {
+  if (!PROFILES) {
+    if (APP.family) setProfils([{ id: '', name: save.name || 'Mon enfant', classe: save.classe || '6e', genre: save.genre || 'f', color: PCOLORS[1] }])
+    else return welcomePage()
+  }
+  let chosen = false; try { chosen = !!sessionStorage.getItem(APP.id + '-choisi') } catch {}
+  if (profils().length > 1 && !chosen) whoPage(); else home()
+})()
