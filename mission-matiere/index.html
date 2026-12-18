@@ -479,10 +479,14 @@ body { background: var(--bg); }
 .sq-bubble { position: absolute; transform: translate(-50%, -50%); width: 128px; height: 128px; border-radius: 50%; border: 0; padding: 14px; display: grid; place-items: center; font: inherit; font-weight: 900; font-size: 15px; line-height: 1.15; color: #2a1650;
   background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.98), rgba(255,255,255,.55) 45%, rgba(205,164,255,.45) 75%, rgba(255,140,210,.55)); box-shadow: inset -6px -10px 20px rgba(143,91,230,.25), inset 8px 8px 16px rgba(255,255,255,.9), 0 10px 26px -8px rgba(143,91,230,.55); animation: sqfloat 3.2s ease-in-out infinite; }
 .sq-bubble span { overflow-wrap: anywhere; }
+.sq-bubble.pill { width: calc(100vw - 40px); height: auto; min-height: 54px; border-radius: 28px; padding: 10px 18px; font-size: 16px; }
+.sq-fig { display: flex; justify-content: center; margin: 4px 0; } .sq-fig > * { max-height: 140px; width: auto; max-width: 100%; } .sq-fig svg { max-height: 140px; }
 @keyframes sqfloat { 50% { transform: translate(-50%, calc(-50% - 12px)) } }
 .sq-bubble.right { animation: sqpop .3s forwards; } .sq-bubble.wrong { animation: sqpop .4s forwards; filter: grayscale(1); }
 @keyframes sqpop { to { transform: translate(-50%, -50%) scale(1.5); opacity: 0 } }
 .sq-hint { position: absolute; left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 4; padding: 12px 16px; border-radius: 20px; background: #2a1650; color: #fff; animation: guin2 .25s; }
+.sq-hint { pointer-events: none !important; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 0px); }
+.sq-xp { min-width: 54px; text-align: center; padding: 6px 10px; border-radius: 99px; background: rgba(255,255,255,.85); color: #ff3ea5; font-weight: 900; }
 .sq-hint b { color: #ffd23f; } .sq-hint p { margin: 4px 0 0; font-weight: 700; }
 @keyframes guin2 { from { opacity: 0; transform: translateY(12px) } }
 .sq-win { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); z-index: 4; padding: 12px 22px; border-radius: 99px; background: linear-gradient(90deg, #ff4fa3, #ffd23f); color: #fff; font-weight: 900; font-size: 20px; white-space: nowrap; animation: sqwin 1.3s forwards; pointer-events: none; }
@@ -2391,7 +2395,7 @@ function universePage() {
     h('div', { className: 'gu-xp' }, h('b', {}, `Niveau ${guLevel()}`), h('div', { className: 'gu-bar' }, h('i', { style: `width:${guXpIn() / 1.2}%` })), h('small', {}, `${guXpIn()} / 120 XP`)),
     h('div', { className: 'gu-step' }, h('span', {}, '1'), h('b', {}, 'Choisis ton devoir')),
     h('div', { className: 'gu-decks' }, decks.map((d) => h('button', { className: 'gu-deck' + (d.id === deck.id ? ' on' : '') + (d.err ? ' err' : ''), onclick: () => { GU().deck = d.id; store(); universePage() } },
-      h('b', {}, d.t), h('small', {}, d.err ? `${d.qs.length} notions à retravailler` : `${d.qs.length} questions`)))),
+      h('b', {}, d.t), h('small', {}, (() => { const n = d.qs.filter((q) => guChallenge(q)).length; return d.err ? `${n} notions à retravailler` : `${n} défis` })())))),
     h('div', { className: 'gu-step' }, h('span', {}, '2'), h('b', {}, 'Choisis ton jeu')),
     h('p', { className: 'gu-note' }, `Tous les jeux utilisent : « ${deck.t} »`),
     h('div', { className: 'gu-portals' }, GU_GAMES.map((g) => h('button', { className: 'gu-portal' + (g.soon ? ' soon' : ''), style: `--c:${g.col}`, onclick: () => g.soon ? guToast(`${g.name} arrive bientôt : il est en construction.`) : g.open(deck) },
@@ -2507,159 +2511,168 @@ function squishyHome(deck) {
     h('div', { className: 'card sq-me' }, cv, h('p', { className: 'sq-tip' }, 'Presse-le avec ton doigt !'),
       h('div', { className: 'gu-xp' }, h('b', {}, `Squishy niveau ${lv}`), h('div', { className: 'gu-bar' }, h('i', { style: `width:${(m % 6) / 6 * 100}%` })), h('small', {}, `${m % 6} / 6 notions pour évoluer`))),
     h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'Mission du jour'), h('h2', {}, deck.t),
-      h('p', {}, 'Ton squishy a besoin de tes devoirs pour ouvrir les salles du labo : compression, étirement, malaxage et bocaux.'),
+      h('p', {}, 'Tire ton squishy comme un lance-pierre et vise la bulle de la bonne réponse. Les bulles bougent, des plateformes te font rebondir : enchaîne les bonnes réponses pour faire des combos !'),
       h('button', { className: 'btn', onclick: () => { alive = false; squishyGame(deck) } }, ...ib('play', 'Lancer la mission · 8 défis'))),
     h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'Salle des évolutions · couleurs'), pick(SQ_LOOKS, sqLook().id, (v) => GU().sq.look = v),
       h('p', { className: 'kicker', style: 'margin-top:14px' }, 'Accessoires'), pick(SQ_ACC, sqAcc().id, (v) => GU().sq.acc = v),
       h('p', { style: 'color:var(--dim);font-size:14px' }, 'Ton squishy évolue quand tu maîtrises de nouvelles notions (bonne réponse du premier coup), pas quand tu joues longtemps.')),
-    h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'Les salles du labo'),
+    h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'Comment jouer'),
       h('ul', { className: 'sq-rooms' },
-        h('li', {}, h('b', {}, 'Compression : '), 'presse le squishy pour charger son énergie, puis éclate la bonne bulle-réponse.'),
-        h('li', {}, h('b', {}, 'Étirement : '), 'tire le bras du squishy d’un mot jusqu’à sa paire.'),
-        h('li', {}, h('b', {}, 'Malaxage : '), 'frotte le squishy pour libérer les morceaux, puis remets-les dans l’ordre.'),
-        h('li', {}, h('b', {}, 'Bocaux : '), 'lance le squishy dans le bon bocal.')))))
+        h('li', {}, h('b', {}, 'Lis la question '), '(la voix la lit aussi, avec le dessin de ta leçon quand il y en a un).'),
+        h('li', {}, h('b', {}, 'Tire le squishy vers le bas : '), 'il s’étire, et des petits points te montrent où il va aller.'),
+        h('li', {}, h('b', {}, 'Lâche : '), 'il vole, rebondit sur les murs et les plateformes. Touche la bulle de la bonne réponse !'),
+        h('li', {}, h('b', {}, 'Une erreur ? '), 'Un indice, puis l’explication. La question revient à la fin pour la réussir.')))))
 }
 
 function squishyGame(deck) {
   stopVoice()
-  const list = guPick(deck, 8)
-  if (!list.length) return guToast('Pas assez de questions dans ce devoir.')
+  // Les défis : d'abord les notions à revoir, puis les nouvelles. Chaque défi = une question du devoir, transformée en bulles-réponses.
+  const t0 = today(), prio = (q) => { const c = save.cards[q.id]; return !c ? 1 : c.due <= t0 ? (c.box === 0 ? 0 : .5) : 2 + c.box }
+  const gates = []
+  for (const q of shuffle(deck.qs).sort((a, b) => prio(a) - prio(b))) { for (const g of shuffle(runGates([q])).slice(0, 1)) gates.push(g); if (gates.length >= 8) break }
+  if (!gates.length) return guToast('Pas assez de questions dans ce devoir.')
   const look = sqLook(), acc = sqAcc()
   const wrap = h('div', { id: 'sqlab' }), cv = h('canvas'), ctx = cv.getContext('2d'), ui = h('div', { className: 'sq-ui' })
-  const dots = h('div', { className: 'sq-dots' }), qbox = h('div', { className: 'sq-q' })
-  wrap.append(cv, ui, h('div', { className: 'sq-hud' }, h('button', { className: 'sq-x', onclick: () => quit() }, '✕'), dots, h('span', { className: 'sq-xp' }, '')), qbox)
+  const dots = h('div', { className: 'sq-dots' }), scoreEl = h('span', { className: 'sq-xp' }, '0'), qbox = h('div', { className: 'sq-q' })
+  wrap.append(cv, ui, h('div', { className: 'sq-hud' }, h('button', { className: 'sq-x', onclick: () => quit() }, '✕'), dots, scoreEl), qbox)
   document.body.append(wrap)
-  let W = 0, H = 0, dpr = 1
-  const fit = () => { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px' }
+  let W = 0, H = 0, dpr = 1, lab = null
+  const fit = () => { W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; lab = drawLab(); base = { x: W / 2, y: H - 132 } }
+  let base = { x: 0, y: 0 }
+  // ── Le décor du labo, dessiné une fois ──
+  function drawLab() {
+    const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr)
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#e9dcff'); gr.addColorStop(.6, '#fbe3f3'); gr.addColorStop(1, '#ffd6ea'); g.fillStyle = gr; g.fillRect(0, 0, W, H)
+    // grande fenêtre en arche avec îles flottantes
+    const wx = W * .14, ww = W * .72, wy = H * .2, wh = H * .42
+    g.save(); g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx, wy + ww / 2); g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); g.lineTo(wx + ww, wy + wh); g.closePath(); g.clip()
+    gr = g.createLinearGradient(0, wy, 0, wy + wh); gr.addColorStop(0, '#9fd2ff'); gr.addColorStop(1, '#ffe2f4'); g.fillStyle = gr; g.fillRect(wx, wy, ww, wh)
+    for (const [ix, iy, s] of [[.3, .45, 1], [.72, .3, .7], [.6, .7, .5]]) { const x = wx + ww * ix, y = wy + wh * iy; g.fillStyle = '#8fd17a'; g.beginPath(); g.ellipse(x, y, 40 * s, 12 * s, 0, 0, 7); g.fill(); g.fillStyle = '#b48a6a'; g.beginPath(); g.moveTo(x - 36 * s, y); g.lineTo(x, y + 34 * s); g.lineTo(x + 36 * s, y); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(x - 2, y + 4 * s, 3, 26 * s) }
+    g.fillStyle = 'rgba(255,255,255,.9)'; for (const [cx, cy] of [[.25, .18], [.7, .55], [.45, .82]]) { g.beginPath(); g.arc(wx + ww * cx, wy + wh * cy, 14, 0, 7); g.arc(wx + ww * cx + 16, wy + wh * cy - 6, 18, 0, 7); g.arc(wx + ww * cx + 34, wy + wh * cy, 13, 0, 7); g.fill() }
+    g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 10; g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx, wy + ww / 2); g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); g.lineTo(wx + ww, wy + wh); g.stroke()
+    g.lineWidth = 5; g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + ww / 2 + 10); g.lineTo(wx + ww, wy + ww / 2 + 10); g.stroke()
+    // tuyaux lumineux
+    g.lineCap = 'round'; for (const [x, col] of [[10, '#c79bff'], [W - 10, '#ff9ad5']]) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 16; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H * .7); g.stroke(); g.strokeStyle = col; g.lineWidth = 8; g.stroke() }
+    // plantes suspendues
+    for (const [x, sd] of [[W * .08, 1], [W * .92, -1]]) for (let k = 0; k < 7; k++) { g.fillStyle = k % 2 ? '#5fbf7a' : '#7fd68f'; g.save(); g.translate(x + sd * k * 4, 40 + k * 24); g.rotate(sd * (.6 + k * .1)); g.beginPath(); g.ellipse(0, 0, 14, 6, 0, 0, 7); g.fill(); g.restore() }
+    // étagères avec fioles
+    const sy = H * .66
+    for (const [x0, x1] of [[0, W * .3], [W * .7, W]]) { g.fillStyle = '#fff'; g.fillRect(x0, sy, x1 - x0, 9); g.fillStyle = 'rgba(160,110,220,.25)'; g.fillRect(x0, sy + 9, x1 - x0, 5) }
+    // table
+    const ty = H - 98; gr = g.createLinearGradient(0, ty, 0, H); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.2, '#f6e9ff'); gr.addColorStop(1, '#e8d4ff'); g.fillStyle = gr; g.beginPath(); g.roundRect ? g.roundRect(-20, ty, W + 40, 200, 26) : g.rect(-20, ty, W + 40, 200); g.fill()
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(20, ty + 8, W - 40, 3)
+    return c
+  }
   fit(); addEventListener('resize', fit)
-  const s = sqBody(W / 2, H * .6, Math.min(W, H) * .17)
-  const fx = [], rings = []
+  const flasks = [[.06, '#ff7ac4', 26], [.18, '#7ad7ff', 34], [.82, '#ffd23f', 30], [.93, '#8de8c3', 24]]
+  const fans = [sqBody(0, 0, 20), sqBody(0, 0, 18)], fanLooks = [SQ_LOOKS[1], SQ_LOOKS[2]]
+  const s = sqBody(W / 2, H - 132, 34)
+  const fx = [], rings = [], pops = []
   const burst = (x, y, n, cols) => { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 120 + Math.random() * 380; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: 1, col: cols[i % cols.length], r: 3 + Math.random() * 6, star: Math.random() < .35 }) } }
-  let alive = true, last = performance.now(), i = 0, first = 0, done = 0, xp = 0, tries = 0
-  const queue = [...list], total = list.length, seenWrong = new Set(), mastered = []
-  let mode = null      // l'état du défi en cours
-  const ROOMS = { qcm: ['Salle de compression', ['#efe4ff', '#ffd9f0']], pair: ['Salle d’étirement', ['#ddfff1', '#e4ecff']], ord: ['Salle de malaxage', ['#fff0e2', '#ffe0f0']], tri: ['Salle des bocaux', ['#e2f4ff', '#f0e6ff']] }
-  const bg = (t) => { const r = ROOMS[mode?.k || 'qcm'][1], g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, r[0]); g.addColorStop(1, r[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
-    for (let k = 0; k < 14; k++) { const x = (k * 97 + t * 8 * (k % 3 + 1)) % (W + 80) - 40, y = H * .12 + (k * 53 % 100) / 100 * H * .7 + Math.sin(t + k) * 10; ctx.fillStyle = `rgba(255,255,255,${.25 + (k % 4) * .08})`; ctx.beginPath(); ctx.arc(x, y, 10 + k % 5 * 7, 0, 7); ctx.fill() }
-    const ty = H * .6 + s.R * .72; const tg = ctx.createLinearGradient(0, ty, 0, H); tg.addColorStop(0, 'rgba(255,255,255,.9)'); tg.addColorStop(1, 'rgba(230,210,255,.9)'); ctx.fillStyle = tg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-20, ty, W + 40, H, 30) : ctx.rect(-20, ty, W + 40, H); ctx.fill() }
-  const P = (e) => ({ x: e.clientX, y: e.clientY })
+  let alive = true, last = performance.now(), gi = 0, done = 0, first = 0, xp = 0, score = 0, combo = 0, tries = 0
+  const queue = [...gates], total = gates.length, again = new Set(), mastered = []
+  let gate = null, bubbles = [], block = null, pull = null, fly = null, wait = 0, hintT = 0
   const say = (t) => { if (save.sound) speak(Array.isArray(t) ? t : [t]) }
-  const setQ = (room, how, q) => { qbox.replaceChildren(h('p', { className: 'sq-room' }, room), h('div', { className: 'sq-qt' }, q), h('p', { className: 'sq-how' }, how)) }
   const drawDots = () => dots.replaceChildren(...Array.from({ length: total }, (_, k) => h('i', { className: k < done ? 'on' : k === done ? 'cur' : '' })))
-  const hint = (ch, n) => { const t = n >= 2 && ch.why ? `Regarde bien : ${ch.why}` : ch.hint || 'Pas grave ! Relis bien la question et essaie encore.'
-    const el = h('div', { className: 'sq-hint' }, h('b', {}, n >= 2 ? 'L’explication' : 'Un indice'), h('p', {}, t)); ui.append(el); setTimeout(() => el.remove(), 5200); say(t) }
-  const fail = (ch) => { tries++; s.mood = 'dizzy'; s.moodT = 1.3; s.jig = 1; sqSnd('oops'); navigator.vibrate?.(60); hint(ch, tries) }
-  const win = (ch) => {
-    const ok1 = tries === 0
-    if (ok1) { first++; xp += 15; if (!mastered.includes(ch.id)) mastered.push(ch.id) } else if (!seenWrong.has(ch.id)) { seenWrong.add(ch.id); queue.push(ch) }    // la notion ratée revient à la fin
-    guResult(ch, ok1); s.mood = 'happy'; s.moodT = 1.4; s.jig = 1.2; sqSnd('wave'); setTimeout(() => sqSnd('magic'), 150)
-    rings.push({ x: s.x, y: s.y, r: s.R, life: 1 }, { x: s.x, y: s.y, r: s.R * .6, life: 1.25 }); burst(s.x, s.y - s.R * .3, 46, [look.c[1], '#ffd23f', '#fff', '#ff8ad8'])
-    const el = h('div', { className: 'sq-win' }, ok1 ? 'Passage ouvert ! +15 XP' : 'Bien rattrapé !'); ui.append(el); setTimeout(() => el.remove(), 1300)
-    done++; drawDots(); mode = { k: mode.k, wait: true }; setTimeout(() => next(), 1500)
-  }
+  function wrapTxt(t, maxW, font) { ctx.font = font; const words = String(t).split(' '), out = []; let cur = ''
+    for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > maxW && cur) { out.push(cur); cur = w } else cur = tt } if (cur) out.push(cur); return out }
   function next() {
-    ui.replaceChildren(); s.press = null; s.str = null; tries = 0
+    ui.querySelectorAll('.sq-hint').forEach((e) => e.remove()); tries = 0; fly = null; pull = null
     if (!queue.length) return finish()
-    const ch = queue.shift(); mode = { k: ch.k, ch }; s.x = W / 2; s.y = H * .6
-    if (ch.k === 'qcm') startQcm(ch); else if (ch.k === 'pair') startPair(ch); else if (ch.k === 'ord') startOrd(ch); else startTri(ch)
+    gate = queue.shift(); gi++
+    let fig = null; try { fig = gate.d ? drawEl(gate.d) : null } catch {}
+    qbox.replaceChildren(h('p', { className: 'sq-room' }, `Défi ${Math.min(done + 1, total)} · ${combo >= 2 ? `combo x${combo}` : 'vise juste !'}`), h('div', { className: 'sq-qt' }, gate.q), fig && h('div', { className: 'sq-fig' }, fig),
+      h('p', { className: 'sq-how' }, 'Tire le squishy vers le bas, vise la bonne bulle et lâche !'))
+    const qb = qbox.getBoundingClientRect().bottom, n = gate.opts.length, top = qb + 18, bot = H * .6
+    const r = Math.max(46, Math.min(66, (W - 30) / n / 2 - 6, (bot - top) / 2 - 4))
+    bubbles = gate.opts.map((o, k) => { const font = `900 ${String(o).length > 30 ? 12 : String(o).length > 16 ? 14 : 16}px Nunito, sans-serif`
+      const lines = wrapTxt(o, r * 1.55, font).slice(0, 5)
+      const cx = W * (k + .5) / n, cy = (top + bot) / 2 + (n === 3 ? (k === 1 ? -(bot - top) * .18 : (bot - top) * .1) : 0)
+      return { txt: o, good: o === gate.good, x0: cx, x: cx, y: cy, r, font, lines, ph: Math.random() * 7, amp: Math.min(8 + done * 5, W / n / 2 - r - 6), sp: .9 + Math.random() * .6, st: 'idle', t: 0 } })
+    block = done >= 3 ? { y: (bot + base.y - 60) / 2 + 10, w: Math.min(130, W * .32), x: W / 2, sp: 1 + done * .12 } : null
+    wait = 0; s.x = base.x; s.y = base.y
+    say([gate.q, 'Les bulles :', ...gate.opts])
   }
-  // A. Compression + bulles de savoir
-  function startQcm(ch) {
-    mode.energy = 0; mode.ready = false
-    setQ(ROOMS.qcm[0], 'Presse longtemps le squishy pour charger son énergie !', ch.q); say([ch.q, 'Presse le squishy pour charger son énergie.'])
-    mode.onFull = () => {
-      mode.ready = true; sqSnd('magic'); qbox.querySelector('.sq-how').textContent = 'Éclate la bulle de la bonne réponse.'
-      const spots = [[.22, .36], [.78, .36], [.5, .25]].map(([x, y]) => [x * W, Math.max(y * H, qbox.getBoundingClientRect().bottom + 70)])
-      ch.opts.forEach((o, k) => { const b = h('button', { className: 'sq-bubble', style: `left:${spots[k][0]}px;top:${spots[k][1]}px;animation-delay:${-k * .7}s` }, h('span', {}, o))
-        b.onclick = () => { if (mode.ch !== ch || mode.wait) return; const r = b.getBoundingClientRect()
-          if (o === ch.good) { sqSnd('pop'); burst(r.left + r.width / 2, r.top + r.height / 2, 24, ['#fff', look.c[1]]); b.classList.add('right'); setTimeout(() => win(ch), 250) }
-          else { sqSnd('pop'); b.classList.add('wrong'); setTimeout(() => b.remove(), 400); fail(ch) } }
-        ui.append(b) })
-      say(['Les réponses possibles :', ...ch.opts])
-    }
+  function hint(n) { const t = n >= 2 && gate.why ? `Regarde bien : ${gate.why}` : n >= 2 ? `La bonne réponse est : ${gate.good}.` : 'Pas grave ! Relis bien la question, et vise une autre bulle.'
+    ui.querySelectorAll('.sq-hint').forEach((e) => e.remove()); const el = h('div', { className: 'sq-hint' }, h('b', {}, n >= 2 ? 'L’explication' : 'Un indice'), h('p', {}, t)); ui.append(el); setTimeout(() => el.remove(), 6500); say(t) }
+  function hitGood(b) {
+    b.st = 'pop'; sqSnd('pop'); sqSnd('wave'); setTimeout(() => sqSnd('magic'), 120); burst(b.x, b.y, 50, [look.c[1], '#ffd23f', '#fff', '#ff8ad8']); rings.push({ x: b.x, y: b.y, r: b.r, life: 1 })
+    const ok1 = tries === 0, id = String(gate.id).split(':')[0]
+    if (ok1) { first++; combo++; xp += 15; if (!mastered.includes(id)) mastered.push(id) } else { combo = 0; if (!again.has(gate.id)) { again.add(gate.id); queue.push({ ...gate, opts: shuffle(gate.opts) }) } }
+    srs(id, ok1); if (ok1) GU().xp = (GU().xp || 0) + 15; store()
+    const pts = ok1 ? 100 * Math.max(1, combo) : 30; score += pts; scoreEl.textContent = String(score)
+    pops.push({ x: b.x, y: b.y - b.r, t: 1, txt: ok1 ? (combo >= 2 ? `+${pts} · combo x${combo} !` : `+${pts}`) : 'Bien rattrapé !' })
+    for (const f of fans) { f.mood = 'happy'; f.moodT = 1.6; f.jig = 1.4; f.hop = 1 }
+    s.mood = 'happy'; s.moodT = 1.4; done++; drawDots(); wait = 1.3
   }
-  // B. Étirement : relier les paires avec le bras élastique du squishy
-  function startPair(ch) {
-    const L = ch.p.map((x) => x[0]), Rr = shuffle(ch.p.map((x) => x[1])); mode.links = []; mode.left = new Set()
-    setQ(ROOMS.pair[0], 'Pose le doigt sur une case de gauche et tire jusqu’à sa paire à droite.', ch.q || 'Relie chaque élément à sa paire.'); say([ch.q || 'Relie chaque élément à sa paire.', 'Tire le bras du squishy d’une case à gauche jusqu’à sa paire à droite.'])
-    s.y = H * .86; s.R0 = s.R
-    const col = h('div', { className: 'sq-pairs' }), cl = h('div', {}), cr = h('div', {})
-    L.forEach((t, k) => { const b = h('div', { className: 'sq-card', 'data-l': k }, t); b.onpointerdown = (e) => { if (mode.left.has(k) || mode.wait) return; e.preventDefault(); const r = b.getBoundingClientRect(); mode.drag = { k, el: b, x0: r.right - 6, y0: r.top + r.height / 2, x: e.clientX, y: e.clientY }; sqSnd('squish') }; cl.append(b) })
-    Rr.forEach((t, k) => cr.append(h('div', { className: 'sq-card r', 'data-r': t }, t)))
-    col.append(cl, cr); ui.append(col); col.style.top = qbox.getBoundingClientRect().bottom + 12 + 'px'
-    mode.move = (p) => { if (mode.drag) { mode.drag.x = p.x; mode.drag.y = p.y; s.str = { x: p.x - s.x, y: p.y - s.y } } }
-    mode.up = (p) => { const d = mode.drag; if (!d) return; mode.drag = null; s.str = null
-      const el = document.elementFromPoint(p.x, p.y)?.closest?.('[data-r]')
-      if (!el) { sqSnd('boing'); return }
-      if (el.dataset.r === ch.p[d.k][1]) { sqSnd('pop'); const r = el.getBoundingClientRect(); mode.links.push({ a: [d.x0, d.y0], b: [r.left + 6, r.top + r.height / 2] }); mode.left.add(d.k); d.el.classList.add('done'); el.classList.add('done'); burst(r.left, r.top + r.height / 2, 14, ['#fff', look.c[1]])
-        if (mode.left.size === L.length) win(ch) }
-      else { el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 400); fail(ch) } }
-  }
-  // C. Malaxage : frotter pour libérer les morceaux, puis les remettre dans l'ordre
-  function startOrd(ch) {
-    mode.rub = 0; mode.freed = 0; mode.next = 0; mode.frags = shuffle(ch.it.map((t, k) => ({ t, k })))
-    setQ(ROOMS.ord[0], 'Frotte le squishy avec ton doigt pour libérer les morceaux.', ch.q); say([ch.q, 'Malaxe le squishy en le frottant avec ton doigt pour libérer les morceaux.'])
-    s.y = H * .5
-    const pool = h('div', { className: 'sq-pool' }), line = h('div', { className: 'sq-line' }, ch.it.map((_, k) => h('i', {}, String(k + 1))))
-    ui.append(pool, line); mode.pool = pool; mode.line = line; s.y = Math.max(H * .45, qbox.getBoundingClientRect().bottom + s.R * 1.3)
-    mode.release = () => { const f = mode.frags[mode.freed++]; sqSnd('pop'); burst(s.x, s.y, 10, ['#fff', look.c[1]])
-      const b = h('button', { className: 'sq-frag' }, f.t); b.onclick = () => { if (mode.wait) return
-        if (f.k === mode.next) { sqSnd('pop'); const slot = line.children[mode.next]; slot.replaceWith(h('b', { className: 'sq-slot' }, f.t)); b.remove(); mode.next++; if (mode.next === ch.it.length) win(ch) }
-        else { b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); fail(ch) } }
-      pool.append(b)
-      if (mode.freed === mode.frags.length) { qbox.querySelector('.sq-how').textContent = 'Touche les morceaux dans le bon ordre : d’abord le premier.'; say('Maintenant, touche les morceaux dans le bon ordre.') } }
-  }
-  // D. Bocaux : lancer le squishy dans la bonne catégorie
-  function startTri(ch) {
-    mode.idx = 0
-    const jars = h('div', { className: 'sq-jars' }, ch.b.map((b, k) => h('button', { className: 'sq-jar', 'data-j': k, onclick: () => mode.choose?.(k) }, h('span', {}, b))))
-    const tag = h('div', { className: 'sq-tag' }); ui.append(tag, jars); s.y = H * .5; tag.style.top = qbox.getBoundingClientRect().bottom + 10 + 'px'
-    const show = () => { const it = ch.it[mode.idx]; tag.textContent = it[0]; setQ(ROOMS.tri[0], 'Fais glisser le squishy jusqu’au bon bocal (ou touche le bocal).', ch.q + ` (${mode.idx + 1}/${ch.it.length})`); tag.style.top = qbox.getBoundingClientRect().bottom + 12 + 'px'; s.y = Math.max(H * .5, qbox.getBoundingClientRect().bottom + 70 + s.R * 1.2); say([ch.q, it[0]]) }
-    mode.choose = (k) => { if (mode.wait || mode.fly) return; const it = ch.it[mode.idx], jar = jars.children[k].getBoundingClientRect()
-      if (k === it[1]) { sqSnd('boing'); mode.fly = { x0: s.x, y0: s.y, x1: jar.left + jar.width / 2, y1: jar.top, t: 0, ok: true } }
-      else { s.x = W / 2; s.y = H * .5; jars.children[k].classList.add('shake'); setTimeout(() => jars.children[k].classList.remove('shake'), 400); fail(ch) } }
-    mode.land = () => { burst(s.x, s.y, 26, ['#7ec8ff', '#fff', look.c[1]]); sqSnd('pop'); mode.idx++; s.x = W / 2; s.y = H * .5; s.jig = 1
-      if (mode.idx >= ch.it.length) { win(ch); tag.remove() } else show() }
-    mode.dragSq = true; show()
-  }
-  // Le doigt sur l'écran
-  cv.onpointerdown = (e) => { const p = P(e); if (!mode || mode.wait) return
-    if (mode.k === 'qcm' && !mode.ready && sqIn(s, p.x, p.y)) { s.press = p; sqSnd('squish'); sqSnd('charge') }
-    if (mode.k === 'ord' && sqIn(s, p.x, p.y)) { s.press = p; mode.rubAt = p; sqSnd('squish') }
-    if (mode.k === 'tri' && sqIn(s, p.x, p.y) && !mode.fly) { mode.held = { dx: s.x - p.x, dy: s.y - p.y }; s.press = p } }
-  const onMove = (e) => { const p = P(e); s.look = { x: (p.x - s.x) / 80, y: (p.y - s.y) / 80 }; if (!mode) return
-    mode.move?.(p)
-    if (s.press && mode.k !== 'tri') s.press = p
-    if (mode.k === 'ord' && mode.rubAt && mode.freed < mode.frags.length) { mode.rub += Math.hypot(p.x - mode.rubAt.x, p.y - mode.rubAt.y); mode.rubAt = p; s.jig = Math.min(1.2, s.jig + .05); if (mode.rub > 240) { mode.rub = 0; mode.release() } }
-    if (mode.held) { s.x = p.x + mode.held.dx; s.y = p.y + mode.held.dy; s.press = p } }
-  const onUp = (e) => { const p = P(e); if (!mode) return
-    mode.up?.(p)
-    if (s.press) { s.press = null; s.jig = 1; sqSnd('boing') }
-    mode.rubAt = null
-    if (mode.held) { mode.held = null; const el = document.elementFromPoint(p.x, p.y)?.closest?.('[data-j]'); if (el) mode.choose(+el.dataset.j); else { s.x = W / 2; s.y = H * .5 } } }
+  function hitBad(b) { b.st = 'bad'; b.t = 0; tries++; combo = 0; sqSnd('oops'); navigator.vibrate?.(60); s.mood = 'dizzy'; s.moodT = 1.3; for (const f of fans) { f.mood = 'sad'; f.moodT = 1.4 } hint(tries) }
+  // ── Le lance-pierre ──
+  const P = (e) => ({ x: e.clientX, y: e.clientY })
+  cv.onpointerdown = (e) => { const p = P(e); if (fly || wait > 0 || !gate) return; if (p.y > H * .5) { pull = { x0: p.x, y0: p.y, dx: 0, dy: 0 }; sqSnd('squish') } }
+  const onMove = (e) => { if (!pull) return; const p = P(e); let dx = p.x - pull.x0, dy = p.y - pull.y0; const L = Math.hypot(dx, dy), M = 120; if (L > M) { dx *= M / L; dy *= M / L } pull.dx = dx; pull.dy = dy }
+  const onUp = () => { if (!pull) return; const { dx, dy } = pull; pull = null; s.str = null
+    if (Math.hypot(dx, dy) < 18) { s.jig = 1; return }
+    fly = { vx: -dx * 8.2, vy: -dy * 8.2, t: 0 }; s.jig = 1.3; sqSnd('boing') }
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp)
-  // La boucle d'animation
+  const G = 520
+  // ── La boucle de jeu ──
   const loop = (now) => {
     if (!alive) return
-    const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now
-    if (mode?.k === 'qcm' && !mode.ready && s.press) { mode.energy = Math.min(1, mode.energy + dt / 1.1); if (mode.energy >= 1) { s.press = null; s.jig = 1.3; mode.onFull() } }
-    if (mode?.fly) { const f = mode.fly; f.t += dt * 2.2; const k = Math.min(1, f.t); s.x = f.x0 + (f.x1 - f.x0) * k; s.y = f.y0 + (f.y1 - f.y0) * k - Math.sin(k * Math.PI) * 120; if (k >= 1) { mode.fly = null; mode.land() } }
-    sqStep(s, dt)
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); bg(t)
-    for (const l of mode?.links || []) { ctx.strokeStyle = look.c[1]; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.globalAlpha = .9; ctx.beginPath(); ctx.moveTo(...l.a); ctx.quadraticCurveTo((l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2 + 18, ...l.b); ctx.stroke(); ctx.globalAlpha = 1 }
-    if (mode?.drag) { const d = mode.drag, g = ctx.createLinearGradient(s.x, s.y, d.x, d.y); g.addColorStop(0, look.c[2]); g.addColorStop(1, look.c[1]); ctx.strokeStyle = g; ctx.lineCap = 'round'
-      const len = Math.hypot(d.x - s.x, d.y - s.y); ctx.lineWidth = Math.max(10, 34 - len / 18); ctx.beginPath(); ctx.moveTo(s.x, s.y - s.R * .3); ctx.quadraticCurveTo(d.x0, d.y0, d.x, d.y); ctx.stroke()
-      ctx.fillStyle = look.c[1]; ctx.beginPath(); ctx.arc(d.x, d.y, 16, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(d.x - 4, d.y - 5, 5, 0, 7); ctx.fill() }
-    if (mode?.k === 'ord') for (let k = mode.freed; k < (mode.frags?.length || 0); k++) { const a = k * 2.2 + t * 1.5, rr = s.R * .45; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16, 6) : ctx.rect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16); ctx.fill() }
+    const dt = Math.min(.033, (now - last) / 1000), t = now / 1000; last = now
+    if (wait > 0 && (wait -= dt) <= 0) next()
+    for (const b of bubbles) { b.t += dt; if (b.st === 'idle' || b.st === 'bad') b.x = b.x0 + Math.sin(t * b.sp + b.ph) * b.amp }
+    if (block) block.x = W / 2 + Math.sin(t * block.sp) * (W / 2 - block.w / 2 - 14)
+    // vol du squishy
+    if (fly) {
+      const steps = 3; for (let k = 0; k < steps && fly; k++) { const d = dt / steps
+        fly.vy += G * d; s.x += fly.vx * d; s.y += fly.vy * d; fly.t += d
+        if (s.x < 20 + s.R) { s.x = 20 + s.R; fly.vx = Math.abs(fly.vx) * .8; sqSnd('boing') } if (s.x > W - 20 - s.R) { s.x = W - 20 - s.R; fly.vx = -Math.abs(fly.vx) * .8; sqSnd('boing') }
+        if (block && Math.abs(s.y - block.y) < s.R + 8 && Math.abs(s.x - block.x) < block.w / 2 + s.R * .6) { fly.vy = -fly.vy * .7; s.y = block.y + Math.sign(s.y - block.y || 1) * (s.R + 9); sqSnd('boing'); burst(s.x, block.y, 8, ['#9fd9ff', '#fff']) }
+        for (const b of bubbles) if (b.st === 'idle' && Math.hypot(s.x - b.x, s.y - b.y) < b.r + s.R * .8) { if (b.good) hitGood(b); else hitBad(b); fly = null; setTimeout(() => { s.x = base.x; s.y = base.y; s.jig = 1 }, 350); break }
+        if (fly && (s.y > H + 80 || s.y < -120 || fly.t > 4)) { fly = null; s.x = base.x; s.y = base.y; s.jig = 1 }
+      }
+      if (fly) s.str = { x: fly.vx * .03, y: fly.vy * .03 }
+    } else if (pull) { s.x = base.x + pull.dx; s.y = base.y + pull.dy; s.press = null; s.str = { x: -pull.dx * .25, y: -pull.dy * .25 } }
+    else if (!wait) s.str = null
+    sqStep(s, dt); fans.forEach((f) => { sqStep(f, dt); f.hop = Math.max(0, (f.hop || 0) - dt * 2) })
+    // dessin
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.drawImage(lab, 0, 0, W, H)
+    // fioles qui bouillonnent sur les étagères
+    const sy = H * .66
+    for (const [fxp, col, hh] of flasks) { const x = W * fxp; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.moveTo(x - 6, sy - hh); ctx.lineTo(x - 6, sy - hh * .55); ctx.lineTo(x - 15, sy); ctx.lineTo(x + 15, sy); ctx.lineTo(x + 6, sy - hh * .55); ctx.lineTo(x + 6, sy - hh); ctx.closePath(); ctx.fill()
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 10, sy - hh * .3); ctx.lineTo(x - 15, sy); ctx.lineTo(x + 15, sy); ctx.lineTo(x + 10, sy - hh * .3); ctx.closePath(); ctx.fill()
+      for (let k = 0; k < 3; k++) { const ph = (t * .8 + k / 3 + fxp) % 1; ctx.fillStyle = `rgba(255,255,255,${.8 - ph * .8})`; ctx.beginPath(); ctx.arc(x + Math.sin(ph * 9 + k) * 3, sy - hh * .2 - ph * hh * 1.4, 2 + k, 0, 7); ctx.fill() } }
+    // les squishies spectateurs
+    fans[0].x = W * .2; fans[0].y = sy - 22 - (fans[0].hop || 0) * 30 * Math.abs(Math.sin(t * 9)); fans[1].x = W * .8; fans[1].y = sy - 20 - (fans[1].hop || 0) * 30 * Math.abs(Math.sin(t * 9 + 1))
+    fans.forEach((f, k) => { f.look = { x: (s.x - f.x) / 80, y: (s.y - f.y) / 80 }; sqDraw(ctx, f, fanLooks[k], SQ_ACC[0], t) })
+    // la plateforme mobile
+    if (block) { const bx = block.x - block.w / 2, by = block.y - 8, g = ctx.createLinearGradient(0, by, 0, by + 16); g.addColorStop(0, '#d6f0ff'); g.addColorStop(1, '#6fb8f0'); ctx.fillStyle = g; ctx.shadowColor = '#6fb8f0'; ctx.shadowBlur = 14
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, block.w, 16, 8) : ctx.rect(bx, by, block.w, 16); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(bx + 10, by + 3, block.w - 20, 3) }
+    // les bulles-réponses
+    for (const b of bubbles) { if (b.st === 'pop') continue
+      const wob = b.st === 'bad' ? Math.sin(b.t * 40) * Math.max(0, 1 - b.t * 2) * 6 : 0, x = b.x + wob, y = b.y + Math.sin(t * 2 + b.ph) * 4
+      const g = ctx.createRadialGradient(x - b.r * .35, y - b.r * .4, b.r * .1, x, y, b.r)
+      if (b.st === 'bad') { g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(160,150,170,.55)') } else { g.addColorStop(0, 'rgba(255,255,255,.98)'); g.addColorStop(.55, 'rgba(255,255,255,.6)'); g.addColorStop(.85, 'rgba(205,164,255,.5)'); g.addColorStop(1, 'rgba(255,140,210,.7)') }
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, b.r, 0, 7); ctx.fill(); ctx.strokeStyle = b.st === 'bad' ? 'rgba(120,100,140,.5)' : 'rgba(255,255,255,.95)'; ctx.lineWidth = 3; ctx.stroke()
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(x - b.r * .4, y - b.r * .5, b.r * .22, b.r * .1, -.6, 0, 7); ctx.fill()
+      ctx.fillStyle = b.st === 'bad' ? '#8a7a99' : '#2a1650'; ctx.font = b.font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const lh = parseInt(b.font.split(' ')[1]) * 1.15
+      b.lines.forEach((ln, k) => ctx.fillText(ln, x, y + (k - (b.lines.length - 1) / 2) * lh))
+      if (b.st === 'bad') { ctx.strokeStyle = '#ff4a6a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - 12, y - b.r - 4); ctx.lineTo(x + 12, y - b.r + 20); ctx.moveTo(x + 12, y - b.r - 4); ctx.lineTo(x - 12, y - b.r + 20); ctx.stroke() } }
+    // le lance-pierre (deux sucres d'orge) + élastique
+    const ly = base.y + 10, lx1 = base.x - 52, lx2 = base.x + 52
+    const post = (x) => { ctx.lineCap = 'round'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(x, H - 92); ctx.lineTo(x, ly - 30); ctx.stroke(); ctx.strokeStyle = '#ff4fa3'; ctx.lineWidth = 14; ctx.setLineDash([8, 10]); ctx.lineDashOffset = 0; ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, ly - 32, 9, 0, 7); ctx.fill() }
+    post(lx1)
+    const near = Math.hypot(s.x - base.x, s.y - base.y) < 140; const band = (fromX) => { ctx.strokeStyle = 'rgba(143,91,230,.85)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(fromX, ly - 32); ctx.lineTo(near ? s.x : base.x, near ? s.y + 6 : ly - 18); ctx.stroke() }
+    band(lx1)
+    // trajectoire prévue
+    if (pull && Math.hypot(pull.dx, pull.dy) > 18) { let x = s.x, y = s.y, vx = -pull.dx * 8.2, vy = -pull.dy * 8.2; for (let k = 0; k < 16; k++) { for (let j = 0; j < 4; j++) { vy += G * .012; x += vx * .012; y += vy * .012; if (x < 20 || x > W - 20) vx = -vx } ctx.fillStyle = `rgba(143,91,230,${.75 - k * .045})`; ctx.beginPath(); ctx.arc(x, y, 5 - k * .2, 0, 7); ctx.fill() } }
     sqDraw(ctx, s, look, acc, t)
-    if (mode?.k === 'ord' && mode.freed < (mode.frags?.length || 0)) { ctx.globalAlpha = .55; for (let k = mode.freed; k < mode.frags.length; k++) { const a = k * 2.2 + t * 1.5, rr = s.R * .45; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16, 6) : ctx.rect(s.x + Math.cos(a) * rr - 16, s.y + Math.sin(a) * rr * .6 - 8, 32, 16); ctx.fill() } ctx.globalAlpha = 1 }
-    if (mode?.k === 'qcm' && !mode.ready) { const e = mode.energy || 0; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(s.x, s.y, s.R * 1.35, -Math.PI / 2, Math.PI * 1.5); ctx.stroke()
-      const g = ctx.createLinearGradient(s.x - s.R, 0, s.x + s.R, 0); g.addColorStop(0, '#ff4fa3'); g.addColorStop(1, '#ffd23f'); ctx.strokeStyle = g; ctx.shadowColor = '#ff4fa3'; ctx.shadowBlur = 18 * e; ctx.beginPath(); ctx.arc(s.x, s.y, s.R * 1.35, -Math.PI / 2, -Math.PI / 2 + e * Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0
-      if (!s.press && e < .05) { const k = (t * 1.2) % 1; ctx.strokeStyle = `rgba(255,79,163,${1 - k})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(s.x, s.y, s.R * (1.1 + k * .5), 0, 7); ctx.stroke(); ctx.fillStyle = '#5b2a9e'; ctx.font = '800 15px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Presse-moi !', s.x, s.y + s.R * 1.6) } }
-    if (mode?.k === 'ord' && mode.freed < (mode.frags?.length || 0) && !mode.rubAt) { ctx.fillStyle = '#7a3d12'; ctx.font = '800 15px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Frotte-moi ! ↔', s.x, s.y + s.R * 1.45) }
-    for (let k = rings.length - 1; k >= 0; k--) { const r = rings[k]; r.life -= dt * 1.3; r.r += dt * 520; if (r.life <= 0) { rings.splice(k, 1); continue } ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, r.life)})`; ctx.lineWidth = 8 * r.life; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke() }
+    band(lx2); post(lx2)
+    if (!pull && !fly && !wait && gate) { const k = (t * .9) % 1; ctx.fillStyle = `rgba(91,42,158,${.9 - k * .6})`; ctx.font = '900 15px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('↓ Tire et lâche ↓', base.x, H - 38 + k * 8) }
+    for (let k = rings.length - 1; k >= 0; k--) { const r = rings[k]; r.life -= dt * 1.3; r.r += dt * 420; if (r.life <= 0) { rings.splice(k, 1); continue } ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, r.life)})`; ctx.lineWidth = 8 * r.life; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke() }
     for (let k = fx.length - 1; k >= 0; k--) { const f = fx[k]; f.life -= dt * 1.1; f.vy += 520 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.life <= 0) { fx.splice(k, 1); continue } ctx.globalAlpha = Math.min(1, f.life * 1.5); ctx.fillStyle = f.col
       if (f.star) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.life * 6); ctx.beginPath(); for (let j = 0; j < 10; j++) { const rr = j % 2 ? f.r * .45 : f.r * 1.2; ctx.lineTo(Math.cos(j * Math.PI / 5) * rr, Math.sin(j * Math.PI / 5) * rr) } ctx.fill(); ctx.restore() } else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill() } ctx.globalAlpha = 1 }
+    for (let k = pops.length - 1; k >= 0; k--) { const p = pops[k]; p.t -= dt * .8; if (p.t <= 0) { pops.splice(k, 1); continue } ctx.globalAlpha = Math.min(1, p.t * 2); ctx.font = '900 24px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; const y = p.y - (1 - p.t) * 60; ctx.strokeText(p.txt, p.x, y); ctx.fillStyle = '#ff3ea5'; ctx.fillText(p.txt, p.x, y); ctx.globalAlpha = 1 }
     requestAnimationFrame(loop)
   }
   function cleanup() { alive = false; stopVoice(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onUp); removeEventListener('resize', fit); wrap.remove() }
@@ -2667,20 +2680,21 @@ function squishyGame(deck) {
   function finish() {
     const n20 = Math.round(20 * first / total), lv0 = sqLevel()
     const g = GU().sq; g.games = (g.games || 0) + 1; for (const id of mastered) if (!g.m.includes(id)) g.m.push(id)
-    const rw = earn(n20, 'squishy:' + deck.id, false, first === total); store()
+    const rw = earn(n20, 'squishy:' + deck.id, false, first === total); g.best = Math.max(g.best || 0, score); store()
     const lv1 = sqLevel(); cleanup(); confetti(40); beep([523, 659, 784, 1047])
-    const missed = list.filter((c) => seenWrong.has(c.id))
+    const missed = gates.filter((c) => again.has(c.id))
     mount(h('div', { className: 'sq-home' },
-      h('div', { className: 'card sq-end' }, h('p', { className: 'kicker' }, 'Mission terminée'), h('h1', {}, `${first} / ${total} du premier coup`),
+      h('div', { className: 'card sq-end' }, h('p', { className: 'kicker' }, 'Mission terminée'), h('h1', {}, `${score} points`), h('p', {}, `${first} / ${total} du premier coup · record : ${g.best}`),
         h('p', {}, `+${xp} XP · ${rw.coins ? `+${rw.coins} gouttes 💧` : 'gouttes déjà gagnées cette semaine pour ce devoir'}`),
         lv1 > lv0 && h('p', { className: 'sq-evo' }, `Ton squishy évolue : niveau ${lv1} ! De nouvelles couleurs et accessoires sont débloqués.`),
         ...rw.bonusMsgs.map((m) => h('p', {}, m))),
-      missed.length ? h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'À retravailler (elles reviendront dans tes jeux)'), h('ul', {}, missed.map((c) => h('li', {}, h('b', {}, c.q), c.why ? h('p', { style: 'color:var(--dim)' }, c.why) : null)))) : null,
+      missed.length ? h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'À retravailler (elles reviendront dans tes jeux)'), h('ul', {}, missed.map((c) => h('li', {}, h('b', {}, c.q), h('p', {}, 'Réponse : ' + c.good), c.why ? h('p', { style: 'color:var(--dim)' }, c.why) : null)))) : null,
       h('button', { className: 'btn', onclick: () => squishyGame(deck) }, ...ib('play', 'Nouvelle mission')),
       h('button', { className: 'btn ghost', onclick: () => squishyHome(deck) }, 'Mon squishy'),
       h('button', { className: 'btn ghost', onclick: () => universePage() }, 'Changer de jeu')))
     if (save.sound) speak([first === total ? 'Parfait ! Tout du premier coup !' : `Mission terminée. ${first} sur ${total} du premier coup.`])
   }
+  wrap.__test = { close: () => cleanup(), win: () => { const b = bubbles.find((x) => x.good && x.st === 'idle'); if (b) hitGood(b) }, bad: () => { const b = bubbles.find((x) => !x.good && x.st === 'idle'); if (b) hitBad(b) }, st: () => ({ qb: qbox.getBoundingClientRect().bottom, H, W, bubbles: bubbles.map((b) => ({ x: b.x0, y: b.y, r: b.r, amp: b.amp, lines: b.lines.length, wide: Math.max(...b.lines.map((l) => { ctx.font = b.font; return ctx.measureText(l).width })) })), q: gate?.q, n: gate?.opts.length }) }
   drawDots(); next(); requestAnimationFrame(loop)
 }
 
