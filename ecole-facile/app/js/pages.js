@@ -686,6 +686,7 @@ function addPage() {
     h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Un nouveau cours ?'), h('p', {}, 'Donne-moi ta leçon ou ta fiche. Je la découpe en petites étapes, avec des quiz et un quiz final.'))),
     tabs(),
     h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Retour à mes cours'),
+    !APP.family && h('p', { className: 'kicker', style: 'margin:4px 0 10px' }, `Leçons ajoutées ce mois-ci : ${fichesUsed()} / ${FICHES_MAX}`),
     h('label', { className: 'drop' }, '📷 Ajouter des photos ou des fichiers', h('small', {}, 'Photos du cahier, captures d’écran, PDF, Word, PowerPoint, texte… plusieurs à la fois'), input),
     list,
     h('label', { className: 'field' }, 'Ou colle le texte du cours', ta),
@@ -707,6 +708,7 @@ async function generate(go, status) {
   if (!sampleFn && gemKey()) { sampleFn = gemSample; imgLimits = { maxCount: 8 } }
   if (!sampleFn) return say('Pour ajouter un cours, mets d’abord ta clé Google dans l’espace parents (case « Voix Google »).', true)
   if (!draft.text.trim() && !draft.files.length) return say('Ajoute d’abord une photo, un fichier ou le texte de ta leçon.', true)
+  if (!APP.family && fichesLeft() <= 0) return say(`Tu as ajouté ${FICHES_MAX} leçons ce mois-ci, le maximum de l’abonnement. Le compteur repart à zéro le 1er du mois prochain. Toutes tes leçons déjà ajoutées restent disponibles.`, true)
   go.disabled = true
   ctl = new AbortController()
   try {
@@ -734,6 +736,7 @@ async function generate(go, status) {
       onText: ({ text: t }) => say(`J’écris tes fiches et tes quiz… ${'✏️'.repeat(1 + Math.floor(t.length / 1500) % 5)}`),
     })
     const course = normCourse(raw, id)
+    if (course) fichesCount()
     if (!course) throw { code: 'invalid_json' }
     try {       // le quiz final à variantes ; s'il échoue, le quiz final pioche dans les questions des étapes
       say('Je prépare ton quiz final…')
@@ -781,6 +784,12 @@ async function renewFinal(c, btn) {
 }
 
 
+// ═════════ Plafond : 30 leçons ajoutées par mois et par famille (tous les enfants ensemble) ═════════
+const FICHES_MAX = 30
+const fichesKey = () => { const d = new Date(); return `${APP.id}-fiches-${d.getFullYear()}-${d.getMonth() + 1}` }
+const fichesUsed = () => { try { return +localStorage.getItem(fichesKey()) || 0 } catch { return 0 } }
+const fichesLeft = () => Math.max(0, FICHES_MAX - fichesUsed())
+function fichesCount() { try { localStorage.setItem(fichesKey(), String(fichesUsed() + 1)) } catch {} }
 // ═════════ Profils enfants (jusqu'à 3 par famille) et premier lancement ═════════
 const CLASSES = ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e']
 const PCOLORS = ['#3b30f0', '#ff3ea5', '#19b36b', '#ff8a1c', '#8b5cf6', '#2fb4ff']
