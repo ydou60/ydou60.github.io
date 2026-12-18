@@ -485,6 +485,7 @@ body { background: var(--bg); }
 .sq-bubble.right { animation: sqpop .3s forwards; } .sq-bubble.wrong { animation: sqpop .4s forwards; filter: grayscale(1); }
 @keyframes sqpop { to { transform: translate(-50%, -50%) scale(1.5); opacity: 0 } }
 .sq-hint { position: absolute; left: 14px; right: 14px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 4; padding: 12px 16px; border-radius: 20px; background: #2a1650; color: #fff; animation: guin2 .25s; }
+@media (max-height: 720px) { .sq-fig > *, .sq-fig svg { max-height: 92px !important; } .sq-qt { font-size: 16px !important; } .sq-how { font-size: 12px !important; } }
 .sq-hint { pointer-events: none !important; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 0px); }
 .sq-xp { min-width: 54px; text-align: center; padding: 6px 10px; border-radius: 99px; background: rgba(255,255,255,.85); color: #ff3ea5; font-weight: 900; }
 .sq-hint b { color: #ffd23f; } .sq-hint p { margin: 4px 0 0; font-weight: 700; }
@@ -2581,14 +2582,16 @@ function squishyGame(deck) {
     if (!queue.length) return finish()
     gate = queue.shift(); gi++
     let fig = null; try { fig = gate.d ? drawEl(gate.d) : null } catch {}
-    qbox.replaceChildren(h('p', { className: 'sq-room' }, `Défi ${Math.min(done + 1, total)} · ${combo >= 2 ? `combo x${combo}` : 'vise juste !'}`), h('div', { className: 'sq-qt' }, gate.q), fig && h('div', { className: 'sq-fig' }, fig),
+    qbox.replaceChildren(h('p', { className: 'sq-room' }, `Défi ${Math.min(done + 1, total)} · ${combo >= 2 ? `combo x${combo}` : 'vise juste !'}`), h('div', { className: 'sq-qt' }, gate.q), ...(fig ? [h('div', { className: 'sq-fig' }, fig)] : []),
       h('p', { className: 'sq-how' }, 'Tire le squishy vers le bas, vise la bonne bulle et lâche !'))
-    const qb = qbox.getBoundingClientRect().bottom, n = gate.opts.length, top = qb + 18, bot = H * .6
-    const r = Math.max(46, Math.min(66, (W - 30) / n / 2 - 6, (bot - top) / 2 - 4))
-    bubbles = gate.opts.map((o, k) => { const font = `900 ${String(o).length > 30 ? 12 : String(o).length > 16 ? 14 : 16}px Nunito, sans-serif`
-      const lines = wrapTxt(o, r * 1.55, font).slice(0, 5)
-      const cx = W * (k + .5) / n, cy = (top + bot) / 2 + (n === 3 ? (k === 1 ? -(bot - top) * .18 : (bot - top) * .1) : 0)
-      return { txt: o, good: o === gate.good, x0: cx, x: cx, y: cy, r, font, lines, ph: Math.random() * 7, amp: Math.min(8 + done * 5, W / n / 2 - r - 6), sp: .9 + Math.random() * .6, st: 'idle', t: 0 } })
+    const qb = qbox.getBoundingClientRect().bottom, n = gate.opts.length, top = qb + 16, longA = n === 3 && gate.opts.some((o) => String(o).length > 34)
+    const bot = longA ? H - 225 : Math.max(H * .6, Math.min(H - 250, top + 150))
+    const r = longA ? Math.max(48, Math.min(82, W * .23, (bot - top) / 3.7)) : Math.max(44, Math.min(68, (W - 28) / n / 2 - 5, (bot - top) / 2 - 2))
+    bubbles = gate.opts.map((o, k) => { let font = '', lines = []
+      for (let fs = 17; fs >= 10; fs--) { font = `900 ${fs}px Nunito, sans-serif`; lines = wrapTxt(o, r * 1.5, font); ctx.font = font
+        if (lines.length * fs * 1.15 <= r * 1.55 && lines.every((l) => ctx.measureText(l).width <= r * 1.62)) break }
+      const cx = longA ? W * [.27, .73, .5][k] : W * (k + .5) / n, cy = longA ? [top + r, top + r * 1.45, top + r * 3.05][k] : Math.max(top + r, Math.min(bot - r, (top + bot) / 2 + (n === 3 ? (k === 1 ? -(bot - top) * .18 : (bot - top) * .1) : 0)))
+      return { txt: o, good: o === gate.good, x0: cx, x: cx, y: cy, r, font, lines, ph: Math.random() * 7, amp: longA ? 4 : Math.min(8 + done * 5, W / n / 2 - r - 6), sp: .9 + Math.random() * .6, st: 'idle', t: 0 } })
     block = done >= 3 ? { y: (bot + base.y - 60) / 2 + 10, w: Math.min(130, W * .32), x: W / 2, sp: 1 + done * .12 } : null
     wait = 0; s.x = base.x; s.y = base.y
     say([gate.q, 'Les bulles :', ...gate.opts])
