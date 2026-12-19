@@ -1146,86 +1146,11 @@ function rwLine(res) {                     // ce qui s'affiche à la fin d'une �
 
 // ═════════ Accueil : deux onglets ═════════
 let tab = 'cours'
-const tabs = () => h('div', { className: 'tabs', role: 'tablist' },
-  h('button', { role: 'tab', 'aria-selected': String(tab === 'cours'), onclick: () => { tab = 'cours'; home() } }, h('span', { html: icon('book', 22) }), h('span', {}, 'Cours')),
-  h('button', { role: 'tab', 'aria-selected': String(tab === 'ajout'), onclick: () => { tab = 'ajout'; home() } }, h('span', { html: icon('plus', 22) }), h('span', {}, 'Ajouter')),
-  h('button', { role: 'tab', 'aria-selected': String(tab === 'defis'), onclick: () => { tab = 'defis'; home() } }, h('span', { html: icon('trophy', 22) }), h('span', {}, 'Défis')),
-  h('button', { role: 'tab', 'aria-selected': String(tab === 'notes'), onclick: () => { tab = 'notes'; home() } }, h('span', { html: icon('star', 22) }), h('span', {}, 'Notes')))
+const tabs = () => navBar(tab === 'ajout' ? 'ajout' : '')      // la barre du bas (définie dans accueil.js)
 const starsOf = (c) => c.levels.reduce((s, l) => s + ((save.stars[c.id] || {})[l.id] || 0), 0)
 const passed = (c) => (save.best[c.id] || 0) >= PASS
 
-function home() {
-  closeSheet()
-  if (tab === 'ajout') return addPage()
-  if (tab === 'notes') return notesPage()
-  if (tab === 'defis') return defisPage()
-  const n = due().length
-  const total = courses().reduce((s, c) => s + starsOf(c), 0)
-  const hi = save.name ? `Coucou ${save.name} !` : 'Coucou !'
-  const msg = !total ? 'Moi, c’est Plouf. Choisis un cours et on part en mission. Une étape à la fois !'
-    : n ? `J’ai gardé ${n} question${n > 1 ? 's' : ''} à revoir aujourd’hui. C’est le secret pour ne rien oublier !`
-    : 'Contente de te revoir ! On continue la mission ?'
-  const COACH = ['Tu ne sais pas encore ? Pas grave : « pas encore », ça veut dire « bientôt » !', 'Chaque erreur, c’est ton cerveau qui grandit.', 'Dix minutes par jour valent mieux que deux heures la veille.',
-    'Ce n’est pas la note qui compte le plus, c’est tes progrès.', 'Les champions ne sont pas ceux qui ne tombent jamais, ce sont ceux qui se relèvent.', 'Tu as déjà appris plein de choses difficiles. Celle-ci aussi, tu vas y arriver.',
-    'Explique ta leçon à quelqu’un : c’est la meilleure façon de la retenir.', 'Une petite victoire aujourd’hui, une grande réussite demain.']
-  const coachWord = COACH[today() % COACH.length]
-  const nameBox = h('input', { id: 'prenom', placeholder: 'Ton prénom', maxLength: 20, autocomplete: 'off' })
-  // reprendre : le premier cours pas terminé, à sa prochaine étape
-  const cs = courses(), cur = cs.find((c) => c.levels.some((l) => !(save.stars[c.id] || {})[l.id])) || cs[0]
-  const curL = cur && (cur.levels.find((l) => !(save.stars[cur.id] || {})[l.id]) || cur.levels[0])
-  const pct = (c) => Math.round(c.levels.filter((l) => (save.stars[c.id] || {})[l.id]).length / c.levels.length * 100)
-  const d = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  mount(
-    typeof accountBanner === 'function' ? accountBanner() : null,
-    h('header', { className: 'hd' },
-      h('div', {}, h('p', { className: 'kicker' }, d), h('h1', {}, save.name ? `Salut ${save.name}` : 'Salut !')),
-      h('button', { className: 'avatar', 'aria-label': 'Changer d’enfant', style: profileColor() ? `background:${profileColor()}` : '', onclick: () => whoPage() }, (save.name || '?').slice(0, 1).toUpperCase())),
-    !save.name && h('form', { className: 'name', onsubmit: (e) => { e.preventDefault(); save.name = nameBox.value.trim(); store(); home() } }, nameBox, h('button', {}, 'OK')),
-    h('div', { className: 'pills' },
-      h('div', { className: 'pill' }, h('span', { html: icon('flame', 18) }), h('b', {}, String(save.streak)), h('small', {}, save.streak > 1 ? 'jours' : 'jour')),
-      h('div', { className: 'pill' }, h('span', { html: icon('drop', 18) }), h('b', {}, String(RW().coins)), h('small', {}, 'gouttes')),
-      h('div', { className: 'pill' }, h('span', { html: icon('star', 18) }), h('b', {}, String(total)), h('small', {}, 'étoiles'))),
-    cur && h('button', { className: 'hero', onclick: () => startLevel(cur, curL) },
-      h('p', { className: 'kicker' }, total ? 'Reprendre' : 'Commencer'),
-      h('h2', {}, curL.t), h('p', { className: 'hero-sub' }, cur.t),
-      h('div', { className: 'hero-bar' }, h('i', { style: `width:${pct(cur)}%` })),
-      h('span', { className: 'hero-go', html: icon('play', 22) })),
-    h('button', { className: 'rev gucard', onclick: () => universePage() }, h('span', { html: icon('play', 26) }), h('span', {}, h('b', {}, 'Gaming Universe'), h('small', {}, `Tes devoirs dans tes jeux · niveau ${guLevel()}`))),
-    n > 0 && h('button', { className: 'rev', onclick: () => run({ title: 'Révision du jour', qs: shuffle(due()).slice(0, 10) }) },
-      h('span', { html: icon('brain', 26) }), h('span', {}, h('b', {}, 'Révision du jour'), h('small', {}, `${Math.min(n, 10)} questions à revoir · 3 min`))),
-    h('div', { className: 'sechd' }, h('h3', {}, 'Mes cours'), h('button', { onclick: () => { tab = 'ajout'; home() } }, '+ Ajouter')),
-    h('div', { className: 'grid' }, cs.map((c, i) => h('div', { className: 'cover c' + (i % 5) },
-      h('button', { className: 'cv', onclick: () => coursePage(c) },
-        h('span', { className: 'cv-ic', html: icon(subjIcon(c), 30, 2) }),
-        h('span', { className: 'cv-sub' }, c.sub.split('·')[0].trim()),
-        h('span', { className: 'cv-t' }, c.t),
-        h('span', { className: 'cv-bar' }, h('i', { style: `width:${pct(c)}%` })),
-        h('span', { className: 'cv-pc' }, passed(c) ? `Quiz réussi · ${save.best[c.id]} %` : `${pct(c)} % du cours`)),
-      h('button', { className: 'del', 'aria-label': 'Supprimer ' + c.t, onclick: (e) => confirmDelete(e.currentTarget, c, home) }, 'Supprimer')))),
-    !cs.length && h('p', { className: 'center', style: 'color:var(--dim)' }, 'Aucun cours pour l’instant. Ajoute ta première leçon !'),
-    BUILTIN_C && save.gone.includes('matiere') && h('button', { className: 'btn ghost', onclick: () => { save.gone = save.gone.filter((x) => x !== 'matiere'); store(); home() } }, 'Remettre le cours « La matière »'),
-    goalCard(true),
-    h('button', { className: 'quote', onclick: () => talk([['douce', 'Le mot de la coach.'], ['fiere', coachWord]]) }, h('p', { className: 'kicker' }, 'Le mot de la coach'), h('p', {}, '« ' + coachWord + ' »')),
-    tabs(),
-    h('details', { className: 'settings' }, h('summary', {}, h('span', { html: icon('gear', 20) }), ' Réglages'),
-      h('div', { className: 'genre', style: 'display:flex;gap:8px;align-items:center;margin:10px 0' },
-        h('span', { style: 'font-weight:800' }, 'Je suis :'),
-        ...[['f', 'une fille'], ['g', 'un garçon']].map(([g, l]) => h('button', { className: 'chip' + (G('f', 'g') === g ? ' on' : ''), onclick: () => { save.genre = g; store(); home(); speak(g === 'g' ? 'Coucou mon grand. Je suis là pour toi.' : 'Coucou ma chérie. Je suis là pour toi.') } }, l))),
-      typeof PCOLORS !== 'undefined' && h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0' }, h('span', { style: 'font-weight:800' }, 'Ma couleur :'),
-        ...PCOLORS.map((c) => h('button', { className: 'pf-col' + (profileColor() === c ? ' on' : ''), style: `background:${c}`, 'aria-label': 'Couleur', onclick: () => { const list = profils().map((p) => p.id === PROFILE_ID ? { ...p, color: c } : p); setProfils(list); if (PROFILES) { PROFILES.length = 0; PROFILES.push(...list) } applyKidColor(); pushProgress(); home() } }))),
-      save.name && h('button', { className: 'chip', onclick: () => { save.name = ''; store(); home() } }, 'Changer de prénom'),
-      h('button', { className: 'chip', onclick: () => { save.sound = !save.sound; store(); home() } }, save.sound ? 'Sons et voix : activés' : 'Sons et voix : coupés'),
-      voicePanel(),
-    h('details', { html: `<summary>Pour les parents : comment ça marche</summary><ul>
-      <li><b>Petites doses</b> : chaque étape tient en 5 minutes, une seule idée par écran.</li>
-      <li><b>Se tester pour retenir</b> : chercher la réponse fait mémoriser bien mieux que relire le cours.</li>
-      <li><b>Explication immédiate</b> après chaque réponse, juste ou fausse.</li>
-      <li><b>Dans les étapes, aucune punition</b> : une erreur fait revenir la question un peu plus tard, jusqu’à ce qu’elle soit sue.</li>
-      <li><b>Quiz final</b> : ${EXAM_SIZE} questions tirées au hasard et reformulées à chaque essai. Il est réussi à partir de ${PASS} % et peut être refait autant de fois qu’on veut.</li>
-      <li><b>Révision espacée</b> : les questions reviennent après 1, 3 puis 7 jours. Idéal : 10 minutes par jour plutôt qu’une heure d’un coup.</li>
-      <li><b>Ajouter un cours</b> : photos du cahier, captures d’écran, PDF, Word, PowerPoint ou texte collé. Claude prépare les fiches et les quiz avec la même méthode.</li>
-      <li><b>Mémoire</b> : les cours ajoutés et la progression sont mémorisés sur l’appareil, et aussi en ligne quand la page est ouverte avec le compte Claude du propriétaire. Chaque cours peut être supprimé.</li></ul>` })))
-}
+// L'accueil (home) est dans accueil.js
 
 // ═════════ Mes notes : la moyenne de chaque mois, sur 20 ═════════
 function notesPage() {

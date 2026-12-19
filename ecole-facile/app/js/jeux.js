@@ -397,7 +397,7 @@ function guDecks() {
 const guDeck = () => { const ds = guDecks(); return ds.find((d) => d.id === GU().deck) || ds.find((d) => !d.err) || ds[0] }
 const GU_GAMES = [
   { id: 'squishy', name: 'Squishy Lab', sub: 'Le laboratoire des squishies', img: 'gu/squishy.jpg', col: '#c79bff', open: (d) => squishyHome(d) },
-  { id: 'turbo', name: 'Turbo Mind', sub: 'La course des génies', img: 'gu/turbo.jpg', col: '#2fb4ff', open: (d) => d.c ? gamePage(d.c) : guToast('Choisis un cours pour la course (pas « Mes erreurs »).') },
+  { id: 'turbo', name: 'Turbo Mind', sub: 'La course des génies', img: 'gu/turbo.jpg', col: '#2fb4ff', needCourse: true, open: (d) => d.c ? gamePage(d.c) : guToast('Choisis une leçon pour la course.') },
   { id: 'nexus', name: 'Nexus', sub: 'Les portes des mondes oubliés', img: 'gu/nexus.jpg', col: '#ffd60a', soon: true },
   { id: 'academy', name: 'Academy Quest', sub: 'L’académie des héros', img: 'gu/academy.jpg', col: '#3b30f0', soon: true },
   { id: 'city', name: 'Smart City', sub: 'Construis ta ville', img: 'gu/city.jpg', col: '#19b36b', soon: true },
@@ -405,25 +405,7 @@ const GU_GAMES = [
 ]
 function guToast(t) { const el = h('div', { className: 'gu-toast' }, t); document.body.append(el); setTimeout(() => el.remove(), 2600) }
 
-function universePage() {
-  stopVoice(); closeSheet?.()
-  const decks = guDecks(), deck = guDeck()
-  if (!deck) { mount(h('button', { className: 'back', onclick: () => home() }, '‹ Accueil'), h('div', { className: 'card' }, h('p', {}, 'Ajoute d’abord un cours : les jeux utilisent tes devoirs.'))); return }
-  mount(h('div', { className: 'gu' },
-    h('button', { className: 'back gu-back', onclick: () => home() }, '‹ Accueil'),
-    h('p', { className: 'gu-kick' }, 'Gaming Universe'),
-    h('h1', { className: 'gu-title' }, 'L’univers du savoir'),
-    h('div', { className: 'gu-xp' }, h('b', {}, `Niveau ${guLevel()}`), h('div', { className: 'gu-bar' }, h('i', { style: `width:${guXpIn() / 1.2}%` })), h('small', {}, `${guXpIn()} / 120 XP`)),
-    h('div', { className: 'gu-step' }, h('span', {}, '1'), h('b', {}, 'Choisis ton devoir')),
-    h('div', { className: 'gu-decks' }, decks.map((d) => h('button', { className: 'gu-deck' + (d.id === deck.id ? ' on' : '') + (d.err ? ' err' : ''), onclick: () => { GU().deck = d.id; store(); universePage() } },
-      h('b', {}, d.t), h('small', {}, (() => { const n = d.qs.filter((q) => runGates([q]).length).length; return d.err ? `${n} notions à retravailler` : `${n} défis` })())))),
-    h('div', { className: 'gu-step' }, h('span', {}, '2'), h('b', {}, 'Choisis ton jeu')),
-    h('p', { className: 'gu-note' }, `Tous les jeux utilisent : « ${deck.t} »`),
-    h('div', { className: 'gu-portals' }, GU_GAMES.map((g) => h('button', { className: 'gu-portal' + (g.soon ? ' soon' : ''), style: `--c:${g.col}`, onclick: () => g.soon ? guToast(`${g.name} arrive bientôt : il est en construction.`) : g.open(deck) },
-      h('img', { src: g.img, alt: '', loading: 'lazy' }),
-      h('span', { className: 'gu-pname' }, h('b', {}, g.name), h('small', {}, g.soon ? 'En construction · bientôt' : g.sub)))))))
-  if (save.sound) speak([`Choisis ton devoir, puis ton jeu.`])
-}
+// universePage (le choix du jeu) et pickLesson (matière puis leçon) sont dans accueil.js
 
 // ═════════ JEU 1 : SQUISHY LAB ═════════
 const SQ_LOOKS = [
@@ -776,8 +758,8 @@ function coursePage(c) {
   const best = save.best[c.id]
   const delBtn = h('button', { className: 'del', onclick: (e) => confirmDelete(e.currentTarget, c, () => coursePage(c)) }, 'Supprimer ce cours')
   mount(
-    h('button', { className: 'back', onclick: home }, '‹ Mes cours'),
-    h('div', { className: 'chead' }, h('span', { className: 'cv-ic', html: icon(subjIcon(c), 30, 2) }), h('p', { className: 'kicker' }, c.sub), h('h1', {}, c.t), h('div', { className: 'cv-bar' }, h('i', { style: `width:${Math.round(c.levels.filter((l) => st[l.id]).length / c.levels.length * 100)}%` }))),
+    h('button', { className: 'back', onclick: () => { if (typeof homeSel !== 'undefined' && typeof matOf === 'function') { homeSel = matOf(c).id; homeIdx = Math.max(0, lessonsOf(homeSel).indexOf(c)) } home() } }, '‹ Mes cartes'),
+    h('div', { className: 'chead' }, h('span', { className: 'cv-ic', html: icon(subjIcon(c), 30, 2) }), h('p', { className: 'kicker' }, typeof matOf === 'function' ? h('button', { className: 'iz-matlink', onclick: () => matPicker(c, () => coursePage(c)) }, matOf(c).label + ' · changer') : c.sub), h('h1', {}, c.t), h('div', { className: 'cv-bar' }, h('i', { style: `width:${Math.round(c.levels.filter((l) => st[l.id]).length / c.levels.length * 100)}%` }))),
     h('div', { className: 'mission' }, !c.levels[0].m && h('h3', {}, 'Les étapes'), nodes,
       h('button', { className: 'btn', onclick: () => gamePage(c) }, ...ib('play', 'Jouer à Mission Run')),
       c.levels.some((l) => lessonOf(c, l)) && h('button', { className: 'btn ghost', onclick: () => bookPage(c) }, 'Relire tout le cours'),

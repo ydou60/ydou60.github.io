@@ -758,7 +758,7 @@ function preview(c) {
   const note = h('p', { className: 'center', style: 'color:var(--no);font-weight:900', hidden: true })
   const keep = h('button', { className: 'btn', onclick: async () => {
     keep.disabled = true; keep.textContent = 'Je mémorise…'
-    if (await keepCourse(c)) { draft.text = ''; draft.files = []; tab = 'cours'; coursePage(c) }
+    if (await keepCourse(c)) { draft.text = ''; draft.files = []; rangerCours(c, (m) => afterKeep(c, m)) }
     else { custom = custom.filter((x) => x !== c); keep.disabled = false; keep.textContent = 'Mémoriser ce cours'; note.hidden = false; note.textContent = 'Plus de place pour mémoriser ce cours. Supprime un ancien cours puis réessaie.' }
   } }, 'Mémoriser ce cours')
   mount(
@@ -865,15 +865,3 @@ function pinStep() {
     h('div', { className: 'pf-pad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((d) => d ? h('button', { onclick: () => key(d) }, d) : h('span')))))
   draw()
 }
-// Démarrage
-;(() => {
-  applyKidColor()
-  if (APP.api && !jeton()) return welcomePage()
-  if (APP.api) refreshCompte().then(() => { if (document.querySelector('.hd') && !document.querySelector('.pay-banner') && accountBanner()) home() })
-  if (!PROFILES) {
-    if (APP.family) setProfils([{ id: '', name: save.name || 'Mon enfant', classe: save.classe || '6e', genre: save.genre || 'f', color: PCOLORS[1] }])
-    else return welcomePage()
-  }
-  let chosen = false; try { chosen = !!sessionStorage.getItem(APP.id + '-choisi') } catch {}
-  if (profils().length > 1 && !chosen) whoPage(); else home()
-})()
