@@ -774,19 +774,19 @@ function coursePage(c) {
       h('span', { className: 'st' }, s ? '★'.repeat(s) + '☆'.repeat(3 - s) : l.id === nextId ? h('span', { html: icon('play', 18) }) : '')))
   }
   const best = save.best[c.id]
-  const delBtn = h('button', { className: 'del', onclick: (e) => confirmDelete(e.currentTarget, c, () => coursePage(c)) }, '🗑 Supprimer ce cours')
+  const delBtn = h('button', { className: 'del', onclick: (e) => confirmDelete(e.currentTarget, c, () => coursePage(c)) }, 'Supprimer ce cours')
   mount(
     h('button', { className: 'back', onclick: home }, '‹ Mes cours'),
     h('div', { className: 'chead' }, h('span', { className: 'cv-ic', html: icon(subjIcon(c), 30, 2) }), h('p', { className: 'kicker' }, c.sub), h('h1', {}, c.t), h('div', { className: 'cv-bar' }, h('i', { style: `width:${Math.round(c.levels.filter((l) => st[l.id]).length / c.levels.length * 100)}%` }))),
     h('div', { className: 'mission' }, !c.levels[0].m && h('h3', {}, 'Les étapes'), nodes,
       h('button', { className: 'btn', onclick: () => gamePage(c) }, ...ib('play', 'Jouer à Mission Run')),
-      c.levels.some((l) => lessonOf(c, l)) && h('button', { className: 'btn ghost', onclick: () => bookPage(c) }, '📚 Relire tout le cours'),
+      c.levels.some((l) => lessonOf(c, l)) && h('button', { className: 'btn ghost', onclick: () => bookPage(c) }, 'Relire tout le cours'),
       h('h3', {}, 'Le quiz final'),
       h('button', { className: 'lvl boss', onclick: () => startExam(c) },
         h('span', { className: 'em', html: icon('trophy', 26) }),
         h('span', { className: 'tt' }, 'Quiz final', h('small', {}, `Questions au hasard · réussi à ${PASS} %` + (best != null ? ` · ton record : ${best} %` : ''))),
         h('span', { className: 'st' }, passed(c) ? '✅' : '▶'))),
-    c !== BUILTIN_C && h('p', { className: 'center', style: 'color:var(--dim);font-size:15px' }, c.cloud ? '☁️ Cours mémorisé en ligne et sur cet appareil' : '📱 Cours mémorisé sur cet appareil'),
+    c !== BUILTIN_C && h('p', { className: 'center', style: 'color:var(--dim);font-size:15px' }, c.cloud ? 'Cours mémorisé en ligne et sur cet appareil' : 'Cours mémorisé sur cet appareil'),
     delBtn)
 }
 

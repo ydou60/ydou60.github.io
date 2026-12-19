@@ -11,9 +11,9 @@ const SEED_COURSES = [{
     { id: 'l0', e: '🍕', t: 'Lire une fraction', s: 'Le numérateur et le dénominateur',
       teach: 'Explique à quelqu’un ce que veulent dire les deux nombres d’une fraction.',
       cards: [
-        { e: '🍕', t: 'Une fraction, c’est un partage', x: 'On coupe une pizza en <b>4 parts égales</b> et on en mange <b>3</b>. On a mangé <b>3 quarts</b> de la pizza : on écrit <b>3/4</b>.', a: '💡 Les parts doivent toujours être égales.' },
-        { e: '⬇️', t: 'Le dénominateur', x: 'Le nombre <b>du bas</b> est le <b>dénominateur</b>. Il dit en combien de parts égales on a coupé.', a: '💡 Dénominateur = en bas = le nombre de parts.' },
-        { e: '⬆️', t: 'Le numérateur', x: 'Le nombre <b>du haut</b> est le <b>numérateur</b>. Il dit combien de parts on prend.', a: '💡 Numérateur = en haut = les parts qu’on prend.' },
+        { e: '🍕', t: 'Une fraction, c’est un partage', x: 'On coupe une pizza en <b>4 parts égales</b> et on en mange <b>3</b>. On a mangé <b>3 quarts</b> de la pizza : on écrit <b>3/4</b>.', a: 'Les parts doivent toujours être égales.' },
+        { e: '⬇️', t: 'Le dénominateur', x: 'Le nombre <b>du bas</b> est le <b>dénominateur</b>. Il dit en combien de parts égales on a coupé.', a: 'Dénominateur = en bas = le nombre de parts.' },
+        { e: '⬆️', t: 'Le numérateur', x: 'Le nombre <b>du haut</b> est le <b>numérateur</b>. Il dit combien de parts on prend.', a: 'Numérateur = en haut = les parts qu’on prend.' },
         { e: '🗣️', t: 'Lire une fraction', x: '1/2 se lit « un demi », 1/3 « un tiers », 1/4 « un quart ». Ensuite on dit « cinquième », « sixième »… : 2/5 se lit « deux cinquièmes ».', a: '' },
       ],
       qs: [
@@ -27,10 +27,10 @@ const SEED_COURSES = [{
     { id: 'l1', e: '⚖️', t: 'Comparer des fractions', s: 'Plus petit, plus grand, égal à 1',
       teach: 'Explique à quelqu’un comment savoir si une fraction est plus petite ou plus grande que 1.',
       cards: [
-        { e: '1️⃣', t: 'Égale à 1', x: 'Quand on prend <b>toutes</b> les parts, la fraction est égale à 1 : 4/4 = 1, 7/7 = 1.', a: '💡 Haut = bas, alors la fraction vaut 1.' },
+        { e: '1️⃣', t: 'Égale à 1', x: 'Quand on prend <b>toutes</b> les parts, la fraction est égale à 1 : 4/4 = 1, 7/7 = 1.', a: 'Haut = bas, alors la fraction vaut 1.' },
         { e: '🔽', t: 'Plus petite que 1', x: 'Si le numérateur est <b>plus petit</b> que le dénominateur, la fraction est plus petite que 1 : 3/4 < 1.', a: '' },
         { e: '🔼', t: 'Plus grande que 1', x: 'Si le numérateur est <b>plus grand</b> que le dénominateur, la fraction est plus grande que 1 : 5/4 > 1 (une pizza entière et encore un quart).', a: '' },
-        { e: '🍰', t: 'Même dénominateur', x: 'Avec le <b>même dénominateur</b>, la plus grande fraction est celle qui a le plus grand numérateur : 5/8 > 3/8.', a: '💡 Même nombre de parts : on compare juste les parts prises.' },
+        { e: '🍰', t: 'Même dénominateur', x: 'Avec le <b>même dénominateur</b>, la plus grande fraction est celle qui a le plus grand numérateur : 5/8 > 3/8.', a: 'Même nombre de parts : on compare juste les parts prises.' },
       ],
       qs: [
         { id: 'df-1-0', t: 'qcm', q: 'Combien vaut 6/6 ?', o: ['1', '6', '0'], why: 'On prend toutes les parts : la fraction vaut 1.', hint: 'Le haut et le bas sont pareils.' },
@@ -43,7 +43,7 @@ const SEED_COURSES = [{
     { id: 'l2', e: '➕', t: 'Additionner des fractions', s: 'Avec le même dénominateur',
       teach: 'Explique à quelqu’un comment additionner 2/7 et 3/7.',
       cards: [
-        { e: '➕', t: 'La règle', x: 'Quand les dénominateurs sont <b>les mêmes</b>, on additionne les numérateurs et on <b>garde le dénominateur</b> : 2/7 + 3/7 = 5/7.', a: '💡 Les parts ont la même taille : on compte juste les parts.' },
+        { e: '➕', t: 'La règle', x: 'Quand les dénominateurs sont <b>les mêmes</b>, on additionne les numérateurs et on <b>garde le dénominateur</b> : 2/7 + 3/7 = 5/7.', a: 'Les parts ont la même taille : on compte juste les parts.' },
         { e: '⚠️', t: 'Le piège', x: 'On n’additionne <b>jamais</b> les dénominateurs : 1/4 + 1/4 ne fait pas 2/8, mais <b>2/4</b> (une demi-pizza).', a: '' },
         { e: '➖', t: 'La soustraction', x: 'C’est pareil pour la soustraction : 5/6 − 2/6 = 3/6.', a: '' },
       ],

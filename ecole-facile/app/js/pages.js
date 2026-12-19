@@ -41,10 +41,10 @@ function bookPage(c) {                      // tout le cours, comme un manuel
   const parts = []
   for (const l of c.levels) {
     const ls = lessonOf(c, l); if (!ls) continue
-    parts.push(h('h1', { style: 'margin-top:22px' }, `${l.e} ${l.t}`), ...ls.cours.map((sc) => h('div', { className: 'card lesson book' }, secEl(sc), h('button', { className: 'say', onclick: () => speak(secTexts(sc)) }, '🔊 Écouter'))))
+    parts.push(h('h1', { style: 'margin-top:22px' }, `${l.e} ${l.t}`), ...ls.cours.map((sc) => h('div', { className: 'card lesson book' }, secEl(sc), h('button', { className: 'say', onclick: () => speak(secTexts(sc)) }, 'Écouter'))))
   }
   mount(h('button', { className: 'back', onclick: () => { stopVoice(); coursePage(c) } }, '‹ Retour au cours'),
-    h('div', {}, h('h1', {}, `📚 ${c.t}`), h('p', { style: 'color:var(--dim)' }, 'Tout le cours, à relire tranquillement avant l’évaluation.')), ...parts,
+    h('div', {}, h('h1', {}, `${c.t}`), h('p', { style: 'color:var(--dim)' }, 'Tout le cours, à relire tranquillement avant l’évaluation.')), ...parts,
     h('button', { className: 'btn', onclick: () => { stopVoice(); coursePage(c) } }, 'J’ai tout relu ✔'))
   scrollTo(0, 0)
 }
@@ -132,7 +132,7 @@ function startExam(c) {
       h('p', { html: `Pour réussir : <b>${PASS} %</b> de bonnes réponses, soit <b>${Math.ceil(qs.length * PASS / 100)} sur ${qs.length}</b>.` }),
       h('p', {}, 'Ici, chaque question ne passe qu’une fois. Prends ton temps, il n’y a pas de chrono.'),
       h('div', { className: 'tip' }, 'Tu peux le refaire autant de fois que tu veux : les questions changent à chaque essai.')),
-    h('button', { className: 'btn ghost', onclick: () => talk([['douce', 'Avant de commencer, ferme les yeux deux secondes.'], ['douce', 'Respire profondément.'], ['douce', 'Imagine-toi le jour de ton évaluation : tu lis les questions, et tu connais les réponses.'], ['fiere', 'Maintenant, dis dans ta tête : je suis capable.'], ['douce', 'Parce que c’est vrai. Allez, on y va, ensemble.']]) }, '🧘 Se préparer avec la coach (30 s)'),
+    h('button', { className: 'btn ghost', onclick: () => talk([['douce', 'Avant de commencer, ferme les yeux deux secondes.'], ['douce', 'Respire profondément.'], ['douce', 'Imagine-toi le jour de ton évaluation : tu lis les questions, et tu connais les réponses.'], ['fiere', 'Maintenant, dis dans ta tête : je suis capable.'], ['douce', 'Parce que c’est vrai. Allez, on y va, ensemble.']]) }, 'Se préparer avec la coach (30 s)'),
     h('button', { className: 'btn', onclick: () => { talk([['douce', 'C’est parti, tout doucement.'], ['douce', 'Lis bien chaque question. Tu as tout ton temps, je suis avec toi.']]); run({ title: 'Quiz final', course: c, qs, exam: true }) } }, 'C’est parti ! 🚀'))
 }
 
@@ -240,9 +240,9 @@ function explainBtn(q) {
   return h('button', { className: 'say', style: 'margin-left:6px', onclick: (e) => {
     const { hint, sec } = helpFor(q), box = h('div', { className: 'hintbox', style: 'margin:10px 0' })
     const lines = []
-    if (sec?.r) { box.append(h('div', {}, h('b', {}, '📌 Rappel du cours : '), h('span', { html: sec.r }))); lines.push('À retenir. ' + sec.r) }
-    if (hint) { box.append(h('div', { style: 'margin-top:6px' }, '💡 ' + hint)); lines.push(hint) }
-    if (!lines.length) { box.append(h('div', {}, '💡 Relis bien la question, mot par mot. Tu peux aussi revoir la leçon avec le bouton en bas.')); lines.push('Relis bien la question, mot par mot. Tu peux aussi revoir la leçon avec le bouton en bas.') }
+    if (sec?.r) { box.append(h('div', {}, h('b', {}, 'Rappel du cours : '), h('span', { html: sec.r }))); lines.push('À retenir. ' + sec.r) }
+    if (hint) { box.append(h('div', { style: 'margin-top:6px' }, '' + hint)); lines.push(hint) }
+    if (!lines.length) { box.append(h('div', {}, 'Relis bien la question, mot par mot. Tu peux aussi revoir la leçon avec le bouton en bas.')); lines.push('Relis bien la question, mot par mot. Tu peux aussi revoir la leçon avec le bouton en bas.') }
     e.currentTarget.replaceWith(box); speak(lines)
   } }, ...ib('help', 'Explique-moi'))
 }
@@ -269,7 +269,7 @@ function answer(q, ok, extra) {
     !ok && extra ? h('p', { style: 'font-weight:900' }, extra) : null,
     q.why && h('p', {}, q.why),
     !ok && !S.exam ? h('p', {}, 'Je te la reposerai tout à l’heure. 😉') : null,
-    !ok && S.check && q.sec != null && S.check[q.sec] ? h('button', { className: 'btn ghost', onclick: () => showSection(S.check[q.sec], next) }, '📖 Revoir ce passage du cours') : null,
+    !ok && S.check && q.sec != null && S.check[q.sec] ? h('button', { className: 'btn ghost', onclick: () => showSection(S.check[q.sec], next) }, 'Revoir ce passage du cours') : null,
     h('button', { className: 'btn', onclick: next }, 'Continuer')))
   document.body.append(sheet)
   sheet.querySelector('.btn').focus({ preventScroll: true })
@@ -328,8 +328,8 @@ function finishExam() {
       h('p', {}, ok ? 'Tu connais ton cours. Tu peux être fière de toi !' : 'Tu y es presque. Revois les points ci-dessous, puis retente : les questions seront posées autrement.')),
     S.missed.length > 0 && h('div', { className: 'card' }, h('h3', {}, 'À revoir'),
       h('ol', { className: 'missed' }, S.missed.map((m) => h('li', {}, m.q, h('small', {}, [m.extra, m.why].filter(Boolean).join(' '))))) ),
-    h('button', { className: 'btn', onclick: () => startExam(c) }, ok ? '🔁 Refaire le quiz (nouvelles questions)' : '🔁 Réessayer (questions différentes)'),
-    sampleFn && h('button', { className: 'btn ghost', onclick: (e) => renewFinal(c, e.currentTarget) }, '✨ Faire inventer de nouvelles questions'),
+    h('button', { className: 'btn', onclick: () => startExam(c) }, ok ? 'Refaire le quiz (nouvelles questions)' : 'Réessayer (questions différentes)'),
+    sampleFn && h('button', { className: 'btn ghost', onclick: (e) => renewFinal(c, e.currentTarget) }, 'Faire inventer de nouvelles questions'),
     h('button', { className: 'btn ghost', onclick: () => coursePage(c) }, 'Retour au cours'))
 }
 
@@ -356,7 +356,7 @@ function writeTyped(q, area, done) {
   } }, 'Valider ✔')
   box.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click() })
   const hint = h('button', { className: 'hint', hidden: Boolean(S.exam), onclick: () => {
-    hint.replaceWith(h('div', { className: 'hintbox' }, '💡 ' + (q.hint ? q.hint + ' ' : '') + `Ça commence par « ${q.o[0].trim().slice(0, 2)}… »`))
+    hint.replaceWith(h('div', { className: 'hintbox' }, '' + (q.hint ? q.hint + ' ' : '') + `Ça commence par « ${q.o[0].trim().slice(0, 2)}… »`))
   } }, ...ib('bulb', 'Un indice ?'))
   area.append(box, go, hint)
   setTimeout(() => box.focus({ preventScroll: true }), 300)
@@ -368,15 +368,15 @@ function writeFinger(q, area, done) {
   cv.addEventListener('pointerdown', (e) => { if (!ctx) fit(); drawing = true; any = true; cv.setPointerCapture(e.pointerId); const [x, y] = pt(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + .1, y + .1); ctx.stroke() })
   cv.addEventListener('pointermove', (e) => { if (!drawing) return; const [x, y] = pt(e); ctx.lineTo(x, y); ctx.stroke() })
   const stop = () => { drawing = false }; cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop)
-  const clear = h('button', { className: 'btn ghost', onclick: () => { if (ctx) ctx.clearRect(0, 0, cv.width, cv.height); any = false } }, '🧽 Effacer')
+  const clear = h('button', { className: 'btn ghost', onclick: () => { if (ctx) ctx.clearRect(0, 0, cv.width, cv.height); any = false } }, 'Effacer')
   const see = h('button', { className: 'btn', onclick: () => {
-    if (!any) { see.textContent = '✏️ Écris d’abord ta réponse'; setTimeout(() => { see.textContent = 'Voir la correction 👀' }, 1500); return }
+    if (!any) { see.textContent = 'Écris d’abord ta réponse'; setTimeout(() => { see.textContent = 'Voir la correction 👀' }, 1500); return }
     cv.style.pointerEvents = 'none'; clear.remove(); see.remove()
     area.append(h('p', { className: 'center', style: 'margin:8px 0 0;font-weight:700' }, 'La bonne réponse :'), h('div', { className: 'ans' }, q.o[0]),
       h('p', { className: 'center', style: 'color:var(--dim);margin:4px 0 8px' }, 'Compare bien, lettre par lettre. Sois honnête !'),
       h('div', { className: 'row2' },
-        h('button', { className: 'btn', onclick: (e) => { e.currentTarget.parentNode.remove(); done(true) } }, '✅ J’avais juste'),
-        h('button', { className: 'btn ghost', onclick: (e) => { e.currentTarget.parentNode.remove(); done(false, `La bonne réponse : ${q.o[0]}`) } }, '❌ Je me suis trompé' + G('e', ''))))
+        h('button', { className: 'btn', onclick: (e) => { e.currentTarget.parentNode.remove(); done(true) } }, 'J’avais juste'),
+        h('button', { className: 'btn ghost', onclick: (e) => { e.currentTarget.parentNode.remove(); done(false, `La bonne réponse : ${q.o[0]}`) } }, 'Je me suis trompé' + G('e', ''))))
   } }, 'Voir la correction 👀')
   area.append(cv, h('div', { className: 'row2', style: 'margin-top:10px' }, clear, see))
   requestAnimationFrame(fit)
@@ -412,7 +412,7 @@ const TYPES = {
     const hint = h('button', { className: 'hint', hidden: Boolean(S.exam), onclick: () => {       // coup de pouce : une astuce + une mauvaise réponse en moins
       const wrong = btns.filter((b) => b.textContent !== q.o[0] && !b.disabled)
       if (wrong.length > 1) { wrong[0].disabled = true; wrong[0].classList.add('off') }
-      hint.replaceWith(h('div', { className: 'hintbox' }, '💡 ' + (q.hint || 'J’ai enlevé une mauvaise réponse.')))
+      hint.replaceWith(h('div', { className: 'hintbox' }, '' + (q.hint || 'J’ai enlevé une mauvaise réponse.')))
     } }, ...ib('bulb', 'Un indice ?'))
     area.append(opts, hint)
   },
@@ -471,7 +471,7 @@ const TYPES = {
   labo(q, area, done) {
     let temp = q.target === 'liquide' ? -15 : 20
     const etat = () => temp <= 0 ? 'solide' : temp >= 100 ? 'gaz' : 'liquide'
-    const NOM = { solide: '🧊 solide (glace)', liquide: '💧 liquide', gaz: '💨 gaz (vapeur)' }
+    const NOM = { solide: 'solide (glace)', liquide: '💧 liquide', gaz: 'gaz (vapeur)' }
     const label = h('div', { className: 'temp' })
     const draw = () => { label.textContent = `${temp} °C · ${NOM[etat()]}` }
     const slider = h('input', { type: 'range', id: 'thermo', min: -20, max: 120, value: temp, 'aria-label': 'Température', oninput: (e) => { temp = +e.target.value; draw() } })
@@ -584,7 +584,7 @@ const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g
 function normCourse(r, id) {
   const levels = (Array.isArray(r?.etapes) ? r.etapes : []).slice(0, 6).map((e, li) => ({
     id: 'l' + li, e: str(e?.emoji, 8) || '📘', t: str(e?.titre, 60) || `Étape ${li + 1}`, s: str(e?.sousTitre, 80), teach: str(e?.defi, 300),
-    cards: (Array.isArray(e?.fiches) ? e.fiches : []).slice(0, 5).map((f) => ({ e: str(f?.emoji, 12) || '💡', t: str(f?.titre, 80), x: rich(str(f?.texte, 700)), a: str(f?.astuce, 250) && '💡 ' + str(f.astuce, 250), d: typeof f?.dessin === 'string' && drawOk(f.dessin.slice(0, 60)) ? f.dessin.slice(0, 60) : undefined })).filter((f) => f.x),
+    cards: (Array.isArray(e?.fiches) ? e.fiches : []).slice(0, 5).map((f) => ({ e: str(f?.emoji, 12) || '💡', t: str(f?.titre, 80), x: rich(str(f?.texte, 700)), a: str(f?.astuce, 250) && '' + str(f.astuce, 250), d: typeof f?.dessin === 'string' && drawOk(f.dessin.slice(0, 60)) ? f.dessin.slice(0, 60) : undefined })).filter((f) => f.x),
     qs: (Array.isArray(e?.questions) ? e.questions : []).slice(0, 9).map((q, qi) => normQ(q, `${id}-${li}-${qi}`)).filter(Boolean),
   })).filter((l) => l.qs.length >= 2)
   if (!levels.length) return null
@@ -684,13 +684,13 @@ function addPage() {
   const classe = h('select', { id: 'classe', onchange: (e) => { save.classe = e.target.value; store() } },
     ['CM1', 'CM2', '6e', '5e', '4e', '3e', '2de'].map((c) => h('option', { value: c, selected: c === save.classe }, c)))
   const status = h('div', { className: 'status', hidden: true })
-  const go = h('button', { className: 'btn', onclick: () => generate(go, status) }, '✨ Préparer mon cours')
+  const go = h('button', { className: 'btn', onclick: () => generate(go, status) }, 'Préparer mon cours')
   mount(
     h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Un nouveau cours ?'), h('p', {}, 'Donne-moi ta leçon ou ta fiche. Je la découpe en petites étapes, avec des quiz et un quiz final.'))),
     tabs(),
     h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Retour à mes cours'),
     !APP.family && h('p', { className: 'kicker', style: 'margin:4px 0 10px' }, `Leçons ajoutées ce mois-ci : ${APP.api && typeof COMPTE !== 'undefined' && COMPTE ? COMPTE.lecons.utilisees : fichesUsed()} / ${FICHES_MAX}`),
-    h('label', { className: 'drop' }, '📷 Ajouter des photos ou des fichiers', h('small', {}, 'Photos du cahier, captures d’écran, PDF, Word, PowerPoint, texte… plusieurs à la fois'), input),
+    h('label', { className: 'drop' }, 'Ajouter des photos ou des fichiers', h('small', {}, 'Photos du cahier, captures d’écran, PDF, Word, PowerPoint, texte… plusieurs à la fois'), input),
     list,
     h('label', { className: 'field' }, 'Ou colle le texte du cours', ta),
     h('label', { className: 'field' }, 'Ta classe', classe),
@@ -757,17 +757,17 @@ function preview(c) {
   const nq = levelQs(c).length + c.final.reduce((n, q) => n + 1 + q.alt.length, 0)
   const note = h('p', { className: 'center', style: 'color:var(--no);font-weight:900', hidden: true })
   const keep = h('button', { className: 'btn', onclick: async () => {
-    keep.disabled = true; keep.textContent = '💾 Je mémorise…'
+    keep.disabled = true; keep.textContent = 'Je mémorise…'
     if (await keepCourse(c)) { draft.text = ''; draft.files = []; tab = 'cours'; coursePage(c) }
-    else { custom = custom.filter((x) => x !== c); keep.disabled = false; keep.textContent = '💾 Mémoriser ce cours'; note.hidden = false; note.textContent = 'Plus de place pour mémoriser ce cours. Supprime un ancien cours puis réessaie.' }
-  } }, '💾 Mémoriser ce cours')
+    else { custom = custom.filter((x) => x !== c); keep.disabled = false; keep.textContent = 'Mémoriser ce cours'; note.hidden = false; note.textContent = 'Plus de place pour mémoriser ce cours. Supprime un ancien cours puis réessaie.' }
+  } }, 'Mémoriser ce cours')
   mount(
     h('div', { className: 'card center' },
       h('div', { className: 'big' }, c.e), h('h2', {}, 'Ton cours est prêt !'), h('h1', {}, c.t), h('p', { style: 'color:var(--dim)' }, c.sub),
       h('p', {}, `${c.levels.length} étape${c.levels.length > 1 ? 's' : ''} · ${c.levels.reduce((n, l) => n + l.cards.length, 0)} fiches · ${nq} questions`)),
     h('div', { className: 'mission' }, c.levels.map((l) => h('div', { className: 'lvl' }, h('span', { className: 'em' }, l.e), h('span', { className: 'tt' }, l.t, h('small', {}, l.s))))),
     keep, note,
-    h('button', { className: 'btn ghost', onclick: () => home() }, '🗑 Ne pas le garder'),
+    h('button', { className: 'btn ghost', onclick: () => home() }, 'Ne pas le garder'),
     h('p', { className: 'center', style: 'color:var(--dim);font-size:15px' }, '« Ne pas le garder » te ramène à ta leçon : tu pourras relancer la préparation.'))
 }
 
@@ -867,7 +867,7 @@ function pinStep() {
 }
 // Démarrage
 ;(() => {
-  document.body.classList.toggle('garcon', save.genre === 'g')
+  applyKidColor()
   if (APP.api && !jeton()) return welcomePage()
   if (APP.api) refreshCompte().then(() => { if (document.querySelector('.hd') && !document.querySelector('.pay-banner') && accountBanner()) home() })
   if (!PROFILES) {

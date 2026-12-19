@@ -111,7 +111,7 @@ const D = {
     }
     const ang = .55, e1 = [x0 + Math.cos(ang) * s1 * k, y0 - Math.sin(ang) * s1 * k], e2 = [X - Math.cos(ang) * s2 * k, y0 - Math.sin(ang) * s2 * k]
     g += L(x0, y0, ...e1, DC.pink, 6) + L(X, y0, ...e2, DC.pink, 6) + T(e1[0] - 30, e1[1] + 10, s1 + ' cm', { fill: DC.pink }) + T(e2[0] + 34, e2[1] + 10, s2 + ' cm', { fill: DC.pink })
-    g += T((e1[0] + e2[0]) / 2 + 20, Math.min(e1[1], e2[1]) - 38, '✗ ils ne se touchent pas', { size: 16, fill: '#d9534f' })
+    g += T((e1[0] + e2[0]) / 2 + 20, Math.min(e1[1], e2[1]) - 38, 'ils ne se touchent pas', { size: 16, fill: '#d9534f' })
     return svgWrap('0 0 320 225', g, `Côtés ${M}, ${s1} et ${s2} cm : on ne peut pas tracer le triangle`)
   },
   quad(hl = '') {                    // quadrilatère quelconque ABCD, comme sur la feuille de cours ; hl = côtés à surligner, ex. AB.BC
@@ -445,7 +445,7 @@ const PATCH = {
       f9: ['tri-isocele:A:sommet', 'tri-isocele:A:base'], f10: ['tri-rectangle:B', 'tri-rectangle:B'], f11: ['tri-rect-isocele:A', 'tri-rect-isocele:A'] },
     fix(c) {         // l'exemple « impossible » du cours était en fait possible : on met un vrai exemple impossible
       const k = c.levels.find((l) => l.id === 'l4')?.cards[2]
-      if (k && /8 cm/.test(k.x)) Object.assign(k, { x: 'AB = 4 cm, AC = 6 cm et BC = 1 cm. Le plus grand côté est <b>AC</b> : 6 n’est <b>pas inférieur</b> à 4 + 1 = 5. On <b>ne peut pas</b> tracer le triangle : les deux petits côtés ne se rejoignent pas.', a: '💡 Additionne les deux petits côtés, puis compare avec le plus grand.' })
+      if (k && /8 cm/.test(k.x)) Object.assign(k, { x: 'AB = 4 cm, AC = 6 cm et BC = 1 cm. Le plus grand côté est <b>AC</b> : 6 n’est <b>pas inférieur</b> à 4 + 1 = 5. On <b>ne peut pas</b> tracer le triangle : les deux petits côtés ne se rejoignent pas.', a: 'Additionne les deux petits côtés, puis compare avec le plus grand.' })
     },
   },
   cmwhycyyt: {       // Le développement du ténébrion meunier
@@ -454,7 +454,7 @@ const PATCH = {
     final: { f1: ['larve', 'larve', 'larve'], f2: ['nymphe', 'nymphe', 'nymphe'], f3: ['oeuf', 'oeuf'], f4: [null, null, 'graph-croissance'], f5: ['mue', 'mue', 'mue'], f8: ['metamorphose', 'metamorphose'] },
     fix(c) {
       const l0 = c.levels.find((l) => l.id === 'l0')
-      if (l0 && !l0.cards.some((k) => k.d === 'cycle-tenebrion')) l0.cards.push({ e: '🔄', t: 'Le cycle complet', x: '<b>Œuf</b> ➜ <b>larve</b> ➜ <b>nymphe</b> ➜ <b>adulte</b>. Puis un mâle et une femelle adultes forment de nouveaux œufs, et tout recommence !', a: '💡 O-L-N-A : le tour complet de la vie du ténébrion.', d: 'cycle-tenebrion' })
+      if (l0 && !l0.cards.some((k) => k.d === 'cycle-tenebrion')) l0.cards.push({ e: '🔄', t: 'Le cycle complet', x: '<b>Œuf</b> ➜ <b>larve</b> ➜ <b>nymphe</b> ➜ <b>adulte</b>. Puis un mâle et une femelle adultes forment de nouveaux œufs, et tout recommence !', a: 'O-L-N-A : le tour complet de la vie du ténébrion.', d: 'cycle-tenebrion' })
     },
   },
 }
@@ -759,10 +759,10 @@ function gemClip(t) {
   })())
 }
 function gemPanel() {                      // réglage dans l'espace parent
-  const key = h('input', { type: 'password', placeholder: 'Colle ici ta clé Google (la même que Coach Warrior)', value: gemKey(), autocomplete: 'off', style: 'width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid #e4def5' })
+  const key = h('input', { type: 'password', placeholder: APP.family ? 'Colle ici ta clé Google (la même que Coach Warrior)' : 'Colle ici ta clé Google', value: gemKey(), autocomplete: 'off', style: 'width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid #e4def5' })
   const sel = h('select', { style: 'width:100%;font-size:16px;padding:10px;border-radius:14px;margin-top:8px', onchange: () => { save.gemVoice = sel.value; store() } }, GEM_VOICES.map(([v, l]) => h('option', { value: v, selected: (save.gemVoice || 'Sulafat') === v }, l)))
   const info = h('p', { style: 'font-size:14px;color:var(--dim);margin-top:8px' }, gemKey() ? 'Voix Google activée.' : 'Sans clé, l’appli garde la voix enregistrée.')
-  return h('div', { className: 'card' }, h('h3', {}, 'Voix Google (comme Coach Warrior)'), h('p', { style: 'font-size:12px;color:var(--dim);margin:-4px 0 8px' }, 'Version 4 de la voix'), key, sel,
+  return h('div', { className: 'card' }, h('h3', {}, APP.family ? 'Voix Google (comme Coach Warrior)' : 'Voix Google (mode test)'), h('p', { style: 'font-size:12px;color:var(--dim);margin:-4px 0 8px' }, 'Version 4 de la voix'), key, sel,
     h('div', { className: 'row2', style: 'margin-top:10px' },
       h('button', { className: 'btn', onclick: () => { try { key.value.trim() ? localStorage.setItem('mmGemKey', key.value.trim()) : localStorage.removeItem('mmGemKey') } catch {} gemPause = 0; info.textContent = key.value.trim() ? 'Clé enregistrée sur ce téléphone.' : 'Clé retirée : voix enregistrée.' } }, 'Enregistrer'),
       h('button', { className: 'btn ghost', onclick: () => { info.textContent = 'Test en cours…'; gemPause = 0; gemClip('Coucou ! Je suis ta nouvelle voix. On révise ensemble ?').then((u) => { const a = audioEl(); a.src = u; a.play(); info.textContent = save.voiceEngine === 'studio' ? 'Ça marche : voix studio Google (la plus naturelle).' : 'Ça marche : voix Gemini. Pour la voix studio, sans limite par jour, active « Cloud Text-to-Speech API » sur ta clé Google.' }).catch(() => { info.textContent = 'La clé ne marche pas ou la limite gratuite est atteinte : la voix enregistrée reste active.' }) } }, 'Tester')),
@@ -795,15 +795,15 @@ function voicePanel() {          // réglage de la voix, sur l'accueil
   if (!('speechSynthesis' in window)) return null
   loadVoices()
   const sel = h('select', { id: 'voix', 'aria-label': 'Choisir la voix', onchange: (e) => { save.voice = e.target.value; store(); speak('Coucou ma chérie. C’est moi qui vais te lire tes leçons. Je suis là pour toi.') } },
-    voices.length ? voices.map((v, i) => h('option', { value: v.name, selected: v.name === (bestVoice()?.name) }, `${isNatural(v) ? '✨ ' : ''}${v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim()}${i === 0 ? ' (conseillée)' : ''}`))
+    voices.length ? voices.map((v, i) => h('option', { value: v.name, selected: v.name === (bestVoice()?.name) }, `${isNatural(v) ? '' : ''}${v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim()}${i === 0 ? ' (conseillée)' : ''}`))
       : [h('option', { value: '' }, 'Voix par défaut')])
   return h('details', { open: !save.voiceSeen, ontoggle: () => { save.voiceSeen = true; store() } },
-    h('summary', {}, '🗣️ La voix qui lit les leçons'),
-    h('p', { style: 'font-size:15px;margin-top:8px' }, '✨ Une voix naturelle est intégrée : elle lit les leçons, les explications et les encouragements. Les réglages ci-dessous servent seulement pour les cours ajoutés plus tard, lus par la voix du téléphone.'),
+    h('summary', {}, 'La voix qui lit les leçons'),
+    h('p', { style: 'font-size:15px;margin-top:8px' }, 'Une voix naturelle est intégrée : elle lit les leçons, les explications et les encouragements. Les réglages ci-dessous servent seulement pour les cours ajoutés plus tard, lus par la voix du téléphone.'),
     h('div', { style: 'display:flex;flex-direction:column;gap:10px;margin-top:10px' },
       sel,
-      h('label', { className: 'field' }, '🐢 Vitesse de la voix 🐇', h('input', { type: 'range', min: .75, max: 1.15, step: .05, value: vRate(), oninput: (e) => { save.vrate = +e.target.value; store() }, onchange: () => talk([['joie', 'Coucou !'], ['douce', 'Est-ce que je parle à la bonne vitesse ?']]) })),
-      h('button', { className: 'btn ghost', onclick: () => speak('Coucou ma chérie. C’est moi qui vais te lire tes leçons. On va apprendre ensemble, tout doucement. Je suis là pour toi.') }, '🔊 Écouter la voix'),
+      h('label', { className: 'field' }, 'Vitesse de la voix 🐇', h('input', { type: 'range', min: .75, max: 1.15, step: .05, value: vRate(), oninput: (e) => { save.vrate = +e.target.value; store() }, onchange: () => talk([['joie', 'Coucou !'], ['douce', 'Est-ce que je parle à la bonne vitesse ?']]) })),
+      h('button', { className: 'btn ghost', onclick: () => speak('Coucou ma chérie. C’est moi qui vais te lire tes leçons. On va apprendre ensemble, tout doucement. Je suis là pour toi.') }, 'Écouter la voix'),
       h('p', { style: 'font-size:15px;color:var(--dim)' }, 'Les voix marquées ✨ sont les plus naturelles (la meilleure est choisie toute seule). Sur iPhone, pour avoir une voix de femme très naturelle : Réglages › Accessibilité › Contenu énoncé › Voix › Français, puis télécharge « Audrey (Premium) » ou « Amélie (Premium) ». Rouvre ensuite l’application et choisis-la ici.')))
 }
 // La voix réagit aux réponses : elle s'étonne, elle félicite (seulement si les sons sont activés)
@@ -891,7 +891,9 @@ const IC = {
 const ib = (n, label) => [h('span', { className: 'ico', html: icon(n, 18, 2.2) }), label]
 const icon = (n, size = 24, sw = 2) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || IC.book}</svg>`
 const subjIcon = (c) => { const t = (c.sub + ' ' + c.t).toLowerCase(); return /géom|quadril|polyg|triangle/.test(t) ? 'ruler' : /nombre|calcul/.test(t) ? 'hash' : /physique|chimie|la matière/.test(t) ? 'flask' : /svt|ténébrion|animal/.test(t) ? 'leaf' : /conjug/.test(t) ? 'pen' : /math/.test(t) ? 'hash' : 'book' }
-const MASCOT = () => `<div class="logo">${icon('bolt', 34, 2.4)}</div>`
+const MASCOT = () => `<div class="logo brand">${APP.family ? 'M' : 'É'}</div>`
+// La couleur de l'enfant (choisie dans son profil) colore toute l'appli
+function applyKidColor() { const c = typeof profileColor === 'function' && profileColor(); document.documentElement.style.setProperty('--kid', c || '#3b30f0') }
 
 // ═════════ Le bocal animé : montre l'état de l'eau (et reste horizontal quand on penche) ═════════
 function jar(get) {
@@ -935,7 +937,7 @@ function jar(get) {
 // ═════════ RÉCOMPENSES : gouttes, défis de la semaine, objectif, espace parents, graphique, bulletin ═════════
 // Barème exigeant : 20/20 = 💎 10 gouttes · 19 = 🥇 3 · 18 = 🥈 1 · moins de 18 = 0. Quiz final : gouttes × 3.
 // Une même étape ne rapporte des gouttes qu'une fois par semaine. Récompense entière : 100 % de l'objectif ET au moins 3 défis réussis.
-const TIERS = [[20, '💎 Excellence', 10], [19, '🥇 Très bien', 3], [18, '🥈 Bien', 1], [0, '📚 À retravailler', 0]]
+const TIERS = [[20, 'Excellence', 10], [19, 'Très bien', 3], [18, 'Bien', 1], [0, 'À retravailler', 0]]
 const EXAM_X = 3
 const tierOf = (n20) => TIERS.find(([min]) => n20 >= min)
 const weekId = () => Math.floor((today() + 3) / 7)                 // semaines du lundi au dimanche
@@ -981,7 +983,7 @@ function earn(n20, key, isExam, perfect) {
   let coins = repeat ? 0 : base * (isExam ? EXAM_X : 1)
   if (coins) r.daily[key] = weekId()
   const bonusMsgs = []
-  for (const c of challenges()) if (c.done && !wk.bonus[c.id]) { wk.bonus[c.id] = true; r.pch = (r.pch || 0) + 1; coins += c.bonus; bonusMsgs.push(`${c.e} Défi réussi : ${c.t} (+${c.bonus} 💧)`) }
+  for (const c of challenges()) if (c.done && !wk.bonus[c.id]) { wk.bonus[c.id] = true; r.pch = (r.pch || 0) + 1; coins += c.bonus; bonusMsgs.push(`Défi réussi : ${c.t} (+${c.bonus} 💧)`) }
   r.coins += coins; r.total += coins
   r.hist.push({ d: Date.now(), n20, coins, key }); r.hist = r.hist.slice(-400)
   return { coins, label, repeat, bonusMsgs }
@@ -989,22 +991,22 @@ function earn(n20, key, isExam, perfect) {
 const unlocked = (coins, tg, pch) => coins >= tg && (pch || 0) >= 3 ? 1 : coins >= tg * .8 ? .5 : 0
 function rewardText(frac) {                 // ce que débloque la barre
   const p = save.parent, u = unlocked(frac * 1000, 1000, save.rw?.pch)
-  if (p.type === 'cadeau') return u === 1 ? `🎁 ${p.gift || 'ton cadeau'}` : `🎁 ${p.gift || 'ton cadeau'} (à 100 % + 3 défis)`
+  if (p.type === 'cadeau') return u === 1 ? `${p.gift || 'ton cadeau'}` : `${p.gift || 'ton cadeau'} (à 100 % + 3 défis)`
   const a = Number(p.amount) || 0
-  return u === 1 ? `💶 ${fr(a)} €` : u === .5 ? `💶 ${fr(Math.round(a / 2 * 100) / 100)} € (moitié)` : `💶 jusqu’à ${fr(a)} €`
+  return u === 1 ? `${fr(a)} €` : u === .5 ? `${fr(Math.round(a / 2 * 100) / 100)} € (moitié)` : `jusqu’à ${fr(a)} €`
 }
 function goalCard(compact) {
   const r = RW(), tg = r.ptarget || target(), frac = Math.min(1, r.coins / tg), p = save.parent
   const per = p.period === 'mois' ? 'ce mois-ci' : 'cette semaine'
   return h('div', { className: 'card goal' },
     h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px' },
-      h('h2', { style: 'font-size:21px' }, `🎯 Mon objectif ${per}`), h('span', { className: 'badge' }, `Niveau ${r.level}`)),
+      h('h2', { style: 'font-size:21px' }, `Mon objectif ${per}`), h('span', { className: 'badge' }, `Niveau ${r.level}`)),
     h('div', { className: 'gbar' }, h('i', { style: `width:${frac * 100}%` }), h('b', { style: 'left:80%' }), h('b', { style: 'left:99.5%' })),
     h('div', { style: 'display:flex;justify-content:space-between;font-weight:900' }, h('span', {}, `💧 ${r.coins} / ${tg}`), h('span', {}, rewardText(frac))),
     h('p', { style: 'font-size:15px;color:var(--dim)' }, unlocked(r.coins, tg, r.pch) === 1 ? 'Objectif atteint avec 3 défis réussis ! Montre-le à papa et maman 🎉'
       : frac >= 1 ? `Gouttes : objectif atteint ! Il te faut encore ${3 - (r.pch || 0)} défi${3 - (r.pch || 0) > 1 ? 's' : ''} réussi${3 - (r.pch || 0) > 1 ? 's' : ''} pour la récompense entière.`
       : `À 80 % : la moitié de la récompense. À 100 % ET 3 défis réussis : toute la récompense. Il te manque ${tg - r.coins} gouttes · défis réussis : ${r.pch || 0}/3.`),
-    compact && h('button', { className: 'btn ghost', onclick: () => { tab = 'defis'; home() } }, '🏆 Voir mes défis de la semaine'))
+    compact && h('button', { className: 'btn ghost', onclick: () => { tab = 'defis'; home() } }, 'Voir mes défis de la semaine'))
 }
 function defisPage() {
   const r = RW(), list = challenges()
@@ -1014,14 +1016,14 @@ function defisPage() {
     tabs(), goalCard(false),
     h('div', { className: 'card' }, h('h3', {}, `Défis de la semaine · niveau ${r.level}`),
       list.map((c) => h('div', { className: 'chal' + (c.done ? ' ok' : '') },
-        h('div', { style: 'display:flex;justify-content:space-between;gap:8px;font-weight:900' }, h('span', {}, `${c.done ? '✅' : c.e} ${c.t}`), h('span', { style: 'flex:none' }, `+${c.bonus} 💧`)),
+        h('div', { style: 'display:flex;justify-content:space-between;gap:8px;font-weight:900' }, h('span', {}, `${c.done ? '✓ ' : ''}${c.t}`), h('span', { style: 'flex:none' }, `+${c.bonus} 💧`)),
         h('div', { className: 'meter' }, h('i', { style: `width:${Math.min(1, c.have / c.need) * 100}%` })),
         h('small', {}, c.id === 'exam' ? (c.best ? `Meilleur quiz final cette semaine : ${fr(c.best)}/20` : 'Pas encore de quiz final cette semaine') : `${Math.min(c.have, c.need)} / ${c.need}`)))),
     h('div', { className: 'card' }, h('h3', {}, 'Comment gagner des gouttes'),
       h('ul', { className: 'notes' }, TIERS.map(([min, label, c]) => h('li', {}, h('span', { className: 'what' }, label, h('small', {}, min ? (min === 20 ? '20/20' : `${fr(min)}/20 et plus`) : 'moins de 18/20')), h('span', { className: 'val' }, `${c} 💧`)))),
       h('p', { style: 'font-size:15px;color:var(--dim)' }, 'Quiz final : gouttes × 3. Une même étape ne rapporte des gouttes qu’une fois par semaine : pour gagner plus, ajoute de nouveaux devoirs et vise le 20/20 du premier coup !')),
-    h('div', { className: 'stats' }, h('div', {}, `💧 ${r.total}`, h('small', {}, 'gouttes en tout')), h('div', {}, `💎 ${r.hist.filter((x) => x.n20 >= 20).length}`, h('small', {}, 'fois 20/20')), h('div', {}, `🔥 ${save.streak}`, h('small', {}, 'jours de suite'))),
-    h('button', { className: 'btn ghost', onclick: parentGate }, '🔒 Espace parents'))
+    h('div', { className: 'stats' }, h('div', {}, `💧 ${r.total}`, h('small', {}, 'gouttes en tout')), h('div', {}, `${r.hist.filter((x) => x.n20 >= 20).length}`, h('small', {}, 'fois 20/20')), h('div', {}, `${save.streak}`, h('small', {}, 'jours de suite'))),
+    h('button', { className: 'btn ghost', onclick: parentGate }, 'Espace parents'))
 }
 
 // ── Espace parents, protégé par un code
@@ -1044,24 +1046,24 @@ function parentPage() {
   const r = RW(), p = save.parent
   const sel = (key, opts) => h('select', { onchange: (e) => { p[key] = e.target.value; store(); parentPage() } }, opts.map(([v, l]) => h('option', { value: v, selected: p[key] === v }, l)))
   const due = (x) => unlocked(x.coins, x.target || 1, x.pch)
-  const label = (x) => { const f = due(x); if (!f) return 'Pas de récompense'; return x.type === 'cadeau' ? (f === 1 ? `🎁 ${x.gift || 'cadeau'}` : 'Moitié du chemin (pas de cadeau)') : `💶 ${fr(Math.round(x.amount * f * 100) / 100)} €` }
+  const label = (x) => { const f = due(x); if (!f) return 'Pas de récompense'; return x.type === 'cadeau' ? (f === 1 ? `${x.gift || 'cadeau'}` : 'Moitié du chemin (pas de cadeau)') : `${fr(Math.round(x.amount * f * 100) / 100)} €` }
   mount(h('button', { className: 'back', onclick: () => { tab = 'defis'; home() } }, '‹ Retour'), typeof accountCard === 'function' ? accountCard() : null, APP.api ? voiceChoice() : gemPanel(),
-    h('div', { className: 'card' }, h('h2', {}, '⚙️ Réglage de la récompense'),
+    h('div', { className: 'card' }, h('h2', {}, 'Réglage de la récompense'),
       h('label', { className: 'field' }, 'Période', sel('period', [['semaine', 'Chaque semaine'], ['mois', 'Chaque mois']])),
-      h('label', { className: 'field' }, 'Type de récompense', sel('type', [['argent', '💶 De l’argent'], ['cadeau', '🎁 Un cadeau ou une sortie (mot-clé)']])),
+      h('label', { className: 'field' }, 'Type de récompense', sel('type', [['argent', 'De l’argent'], ['cadeau', 'Un cadeau ou une sortie (mot-clé)']])),
       p.type === 'argent' ? h('label', { className: 'field' }, 'Montant (€) pour 100 % de l’objectif', h('input', { type: 'number', min: 0, step: 1, value: p.amount, onchange: (e) => { p.amount = Math.max(0, +e.target.value || 0); store() } }))
         : h('label', { className: 'field' }, 'Mot-clé du cadeau (ton enfant le verra)', h('input', { value: p.gift, maxLength: 40, placeholder: 'ex. sortie cinéma', onchange: (e) => { p.gift = e.target.value.trim(); store() } })),
       h('p', { style: 'font-size:15px;color:var(--dim)' }, `Objectif actuel : ${r.ptarget || target()} gouttes (niveau ${r.level}). Il augmente à chaque semaine où elle réussit au moins 4 défis. À 80 % : moitié de la récompense · à 100 % ET au moins 3 défis réussis : récompense entière. Gouttes : 20/20 = 10, 19 = 3, 18 = 1, moins = 0 ; quiz final × 3 ; une étape rapporte une seule fois par semaine.`)),
-    h('div', { className: 'card' }, h('h2', {}, '📅 Période en cours'), goalCard(false)),
-    h('div', { className: 'card' }, h('h2', {}, '🧾 Récompenses à donner'),
+    h('div', { className: 'card' }, h('h2', {}, 'Période en cours'), goalCard(false)),
+    h('div', { className: 'card' }, h('h2', {}, 'Récompenses à donner'),
       r.past.length ? h('ul', { className: 'notes' }, r.past.map((x) => h('li', {},
         h('span', { className: 'what' }, x.period === 'mois' ? 'Mois' : 'Semaine', h('small', {}, `${x.coins}/${x.target} gouttes · ${x.pch || 0} défis · terminée le ${new Date(x.at).toLocaleDateString('fr-FR')}`)),
-        h('span', { className: 'val', style: 'text-align:right' }, label(x), due(x) ? h('button', { className: 'del', style: r.paid[x.pid] ? 'color:var(--ok)' : 'color:var(--pink)', onclick: () => { r.paid[x.pid] = !r.paid[x.pid]; store(); parentPage() } }, r.paid[x.pid] ? '✅ donnée' : 'Marquer donnée') : null))))
+        h('span', { className: 'val', style: 'text-align:right' }, label(x), due(x) ? h('button', { className: 'del', style: r.paid[x.pid] ? 'color:var(--ok)' : 'color:var(--pink)', onclick: () => { r.paid[x.pid] = !r.paid[x.pid]; store(); parentPage() } }, r.paid[x.pid] ? 'donnée' : 'Marquer donnée') : null))))
         : h('p', {}, 'Les périodes terminées apparaîtront ici, avec la récompense méritée.')),
     h('button', { className: 'btn ghost', onclick: (e) => e.currentTarget.replaceWith(h('div', { className: 'rowbtn', style: 'justify-content:center' },
       h('button', { className: 'del', style: 'color:var(--no)', onclick: () => { save.rw = null; RW(); store(); parentPage() } }, 'Oui, tout remettre à zéro'),
-      h('button', { className: 'del', onclick: parentPage }, 'Non'))) }, '♻️ Remettre gouttes, niveau et défis à zéro'),
-    h('button', { className: 'btn ghost', onclick: () => { if (confirmPin()) { p.pin = ''; store(); parentGate() } } }, '🔑 Changer le code parents'),
+      h('button', { className: 'del', onclick: parentPage }, 'Non'))) }, 'Remettre gouttes, niveau et défis à zéro'),
+    h('button', { className: 'btn ghost', onclick: () => { if (confirmPin()) { p.pin = ''; store(); parentGate() } } }, 'Changer le code parents'),
     h('button', { className: 'btn ghost', onclick: () => { tab = 'defis'; home() } }, 'Fermer l’espace parents'))
 }
 const confirmPin = () => true
@@ -1084,8 +1086,8 @@ function progressChart(list) {
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graphique des notes" style="width:100%;height:auto;background:#fff;border-radius:14px">${g}<text x="${W - 22}" y="${y(20) - 5}" text-anchor="end" font-size="11" fill="#1f9d6b">excellence 20/20</text></svg>`
   const marge = Math.round((20 - avg) * 10) / 10
   return h('div', { style: 'display:flex;flex-direction:column;gap:8px' }, h('div', { html: svg, className: 'chartbox' }),
-    h('p', { style: 'font-weight:900' }, gain > 0.2 ? `📈 En progrès : +${fr(gain)} points sur tes ${n} dernières notes` : gain < -0.2 ? `📉 Attention : ${fr(gain)} points sur tes ${n} dernières notes. On remonte !` : '➡️ Tes notes sont stables. Vise plus haut !'),
-    h('p', {}, `🎯 Marge de progression : ${fr(marge)} point${marge > 1 ? 's' : ''} pour atteindre l’excellence (20/20 de moyenne).`),
+    h('p', { style: 'font-weight:900' }, gain > 0.2 ? `En progrès : +${fr(gain)} points sur tes ${n} dernières notes` : gain < -0.2 ? `Attention : ${fr(gain)} points sur tes ${n} dernières notes. On remonte !` : '➡️ Tes notes sont stables. Vise plus haut !'),
+    h('p', {}, `Marge de progression : ${fr(marge)} point${marge > 1 ? 's' : ''} pour atteindre l’excellence (20/20 de moyenne).`),
     h('p', { style: 'font-size:14px;color:var(--dim)' }, 'Rose : tes notes · vert : 20/20 · jaune : ta moyenne · bleu en pointillé : ta tendance.'))
 }
 
@@ -1124,7 +1126,7 @@ async function bulletin(btn) {
     const dl = window.claude?.use ? await window.claude.use('downloads') : null
     if (dl) await dl.save({ filename: name, data: blob })
     else { const u = URL.createObjectURL(blob), x = document.createElement('a'); x.href = u; x.download = name; document.body.append(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000) }
-    btn.textContent = '✅ Bulletin enregistré : envoie-le à papa et maman !'
+    btn.textContent = 'Bulletin enregistré : envoie-le à papa et maman !'
   } catch (e) {
     btn.textContent = e?.message === 'nodl' ? 'Le téléchargement n’est pas disponible ici' : 'Bulletin non enregistré. Réessaie.'
   }
@@ -1208,7 +1210,9 @@ function home() {
     h('details', { className: 'settings' }, h('summary', {}, h('span', { html: icon('gear', 20) }), ' Réglages'),
       h('div', { className: 'genre', style: 'display:flex;gap:8px;align-items:center;margin:10px 0' },
         h('span', { style: 'font-weight:800' }, 'Je suis :'),
-        ...[['f', 'une fille'], ['g', 'un garçon']].map(([g, l]) => h('button', { className: 'chip' + (G('f', 'g') === g ? ' on' : ''), onclick: () => { save.genre = g; store(); document.body.classList.toggle('garcon', g === 'g'); home(); speak(g === 'g' ? 'Coucou mon grand. Je suis là pour toi.' : 'Coucou ma chérie. Je suis là pour toi.') } }, l))),
+        ...[['f', 'une fille'], ['g', 'un garçon']].map(([g, l]) => h('button', { className: 'chip' + (G('f', 'g') === g ? ' on' : ''), onclick: () => { save.genre = g; store(); home(); speak(g === 'g' ? 'Coucou mon grand. Je suis là pour toi.' : 'Coucou ma chérie. Je suis là pour toi.') } }, l))),
+      typeof PCOLORS !== 'undefined' && h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0' }, h('span', { style: 'font-weight:800' }, 'Ma couleur :'),
+        ...PCOLORS.map((c) => h('button', { className: 'pf-col' + (profileColor() === c ? ' on' : ''), style: `background:${c}`, 'aria-label': 'Couleur', onclick: () => { const list = profils().map((p) => p.id === PROFILE_ID ? { ...p, color: c } : p); setProfils(list); if (PROFILES) { PROFILES.length = 0; PROFILES.push(...list) } applyKidColor(); pushProgress(); home() } }))),
       save.name && h('button', { className: 'chip', onclick: () => { save.name = ''; store(); home() } }, 'Changer de prénom'),
       h('button', { className: 'chip', onclick: () => { save.sound = !save.sound; store(); home() } }, save.sound ? 'Sons et voix : activés' : 'Sons et voix : coupés'),
       voicePanel(),
@@ -1241,10 +1245,10 @@ function notesPage() {
       const box = h('div', {}), chips = h('div', { className: 'chips' })
       const draw = (name) => { box.replaceChildren(progressChart(name ? notes.filter((x) => x.ct === name) : notes)); [...chips.children].forEach((b) => b.classList.toggle('sel', b.dataset.n === (name || ''))) }
       for (const n of ['', ...names]) chips.append(h('button', { className: 'opt', 'data-n': n, onclick: () => draw(n) }, n || 'Tous mes devoirs'))
-      const card = h('div', { className: 'card' }, h('h3', {}, '📈 Ma progression'), names.length > 1 ? chips : null, box)
+      const card = h('div', { className: 'card' }, h('h3', {}, 'Ma progression'), names.length > 1 ? chips : null, box)
       draw(''); return card
     })(),
-    notes.length > 0 && h('button', { className: 'btn', onclick: (e) => bulletin(e.currentTarget) }, '📄 Mon bulletin en PDF (à envoyer à papa et maman)'),
+    notes.length > 0 && h('button', { className: 'btn', onclick: (e) => bulletin(e.currentTarget) }, 'Mon bulletin en PDF (à envoyer à papa et maman)'),
     months.map((k) => {
       const list = notes.filter((x) => monthKey(x.d) === k).reverse(), m = mean(list)
       return h('details', { className: 'month', open: k === months[0] },
