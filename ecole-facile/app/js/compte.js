@@ -1,4 +1,4 @@
-// L'École Facile : compte parent, sauvegarde en ligne et abonnement (actif seulement si APP.api est renseigné)
+// Izi School : compte parent, sauvegarde en ligne et abonnement (actif seulement si APP.api est renseigné)
 let COMPTE = null
 const jeton = () => { try { return localStorage.getItem(APP.id + '-jeton') || '' } catch { return '' } }
 async function api(chemin, methode = 'GET', corps) {
@@ -99,7 +99,7 @@ function plans() {
 function paywallPage() {
   stopVoice?.()
   mount(h('div', { className: 'pf pay' },
-    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'É'), h('b', {}, APP.name)),
+    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'iz'), h('b', {}, APP.name)),
     h('h1', {}, COMPTE?.statut === 'essai' ? 'Ton essai gratuit est terminé' : 'Ton abonnement n’est plus actif'),
     h('p', {}, 'Tes leçons et la progression de tes enfants sont bien gardées. Choisis une formule pour continuer à réviser en jouant.'),
     plans(),

@@ -1,4 +1,4 @@
-// L'École Facile : serveur (Cloudflare Workers + D1 + R2)
+// Izi School : serveur (Cloudflare Workers + D1 + R2)
 // Rôles : comptes parents, sauvegarde en ligne, IA et voix avec la clé Google gardée ici, plafonds, abonnement Stripe.
 // Les secrets (clé Google, clés Stripe) sont dans les « secrets » Cloudflare, jamais dans ce fichier.
 

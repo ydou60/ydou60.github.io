@@ -891,7 +891,7 @@ const IC = {
 const ib = (n, label) => [h('span', { className: 'ico', html: icon(n, 18, 2.2) }), label]
 const icon = (n, size = 24, sw = 2) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || IC.book}</svg>`
 const subjIcon = (c) => { const t = (c.sub + ' ' + c.t).toLowerCase(); return /géom|quadril|polyg|triangle/.test(t) ? 'ruler' : /nombre|calcul/.test(t) ? 'hash' : /physique|chimie|la matière/.test(t) ? 'flask' : /svt|ténébrion|animal/.test(t) ? 'leaf' : /conjug/.test(t) ? 'pen' : /math/.test(t) ? 'hash' : 'book' }
-const MASCOT = () => `<div class="logo brand">${APP.family ? 'M' : 'É'}</div>`
+const MASCOT = () => `<div class="logo brand">${APP.family ? 'M' : 'iz'}</div>`
 // La couleur de l'enfant (choisie dans son profil) colore toute l'appli
 function applyKidColor() { const c = typeof profileColor === 'function' && profileColor(); document.documentElement.style.setProperty('--kid', c || '#3b30f0') }
 

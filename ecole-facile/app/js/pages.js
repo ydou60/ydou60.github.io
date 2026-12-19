@@ -816,7 +816,7 @@ function whoPage() {
   stopVoice?.()
   const list = profils()
   mount(h('div', { className: 'pf' },
-    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'É'), h('b', {}, APP.name)),
+    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'iz'), h('b', {}, APP.name)),
     h('h1', {}, 'Qui révise aujourd’hui ?'),
     h('div', { className: 'pf-grid' }, list.map((p) => h('button', { className: 'pf-kid' + (p.id === PROFILE_ID ? ' on' : ''), onclick: () => useProfile(p.id) }, avatarEl(p, 76), h('b', {}, p.name), h('small', {}, p.classe))),
       list.length < MAX_KIDS ? h('button', { className: 'pf-kid add', onclick: () => kidForm(() => whoPage()) }, h('span', { className: 'pf-av plus' }, '+'), h('b', {}, 'Ajouter'), h('small', {}, `${MAX_KIDS - list.length} place${MAX_KIDS - list.length > 1 ? 's' : ''}`)) : null)))
@@ -841,7 +841,7 @@ function kidForm(done, first) {
 // Premier lancement (version commerciale) : bienvenue → enfant → code parents
 function welcomePage() {
   mount(h('div', { className: 'pf pf-welcome' },
-    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'É'), h('b', {}, APP.name)),
+    h('div', { className: 'pf-brand' }, h('span', { className: 'pf-logo' }, 'iz'), h('b', {}, APP.name)),
     h('img', { className: 'pf-hero', src: 'gu/squishy.jpg', alt: '' }),
     h('h1', {}, 'La leçon de ton enfant devient un jeu.'),
     h('ul', { className: 'pf-steps' },

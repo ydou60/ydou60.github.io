@@ -1,4 +1,4 @@
-# L’École Facile
+# Izi School
 
 La leçon de l’enfant devient un jeu : cours clairs lus à voix haute, quiz, jeux éducatifs, suivi parent. Du CP à la 3e.
 

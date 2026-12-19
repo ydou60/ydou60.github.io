@@ -1,4 +1,4 @@
-# L'École Facile : configuration du serveur Cloudflare
+# Izi School : configuration du serveur Cloudflare
 name = "ecole-facile"
 main = "src/index.js"
 compatibility_date = "2026-11-01"

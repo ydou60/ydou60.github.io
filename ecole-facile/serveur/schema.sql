@@ -1,4 +1,4 @@
--- L'École Facile : base de données (Cloudflare D1)
+-- Izi School : base de données (Cloudflare D1)
 -- Une famille = un compte parent. Les enfants et leur progression sont rangés dans « donnees ».
 
 CREATE TABLE IF NOT EXISTS familles (

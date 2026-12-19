@@ -1,4 +1,4 @@
-# L'École Facile : mettre le serveur en ligne (à faire avec Claude Code, sur ton PC)
+# Izi School : mettre le serveur en ligne (à faire avec Claude Code, sur ton PC)
 
 Copie ce fichier dans Claude Code et dis : « Lis MISE-EN-LIGNE.md et fais-le avec moi, étape par étape. Ne touche à rien d'autre dans le dépôt. »
 
@@ -23,7 +23,7 @@ Sur console.cloud.google.com, dans le projet de ta clé :
 
 ## 3. Stripe (20 minutes, commencer en mode Test)
 1. Crée ton compte sur stripe.com (SIRET, IBAN, pièce d'identité).
-2. Produits → Ajouter : « L'École Facile » avec **2 prix récurrents en EUR** : 9,99 € par mois et 79 € par an.
+2. Produits → Ajouter : « Izi School » avec **2 prix récurrents en EUR** : 9,99 € par mois et 79 € par an.
    Copie les 2 identifiants `price_…` dans `wrangler.toml` (`PRIX_MENSUEL`, `PRIX_ANNUEL`).
 3. Développeurs → Clés API → copie la **clé secrète** → `npx wrangler secret put STRIPE_SECRET`.
 4. Développeurs → Webhooks → Ajouter un endpoint : `https://ecole-facile.TON-COMPTE.workers.dev/api/stripe`

@@ -1,8 +1,8 @@
-// L'École Facile : configuration de la version commerciale et cours de démonstration
+// Izi School : configuration de la version commerciale et cours de démonstration
 // Aucun document scolaire tiers ici : chaque famille ajoute ses propres leçons. Le cours de démonstration a été écrit pour l'appli.
 // api : l'adresse du serveur Cloudflare, à renseigner une fois le serveur en ligne (ex. 'https://ecole-facile.TON-COMPTE.workers.dev/api').
 // Tant qu'elle est vide, l'appli fonctionne seule sur le téléphone (mode test).
-const APP_CONFIG = { id: 'ef', name: 'L’École Facile', key: 'ef-sauvegarde', ckey: 'ef-cours', family: false,
+const APP_CONFIG = { id: 'ef', name: 'Izi School', key: 'ef-sauvegarde', ckey: 'ef-cours', family: false,
   api: (() => { try { return localStorage.getItem('ef-api') || '' } catch { return '' } })() || '' }
 const LESSONS = {}
 const SEED_COURSES = [{
