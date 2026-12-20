@@ -3398,3 +3398,8 @@ body.gm-on #app, body.gm-on .iz-nav { display: none; }
 .vj-buy b { display: block; font-size: 14px; } .vj-buy small { font-size: 11px; opacity: .8; } .vj-buy em { font-style: normal; font-weight: 800; color: #ffe08a; white-space: nowrap; }
 .vj-buy.poor { opacity: .45; }
 .rpg-time { flex: none !important; height: 10px !important; width: 100%; }
+/* Le passage de la leçon affiché quand une question parle de quelque chose qu'on ne voit pas */
+.rappel { margin: 10px 0 4px; padding: 10px 14px; border-radius: 16px; background: #f3f8ff; border: 2px solid #cfe0ff }
+.rappel summary { font-weight: 800; color: #2f6fe4; cursor: pointer }
+.rappel p { margin: 8px 0 2px; line-height: 1.45 }
+.rappel .drawbox { margin-top: 8px }

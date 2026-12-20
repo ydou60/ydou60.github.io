@@ -409,6 +409,61 @@ const D = {
       `<circle cx="125" cy="70" r="34" fill="${DC.soft}" stroke="${DC.ink}" stroke-width="4"/><circle cx="125" cy="70" r="10" fill="${DC.pink}"/>` + T(125, 128, 'ovule', { size: 14 }) + arrow(170, 70, 215, 70) +
       `<ellipse cx="270" cy="70" rx="40" ry="28" fill="#fffdf2" stroke="#b9a37a" stroke-width="4"/>` + T(270, 128, 'œuf', { size: 14 }), 'Un spermatozoïde et un ovule s’unissent : ils forment un œuf') },
 }
+// ── Dictée n°9 « Les Samouraïs » : le tableau de la maîtresse, redessiné pour que l'élève le voie en répondant
+const DICT9 = {
+  cols: ['Noms', 'Adjectifs', 'Verbes', 'Invariables'],
+  g: {
+    rouge: { n: 'Rouge et Jaune', bg: '#fff1c9', c: '#e5484d', w: [['les Samouraïs', 'un guerrier', 'un seigneur', 'une journée', 'la défense', 'la cité', 'un code', 'la loyauté', 'l’honnêteté', 'la sincérité', 'la fidélité', 'une mission', 'la population'], ['strict', 'stricte'], ['consacrer', 'suivre', 'exiger', 'protéger'], ['au service de']] },
+    vert: { n: 'Vert', bg: '#dff6e6', c: '#1f9d6b', w: [['une armure', 'le corps', 'un combat', 'la journée', 'le maniement', 'le katana', 'un geste', 'la précision', 'un archer', 'le château'], ['certains', 'certaines'], ['protéger', 's’entraîner', 'se perfectionner', 'apprendre', 'combattre', 'défendre'], ['pendant que', 'chaque', 'aussi']] },
+    violet: { n: 'Violet', bg: '#eee5fc', c: '#7c4dcc', w: [['la valeur', 'la volonté', 'le courage', 'une promesse', 'le danger', 'le seigneur'], ['humain', 'humaine', 'essentiel', 'essentielle', 'calme'], ['respecter', 'aider', 'tenir'], ['malgré']] },
+  },
+}
+const dictFit = (s, w, max) => Math.min(max, w / (s.length * .56))
+function dictGroup(k, y0) {      // un groupe de couleur : 4 colonnes de mots
+  const G = DICT9.g[k], rows = Math.max(...G.w.map((c) => c.length)), cw = 88, rh = 19
+  let o = `<rect x="2" y="${y0}" width="356" height="${30 + rows * rh + 8}" rx="12" fill="${G.bg}" stroke="${G.c}" stroke-width="3"/>` + T(14, y0 + 21, 'Groupe ' + G.n, { size: 15, fill: G.c, a: 'start' })
+  G.w.forEach((col, i) => col.forEach((m, j) => { o += T(8 + i * cw + cw / 2, y0 + 46 + j * rh, m, { size: dictFit(m, cw - 6, 13) }) }))
+  for (let i = 1; i < 4; i++) o += L(4 + i * cw, y0 + 30, 4 + i * cw, y0 + 30 + rows * rh + 4, G.c, 1.5, '3 4')
+  return [o, 30 + rows * rh + 8]
+}
+const dictHead = (y) => DICT9.cols.map((c, i) => `<rect x="${6 + i * 88}" y="${y}" width="82" height="26" rx="8" fill="${DC.ink}"/>` + T(47 + i * 88, y + 18, c, { size: 13, fill: '#fff' })).join('')
+Object.assign(D, {
+  dictee(kind = 'tableau', col = '') {
+    const ks = ['rouge', 'vert', 'violet']
+    if (kind === 'methode') { const st = [['👀', 'Je lis'], ['🙈', 'Je cache'], ['✍️', 'J’écris'], ['✅', 'Je vérifie']]
+      return svgWrap('0 0 360 120', st.map(([e, t], i) => `<rect x="${6 + i * 89}" y="10" width="80" height="80" rx="16" fill="${[DC.soft, DC.lil, DC.mint, '#fff1c9'][i]}" stroke="${DC.ink}" stroke-width="2.5"/>` + T(46 + i * 89, 56, e, { size: 30 }) + T(46 + i * 89, 110, t, { size: 14 }) + (i < 3 ? arrow(83 + i * 89, 50, 97 + i * 89, 50, DC.pink, 3) : '')).join(''), 'Lire, cacher, écrire, vérifier') }
+    if (kind === 'sortes') { const st = [['Nom', 'un guerrier'], ['Adjectif', 'calme'], ['Verbe', 'protéger'], ['Invariable', 'malgré']]
+      return svgWrap('0 0 360 110', st.map(([a, b], i) => `<rect x="${6 + i * 88}" y="8" width="82" height="90" rx="14" fill="#fff" stroke="${DC.ink}" stroke-width="2.5"/><rect x="${6 + i * 88}" y="8" width="82" height="30" rx="14" fill="${DC.ink}"/>` + T(47 + i * 88, 29, a, { size: dictFit(a, 76, 14), fill: '#fff' }) + T(47 + i * 88, 72, b, { size: dictFit(b, 76, 14) })).join(''), 'Les 4 sortes de mots') }
+    if (ks.includes(kind)) { const [g, hh] = dictGroup(kind, 36); return svgWrap(`0 0 360 ${hh + 42}`, dictHead(4) + g, 'Le groupe ' + DICT9.g[kind].n) }
+    if (kind === 'col') {            // une seule colonne (ex. les verbes) dans les 3 groupes
+      const i = Math.max(0, ['noms', 'adjectifs', 'verbes', 'invariables'].indexOf(col)); let y = 40, o = `<rect x="80" y="4" width="200" height="28" rx="9" fill="${DC.ink}"/>` + T(180, 24, 'Colonne des ' + DICT9.cols[i].toLowerCase(), { size: 14, fill: '#fff' })
+      for (const k of ks) { const G = DICT9.g[k], ws = G.w[i], hh = 30 + Math.ceil(ws.length / 2) * 19
+        o += `<rect x="2" y="${y}" width="356" height="${hh}" rx="12" fill="${G.bg}" stroke="${G.c}" stroke-width="3"/>` + T(14, y + 20, G.n, { size: 14, fill: G.c, a: 'start' })
+        ws.forEach((m, j) => { o += T(95 + (j % 2) * 160, y + 42 + Math.floor(j / 2) * 19, m, { size: dictFit(m, 150, 13) }) }); y += hh + 8 }
+      return svgWrap(`0 0 360 ${y}`, o, 'Une colonne du tableau dans les 3 groupes') }
+    if (kind === 'tout') { let y = 34, o = dictHead(2); for (const k of ks) { const [g, hh] = dictGroup(k, y); o += g; y += hh + 8 } return svgWrap(`0 0 360 ${y}`, o, 'Le tableau complet de la dictée') }
+    // l'aperçu : 4 colonnes × 3 groupes de couleur
+    let o = dictHead(4)
+    ks.forEach((k, r) => { const G = DICT9.g[k], y = 38 + r * 58
+      o += `<rect x="2" y="${y}" width="356" height="52" rx="12" fill="${G.bg}" stroke="${G.c}" stroke-width="3"/>` + T(14, y + 17, G.n, { size: 12, fill: G.c, a: 'start' })
+      G.w.forEach((col, i) => { const m = col[0] + (col.length > 1 ? '…' : ''); o += T(47 + i * 88, y + 38, m, { size: dictFit(m, 80, 12) }) }) })
+    return svgWrap('0 0 360 216', o, 'Le tableau de la dictée : 4 colonnes et 3 groupes de couleur')
+  },
+})
+// Pour la dictée n°9 : chaque question qui parle du tableau, d'une colonne ou d'un groupe de couleur montre le bon dessin
+function dictDraw(q) {
+  const t = (q.q + ' ' + (q.o || []).join(' ') + ' ' + JSON.stringify(q.it || q.p || q.items || '')).toLowerCase(), qq = q.q.toLowerCase()
+  const grp = ['rouge', 'vert', 'violet'].filter((k) => new RegExp('groupe (' + (k === 'rouge' ? 'rouge' : k) + ')').test(qq))
+  if (/combien|colonnes du tableau|groupes de couleur|quelle liste|une colonne pour|chaque colonne à un exemple|tous les groupes/.test(qq) && !grp.length) return 'dictee:tableau'
+  if (grp.length === 1 && !/quel groupe|bon groupe|son groupe/.test(qq)) return 'dictee:' + grp[0]
+  if (/groupe/.test(qq)) { const c = /verbe/.test(qq) ? 'verbes' : /nom/.test(qq) ? 'noms' : /adjectif/.test(qq) ? 'adjectifs' : /invariable/.test(qq) ? 'invariables' : ''; return c ? 'dictee:col:' + c : 'dictee:tout' }
+  if (/colonne|tableau/.test(qq)) return 'dictee:tout'
+  if (/invariable|adjectif|verbe|\bnom\b/.test(qq) && /lequel de ces mots|quel mot/.test(qq)) return 'dictee:sortes'
+  return null
+}
+function dictPatch(list) { for (const q of list || []) { if (!q) continue; if (!q.d) { const d = dictDraw(q); if (d) q.d = d } dictPatch(q.alt) } }
+if (typeof LESSONS !== 'undefined' && LESSONS.cmx3hu92b) for (const k in LESSONS.cmx3hu92b) dictPatch(LESSONS.cmx3hu92b[k].chk)
+
 // Liste des dessins pour l'IA quand on ajoute un nouveau cours (nom : à quoi il sert).
 const DRAW_LIST = `polygone:N:LETTRES:MODE (N = 3 à 8 côtés ; LETTRES = noms des sommets dans l'ordre, ex. ABCDE ; MODE facultatif = sommets | cotes | cote | diagonales | diagonale) · polygones-trio (triangle, pentagone, hexagone côte à côte) · triangle:ABC · tri-isocele:A (isocèle en A ; ajouter :base pour surligner la base ou :sommet pour le sommet principal) · tri-equilateral · tri-rectangle:B (rectangle en B ; ajouter :hyp pour surligner l'hypoténuse) · tri-rect-isocele:A (:hyp possible) · tri-cotes:5:4:2 (essai de tracé d'un triangle avec ces 3 longueurs en cm) · carre · rectangle · losange · parallelogramme · cercle · paralleles · perpendiculaires · angle:droit|aigu|obtus|plat · segment · droite · demi-droite · cube · pave (pavé droit) · cylindre · pyramide · cone · sphere · fraction:A:B (disque partagé en B parts dont A colorées) · nature-synth · macro-micro · balance-cuisine · cube-1dm3 · tableau-masse · becher-balance · formule-rho · balance-sel-sucre · cuillere (chaleur dans une cuillère) · podium-glacons · circuit:on|off (ampoule allumée ou éteinte) · transvase (liquide qui prend la forme du récipient) · triangle-etats (changements d'état) · flaque (évaporation) · casserole (ébullition) · thermometres (0 °C et 100 °C) · nuage · cycle-eau · oeuf · larve · nymphe · adulte (insecte) · cycle-tenebrion (œuf, larve, nymphe, adulte) · croissance · mue · larve-regle · metamorphose · accouplement · fecondation`
 function drawSvg(key) {
@@ -429,6 +484,7 @@ const drawEl = (key) => {
 // ═════════ Les dessins ajoutés aux cours (cours intégré et cours déjà ajoutés) ═════════
 // cards : un dessin par fiche, dans l'ordre (null = garder l'emoji) · qs : par numéro de question · final : [question, variante 1, variante 2]
 const PATCH = {
+  cmx3hu92b: { cards: { l0: ['dictee:tableau', 'dictee:tout', 'dictee:sortes'], l1: ['dictee:rouge', 'dictee:rouge', 'dictee:rouge'], l2: ['dictee:vert', 'dictee:vert', 'dictee:vert'], l3: ['dictee:violet', 'dictee:violet', 'dictee:violet'] }, fix(c) { for (const l of c.levels || []) dictPatch(l.qs); dictPatch(c.final) } },
   matiere: {
     cards: { a: [null, 'nature-synth', 'macro-micro', null], b: ['balance-cuisine', 'pave', 'cube-1dm3', 'tableau-masse'], c: ['becher-balance', 'formule-rho', null, 'balance-sel-sucre'],
       d: ['cuillere', null, 'podium-glacons', 'circuit:on'], e: ['transvase'], f: ['triangle-etats', 'triangle-etats', 'triangle-etats'], g: ['flaque', 'casserole', 'thermometres'],

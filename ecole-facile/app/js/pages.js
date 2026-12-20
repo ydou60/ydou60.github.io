@@ -161,6 +161,7 @@ function next() {
   area.append(h('div', { className: 'q' }, q.q), h('p', { className: 'how', style: 'margin:6px 0 8px;color:var(--dim);font-weight:700' }, howTxt(q)),
     h('div', {}, h('button', { className: 'say', onclick: () => speak(readQ(q)) }, ...ib('vol', 'Écouter')), explainBtn(q)))
   if (q.d && !q.w) { const el = drawEl(q.d); if (el) area.append(el) }
+  else if (!q.w) { const r = rappelOf(q); if (r) area.append(r) }
   TYPES[q.t](q, area, (ok, extra) => answer(q, ok, extra))
   if (save.sound) setTimeout(() => { if (S && S.queue && document.querySelector('.q')?.textContent === q.q) speak(readQ(q)) }, 60)
   const nq = S.queue[0]; if (nq && gemOn()) setTimeout(() => { try { fixQ(nq); gemClip(gx(clean(nq.q))).catch(() => {}); gemClip(gx(clean(howTxt(nq)))).catch(() => {}) } catch {} }, 2500)   // la voix lit l'énoncé, explique comment répondre et lit les réponses
@@ -211,6 +212,23 @@ function fixQ(q) {
   if (f[0]) q.q = f[0]
   if (f[1] && !q.d) q.d = f[1]
 }
+// Filet de sécurité : une question qui parle de quelque chose que l'élève ne voit pas (tableau, colonne, document…)
+// affiche le passage de la leçon qui va avec, avec son dessin. Ainsi l'élève a toujours de quoi répondre.
+const UNSEEN = /tableau|colonne|document|sch[ée]ma|\bimage|photo|graphique|ci-dessus|ci-dessous|\bdans le texte|l[’']extrait|groupe (rouge|jaune|vert|violet|bleu|orange|rose)|groupes? de couleur|(?:^|\s)(ce|cette|ces) (mot|mots|phrase|phrases|nombre|texte|figure|dessin|carte|frise|document|exercice|tableau|liste)\b|exercice n|n° ?\d/i
+function rappelOf(q) {
+  if (!S?.course || !UNSEEN.test(q.q)) return null
+  const ls = S.lvl && lessonOf(S.course, S.course.levels.find((l) => l.id === S.lvl) || {})
+  const pool = [...(ls?.cours || []).map((sc) => ({ t: sc.t, x: sc.x, d: sc.d })), ...S.course.levels.flatMap((l) => (l.cards || []).map((k) => ({ t: k.t, x: k.x, d: k.d })))]
+  if (!pool.length) return null
+  const words = (s) => new Set(clean(s).toLowerCase().split(/[^a-zà-ÿœ']+/).filter((w) => w.length > 3))
+  const qw = words(q.q + ' ' + (q.o || []).join(' '))
+  const best = (Number.isInteger(q.sec) && S.check?.[q.sec]) ? { t: S.check[q.sec].t, x: S.check[q.sec].x, d: S.check[q.sec].d } :
+    pool.map((p) => ({ p, n: [...words(p.t + ' ' + p.x)].filter((w) => qw.has(w)).length })).sort((a, b) => b.n - a.n)[0].p
+  const el = h('details', { className: 'rappel', open: true }, h('summary', {}, '📖 Le passage de la leçon pour t’aider'),
+    best.d ? drawEl(best.d) : null, h('p', { html: best.x }))
+  return el
+}
+
 // Comment répondre : la voix l'explique avant chaque exercice
 function howTxt(q) {
   if (q.t === 'tri') return 'Une étiquette s’affiche en rose. Appuie sur la bonne réponse en dessous. Il y a plusieurs étiquettes, une par une.'
@@ -511,6 +529,7 @@ const QFORMAT = `Types de questions autorisés (objets JSON) :
 - {"type":"ordre","q":"consigne","elements":["dans","le","bon","ordre"],"pourquoi":"..."}  (3 à 5 éléments)
 - {"type":"paires","q":"consigne","paires":[["gauche","droite"],["gauche","droite"],["gauche","droite"]],"pourquoi":"..."}  (3 paires)
 Règles pour les questions : une seule bonne réponse, sans ambiguïté ; des mauvaises réponses plausibles (les erreurs que font souvent les élèves) mais clairement fausses ; réponses courtes ; texte brut, sans HTML, sans LaTeX, sans Markdown.
+TRÈS IMPORTANT : pendant les questions, l'élève NE VOIT PAS la photo du cours. Chaque question doit se comprendre toute seule. Ne parle JAMAIS d'un tableau, d'une colonne, d'une couleur, d'un groupe de couleur, d'un document, d'une page, d'un numéro d'exercice, d'une image, d'un texte ou d'une figure que l'élève ne voit pas (« Combien y a-t-il de colonnes ? », « Quel mot est dans le groupe vert ? » sont INTERDITS). Mets dans la question toutes les informations nécessaires, ou un dessin de la liste. N'écris pas « ce mot », « cette phrase », « ce nombre » sans les écrire dans la question.
 Dessins : chaque question peut avoir un champ "dessin" (un nom de la liste des dessins). Mets-en un quand il aide à comprendre la question SANS donner la réponse (par exemple la figure de l'exercice en géométrie). Sinon, laisse "dessin":"".`
 
 const promptCours = (classe, text, hasImg) => `Tu es un professeur expert des méthodes d'apprentissage validées par la recherche (petites étapes, récupération en mémoire, explication immédiate, exemples concrets, astuces mnémotechniques). Tu prépares une leçon-jeu pour une élève de ${classe} qui a du mal à apprendre.

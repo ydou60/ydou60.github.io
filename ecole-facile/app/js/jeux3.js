@@ -76,7 +76,7 @@ function mbGame(deck) {
     story: 'Alerte ! Une pluie d’astéroïdes fonce sur la planète École. Chacun porte une réponse : seuls les tirs sur la bonne réponse peuvent les briser. Si un mauvais astéroïde explose, ses débris foncent sur toi.',
     prog: h('div', { className: 'vj-prog' }, h('b', {}, `Secteur ${m.sector}`), h('small', {}, `${m.wins} victoires · plus tu avances, plus ça va vite`),
       h('div', { className: 'vj-ships' }, MB_SHIPS.map((s, i) => { const ok = unlocked.includes(s); return h('button', { className: 'vj-ship' + (m.ship === i ? ' on' : '') + (ok ? '' : ' lock'), style: `--c:${s[1]}`, onclick: (e) => { if (!ok) return guToast(`Débloqué au secteur ${s[2] + 1}`); m.ship = i; store(); e.currentTarget.parentNode.querySelectorAll('.vj-ship').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on') } }, h('i'), h('small', {}, ok ? s[0] : `Secteur ${s[2] + 1}`)) }))),
-    rules: ['Glisse le doigt pour piloter : ton vaisseau tire tout seul.', 'Tire sur l’astéroïde de la BONNE réponse (3 tirs). Esquive les débris et les cailloux.', '3 vies. Les bonus : bouclier et triple tir. À la fin : le vaisseau-mère.', 'Pour passer au secteur suivant : au moins 6 bonnes réponses sur 8 du premier coup.'],
+    rules: ['Pose le doigt pour piloter et tirer. Lève le doigt : ça arrête de tirer, tu peux lire tranquille.', 'Tire sur l’astéroïde de la BONNE réponse (3 tirs). Esquive les débris et les cailloux.', '5 vies. Les bonus : bouclier et triple tir. À la fin : le vaisseau-mère.', 'Pour passer au secteur suivant : au moins 6 bonnes réponses sur 8 du premier coup.'],
     go: () => mbPlay(deck),
   })
 }
@@ -91,7 +91,7 @@ function mbPlay(deck) {
   let W = 0, H = 0, dpr = 1
   const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px' }
   fit(); addEventListener('resize', fit)
-  const P = { x: W / 2, y: H - 120, tx: W / 2, lives: 3, inv: 0, shield: 0, triple: 0 }
+  const P = { x: W / 2, y: H - 120, tx: W / 2, lives: 5, inv: 0, shield: 0, triple: 0 }
   let bullets = [], rocks = [], asts = [], parts = [], pows = [], stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7 }))
   let gate = null, tries = 0, alive = true, last = performance.now(), fireT = 0, rockT = 2, boss = null, phase = 'play', shake = 0, msgT = 0, msg = '', why = { rock: 0, frag: 0, pass: 0 }
   const prog = hud.children[1], scoreEl = hud.children[2]
@@ -101,15 +101,18 @@ function mbPlay(deck) {
   const boom = (x, y, col, n = 18, sp = 220) => { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 40 + Math.random() * sp; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .6 + Math.random() * .5, col, r: 2 + Math.random() * 3 }) } }
   // les commandes : le doigt (ou la souris) donne la position du vaisseau
   const move = (e) => { const t = e.touches ? e.touches[0] : e; if (t) P.tx = Math.max(24, Math.min(W - 24, t.clientX)) }
-  cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move); cv.addEventListener('touchmove', (e) => { e.preventDefault(); move(e) }, { passive: false })
-  const key = (e) => { if (e.key === 'ArrowLeft') P.tx = Math.max(24, P.tx - 40); if (e.key === 'ArrowRight') P.tx = Math.min(W - 24, P.tx + 40) }; addEventListener('keydown', key)
+  // il ne tire QUE quand le doigt est posé : on lève le doigt pour lire tranquillement
+  let hold = false, burst = 0
+  const up = () => { hold = false }
+  cv.addEventListener('pointerdown', (e) => { hold = true; burst = .35; move(e) }); cv.addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); cv.addEventListener('touchmove', (e) => { e.preventDefault(); move(e) }, { passive: false })
+  const key = (e) => { if (e.key === 'ArrowLeft') P.tx = Math.max(24, P.tx - 40); if (e.key === 'ArrowRight') P.tx = Math.min(W - 24, P.tx + 40); if (e.key === ' ') burst = .5 }; addEventListener('keydown', key)
   function showQ() {
     let fig = null; try { fig = gate.d ? drawEl(gate.d) : null } catch {}
     qbox.replaceChildren(h('p', { className: 'gm-k' }, boss ? 'VAISSEAU-MÈRE · dernière question' : `Vague ${core.st.done + 1} sur ${core.st.total} · secteur ${m.sector}`), h('div', { className: 'gm-qt' }, gate.q), ...(fig ? [h('div', { className: 'gm-fig' }, fig)] : []))
     gmSay(gate.q)
   }
   function spawnWave() {
-    help.hidden = true; tries = 0; drawProg(); rockT = 5   // 5 secondes de calme pour lire la question
+    help.hidden = true; tries = 0; drawProg(); rockT = 6.5   // 6 secondes et demie de calme pour lire la question
     gate = core.next()
     if (!gate) return startBoss()
     showQ()
@@ -127,7 +130,7 @@ function mbPlay(deck) {
   function hurt() {
     if (P.inv > 0) return
     if (P.shield > 0) { P.shield = 0; boom(P.x, P.y, '#8ee8ff', 14); flash('Bouclier détruit'); P.inv = 1; return }
-    P.lives--; P.inv = 1.8; shake = .5; gmBuzz([60, 40, 60]); gmSfx('crash'); boom(P.x, P.y, '#ff4a1c', 24)
+    P.lives--; P.inv = 2.5; shake = .5; gmBuzz([60, 40, 60]); gmSfx('crash'); boom(P.x, P.y, '#ff4a1c', 24)
     if (P.lives <= 0) { phase = 'dead'; flash('Vaisseau détruit…'); setTimeout(() => finish(false), 1600) }
   }
   function astDestroyed(a) {
@@ -143,7 +146,7 @@ function mbPlay(deck) {
       setTimeout(() => { if (alive && phase === 'play') spawnWave() }, 900)
     } else {
       tries++; core.wrong(gate); gmSfx('bad')
-      for (let i = 0; i < 6; i++) { const ang = Math.atan2(P.y - a.y, P.x - a.x) + (Math.random() - .5) * .9; rocks.push({ x: a.x, y: a.y, vx: Math.cos(ang) * 170 * speed, vy: Math.sin(ang) * 170 * speed, r: 7 + Math.random() * 6, frag: true }) }
+      for (let i = 0; i < 4; i++) { const ang = Math.atan2(P.y - a.y, P.x - a.x) + (Math.random() - .5) * 1.5; rocks.push({ x: a.x, y: a.y, vx: Math.cos(ang) * 120 * speed, vy: Math.sin(ang) * 120 * speed, r: 7 + Math.random() * 6, frag: true }) }
       asts = asts.filter((o) => o !== a)
       const left = asts.length
       if (tries >= 2 || left <= 1) { help.replaceChildren(h('b', {}, 'L’explication'), h('p', {}, `La bonne réponse : « ${gate.good} ». ${gate.why || ''}`)); gmSay([`La bonne réponse, c’est ${gate.good}.`, gate.why || '']) }
@@ -155,8 +158,8 @@ function mbPlay(deck) {
     if (phase === 'dead') { parts.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt }); parts = parts.filter((p) => p.t > 0); return }
     P.x += (P.tx - P.x) * Math.min(1, dt * 12); P.inv = Math.max(0, P.inv - dt); P.triple = Math.max(0, P.triple - dt); shake = Math.max(0, shake - dt); msgT = Math.max(0, msgT - dt)
     for (const s of stars) { s.y += dt * .08 * s.z * speed; if (s.y > 1) { s.y = 0; s.x = Math.random() } }
-    fireT -= dt
-    if (fireT <= 0 && phase === 'play') { fireT = .22; const xs = P.triple > 0 ? [-14, 0, 14] : [0]; for (const dx of xs) bullets.push({ x: P.x + dx, y: P.y - 26, vx: dx * 4, vy: -620 }); gmSfx('step') }
+    fireT -= dt; burst = Math.max(0, burst - dt)
+    if (fireT <= 0 && phase === 'play' && (hold || burst > 0)) { fireT = .22; const xs = P.triple > 0 ? [-14, 0, 14] : [0]; for (const dx of xs) bullets.push({ x: P.x + dx, y: P.y - 26, vx: dx * 4, vy: -620 }); gmSfx('step') }
     bullets.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt }); bullets = bullets.filter((b) => b.y > -20)
     // cailloux : à esquiver (ou à détruire pour des points)
     rockT -= dt
@@ -222,12 +225,12 @@ function mbPlay(deck) {
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     // vies et message
-    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < P.lives ? '#ff7bb8' : 'rgba(255,255,255,.2)'; ctx.beginPath(); const x = 22 + i * 24, y = H - 26; ctx.moveTo(x, y + 6); ctx.bezierCurveTo(x - 12, y - 4, x - 6, y - 14, x, y - 6); ctx.bezierCurveTo(x + 6, y - 14, x + 12, y - 4, x, y + 6); ctx.fill() }
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = i < P.lives ? '#ff7bb8' : 'rgba(255,255,255,.2)'; ctx.beginPath(); const x = 22 + i * 24, y = H - 26; ctx.moveTo(x, y + 6); ctx.bezierCurveTo(x - 12, y - 4, x - 6, y - 14, x, y - 6); ctx.bezierCurveTo(x + 6, y - 14, x + 12, y - 4, x, y + 6); ctx.fill() }
     if (boss) { ctx.fillStyle = 'rgba(255,255,255,.15)'; vjRound(ctx, W - 130, H - 34, 110, 12, 6); ctx.fill(); ctx.fillStyle = '#ff3ea5'; vjRound(ctx, W - 130, H - 34, 110 * Math.max(0, boss.hp) / boss.max, 12, 6); ctx.fill() }
     if (msgT > 0) { ctx.globalAlpha = Math.min(1, msgT * 2); ctx.font = '800 22px Plus Jakarta Sans, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(11,8,32,.85)'; ctx.strokeText(msg, W / 2, H * .62); ctx.fillStyle = '#ffe08a'; ctx.fillText(msg, W / 2, H * .62); ctx.globalAlpha = 1 }
   }
   function loop(now) { if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); draw(now / 1000); requestAnimationFrame(loop) }
-  function cleanup() { alive = false; musicStop(); stopVoice(); removeEventListener('resize', fit); removeEventListener('keydown', key); wrap.remove(); document.body.classList.remove('gm-on') }
+  function cleanup() { alive = false; musicStop(); stopVoice(); removeEventListener('resize', fit); removeEventListener('keydown', key); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); wrap.remove(); document.body.classList.remove('gm-on') }
   function quit() { cleanup(); pickLesson(gmGame('mind'), gmBack(deck)) }
   function finish(win) {
     cleanup()
