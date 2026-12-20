@@ -765,7 +765,7 @@ function coursePage(c) {
   const best = save.best[c.id]
   const delBtn = h('button', { className: 'del', onclick: (e) => confirmDelete(e.currentTarget, c, () => coursePage(c)) }, 'Supprimer ce cours')
   mount(
-    h('button', { className: 'back', onclick: () => { if (typeof homeSel !== 'undefined' && typeof matOf === 'function') { homeSel = matOf(c).id; homeIdx = Math.max(0, lessonsOf(homeSel).indexOf(c)) } home() } }, '‹ Mes cartes'),
+    h('button', { className: 'back', onclick: () => { if (typeof homeSel !== 'undefined' && typeof matOf === 'function') { homeSel = matOf(c).id; homeIdx = Math.max(0, lessonsOf(homeSel).indexOf(c)) } home() } }, '‹ Mes leçons'),
     h('div', { className: 'chead' }, h('span', { className: 'cv-ic', html: icon(subjIcon(c), 30, 2) }), h('p', { className: 'kicker' }, typeof matOf === 'function' ? h('button', { className: 'iz-matlink', onclick: () => matPicker(c, () => coursePage(c)) }, matOf(c).label + ' · changer') : c.sub), h('h1', {}, c.t), h('div', { className: 'cv-bar' }, h('i', { style: `width:${Math.round(c.levels.filter((l) => st[l.id]).length / c.levels.length * 100)}%` }))),
     h('div', { className: 'mission' }, !c.levels[0].m && h('h3', {}, 'Les étapes'), nodes,
       h('button', { className: 'btn', onclick: () => gamePage(c) }, ...ib('play', 'Jouer à Turbo Mind')),

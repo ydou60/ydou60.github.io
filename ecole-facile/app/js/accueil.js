@@ -97,30 +97,9 @@ function home() {
   if (!mats.find((m) => m.id === homeSel)) { const cur = courses().find((c) => cardInfo(c).next); homeSel = (cur ? matOf(cur) : mats[0])?.id || null; homeIdx = cur ? Math.max(0, lessonsOf(homeSel).indexOf(cur)) : 0 }
   const m = matById(homeSel) || mats[0], list = m ? lessonsOf(m.id) : []
   homeIdx = list.length ? (homeIdx + list.length) % list.length : 0
-  const c = list[homeIdx], info = c && cardInfo(c), n = due().length
+  const c = list[homeIdx], n = due().length
   const col = profileColor() || '#ffe08a'
-  const go = (d) => { homeIdx += d; home() }
-  let x0 = null
-  const deck = h('div', { className: 'iz-deck', onpointerdown: (e) => { x0 = e.clientX }, onpointerup: (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40 && list.length > 1) go(dx < 0 ? 1 : -1) } },
-    h('div', { className: 'iz-deck-hd' }, h('span', {}, 'MES CARTES · ' + (m ? m.label.toUpperCase() : '')), list.length ? h('b', {}, `${homeIdx + 1} / ${list.length}`) : null),
-    c ? h('div', { className: 'iz-stack' },
-      list.length > 1 && h('div', { className: 'iz-back r', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', { className: 'iz-card-ph', 'data-img': photoQ(list[(homeIdx + 1) % list.length]) }), h('span', {}, list[(homeIdx + 1) % list.length].t)),
-      list.length > 2 && h('div', { className: 'iz-back l', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', { className: 'iz-card-ph', 'data-img': photoQ(list[(homeIdx - 1 + list.length) % list.length]) }), h('span', {}, list[(homeIdx - 1 + list.length) % list.length].t)),
-      h('button', { className: 'iz-card', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, onclick: () => coursePage(c), 'aria-label': 'Ouvrir ' + c.t },
-        h('span', { className: 'iz-card-ph', 'data-img': photoQ(c) }),
-        h('span', { className: 'iz-card-n' }, 'N° ' + (homeIdx + 1)),
-        h('span', { className: 'iz-card-k' }, `${c.levels.length} étape${c.levels.length > 1 ? 's' : ''}`),
-        h('span', { className: 'iz-card-art' }, h('i', {}, m.icon)),
-        h('span', { className: 'iz-card-foot' },
-          h('span', { className: 'iz-stars' }, [0, 1, 2].map((i) => h('span', { className: i < info.stars ? 'on' : '', html: icon('star', 16, 0) }))),
-          h('b', {}, c.t), h('small', {}, info.status), h('span', { className: 'iz-bar' }, h('i', { style: `width:${info.pct}%` }))))) : null,
-    c && h('div', { className: 'iz-arrows' },
-      h('button', { className: 'iz-arr', 'aria-label': 'Leçon précédente', onclick: () => go(-1) }, icoEl('left', 18, 2.8)),
-      h('div', { className: 'iz-dots' }, list.map((_, i) => h('i', { className: i === homeIdx ? 'on' : '' }))),
-      h('button', { className: 'iz-arr', 'aria-label': 'Leçon suivante', onclick: () => go(1) }, icoEl('right', 18, 2.8))),
-    c ? h('button', { className: 'iz-cta', onclick: () => info.next ? startLevel(c, info.next) : coursePage(c) }, icoEl('play', 16, 0), info.cta)
-      : h('div', { className: 'iz-empty' }, h('div', { className: 'iz-q' }, '?'), h('b', {}, 'Pas encore de leçon'), h('p', {}, 'Prends ta leçon en photo : elle devient ta première carte.'),
-        h('button', { className: 'iz-cta', onclick: () => { tab = 'ajout'; home() } }, icoEl('camera', 18), 'Ajouter une leçon')))
+  const deck = homeDeck(list, m)
   mount(h('div', { className: 'iz' },
     typeof accountBanner === 'function' ? accountBanner() : null,
     h('header', { className: 'hd iz-hd' },
@@ -253,11 +232,16 @@ function biblioPage() {
         h('b', {}, c.t), h('small', {}, `${c.levels.length} étapes · ${nq} questions`)) })),
     navBar('home')))
 }
+// Ajoute un cours de la bibliothèque à « mes cours » (une seule fois) et le range dans sa matière
+function bibAdopt(c) {
+  const has = courses().find((x) => x.id === c.id); if (has) return has
+  const m = MATS.find((x) => x.label === c.mat) || OTHER, cc = JSON.parse(JSON.stringify(c)); cc.cloud = true; custom.push(cc); storeCourses(); setMat(cc, m.id)
+  return courses().find((x) => x.id === cc.id) || cc
+}
 function bibOpen(c) {
   const has = courses().find((x) => x.id === c.id), m = MATS.find((x) => x.label === c.mat) || OTHER
   const start = () => {
-    let cc = has
-    if (!cc) { cc = JSON.parse(JSON.stringify(c)); cc.cloud = true; custom.push(cc); storeCourses(); setMat(cc, m.id) }
+    const cc = bibAdopt(c)
     document.getElementById('izsheet')?.remove(); homeSel = m.id
     const done = save.stars[cc.id] || {}; startLevel(courses().find((x) => x.id === cc.id) || cc, cc.levels.find((l) => !done[l.id]) || cc.levels[0])
   }
@@ -292,20 +276,83 @@ function introPage(i = 0) {
     h('div', { className: 'in-dots' }, S3.map((_, j) => h('i', { className: j === i ? 'on' : '' }))),
     h('button', { className: 'btn in-go', onclick: () => i < 2 ? introPage(i + 1) : done() }, i < 2 ? 'Suivant' : 'C’est parti !')))
 }
+// ═════════ Le paquet de cartes de l'accueil : la carte suit le doigt, et part d'un geste fluide ═════════
+function homeDeck(list, m, enter) {
+  homeIdx = list.length ? (homeIdx + list.length) % list.length : 0
+  const c = list[homeIdx], info = c && cardInfo(c)
+  const slide = (d) => {          // la carte part du côté du geste, la suivante arrive en douceur
+    if (list.length < 2) return
+    const card = deck.querySelector('.iz-card')
+    if (card) { card.style.animation = 'none'; card.style.transition = 'transform .2s cubic-bezier(.4,0,.7,1), opacity .2s'; card.style.transform = `translateX(${d > 0 ? -130 : 130}%) rotate(${d > 0 ? -14 : 14}deg)`; card.style.opacity = '0' }
+    navigator.vibrate?.(8)
+    setTimeout(() => { homeIdx += d; const nd = homeDeck(list, m, d > 0 ? 'r' : 'l'); deck.replaceWith(nd); fillImgs(nd) }, 170)
+  }
+  const deck = h('div', { className: 'iz-deck' + (enter ? ' in-' + enter : '') },
+    h('div', { className: 'iz-deck-hd' }, h('span', {}, 'MES LEÇONS · ' + (m ? m.label.toUpperCase() : '')), list.length ? h('b', {}, `${homeIdx + 1} / ${list.length}`) : null),
+    c ? h('div', { className: 'iz-stack' },
+      list.length > 1 && h('div', { className: 'iz-back r', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', { className: 'iz-card-ph', 'data-img': photoQ(list[(homeIdx + 1) % list.length]) }), h('span', {}, list[(homeIdx + 1) % list.length].t)),
+      list.length > 2 && h('div', { className: 'iz-back l', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', { className: 'iz-card-ph', 'data-img': photoQ(list[(homeIdx - 1 + list.length) % list.length]) }), h('span', {}, list[(homeIdx - 1 + list.length) % list.length].t)),
+      h('button', { className: 'iz-card', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, onclick: () => { if (!deck.__moved) coursePage(c) }, 'aria-label': 'Ouvrir ' + c.t },
+        h('span', { className: 'iz-card-ph', 'data-img': photoQ(c) }),
+        h('span', { className: 'iz-card-n' }, 'N° ' + (homeIdx + 1)),
+        h('span', { className: 'iz-card-k' }, `${c.levels.length} étape${c.levels.length > 1 ? 's' : ''}`),
+        h('span', { className: 'iz-card-art' }, h('i', {}, m.icon)),
+        h('span', { className: 'iz-card-foot' },
+          h('span', { className: 'iz-stars' }, [0, 1, 2].map((i) => h('span', { className: i < info.stars ? 'on' : '', html: icon('star', 16, 0) }))),
+          h('b', {}, c.t), h('small', {}, info.status), h('span', { className: 'iz-bar' }, h('i', { style: `width:${info.pct}%` }))))) : null,
+    c && h('div', { className: 'iz-arrows' },
+      h('button', { className: 'iz-arr', 'aria-label': 'Leçon précédente', onclick: () => slide(-1) }, icoEl('left', 18, 2.8)),
+      h('div', { className: 'iz-dots' }, list.map((_, i) => h('i', { className: i === homeIdx ? 'on' : '' }))),
+      h('button', { className: 'iz-arr', 'aria-label': 'Leçon suivante', onclick: () => slide(1) }, icoEl('right', 18, 2.8))),
+    c ? h('button', { className: 'iz-cta', onclick: () => info.next ? startLevel(c, info.next) : coursePage(c) }, icoEl('play', 16, 0), info.cta)
+      : h('div', { className: 'iz-empty' }, h('div', { className: 'iz-q' }, '?'), h('b', {}, 'Pas encore de leçon'), h('p', {}, 'Prends ta leçon en photo : elle devient ta première carte.'),
+        h('button', { className: 'iz-cta', onclick: () => { tab = 'ajout'; home() } }, icoEl('camera', 18), 'Ajouter une leçon')))
+  // le geste : la carte colle au doigt, les cartes de derrière se rapprochent
+  if (c && list.length > 1) {
+    let x0 = null, y0 = 0, t0 = 0, dx = 0, lock = null
+    const card = () => deck.querySelector('.iz-card'), backs = () => deck.querySelectorAll('.iz-back')
+    deck.addEventListener('pointerdown', (e) => { if (e.target.closest('.iz-arrows, .iz-cta')) return; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; lock = null; deck.__moved = false })
+    deck.addEventListener('pointermove', (e) => {
+      if (x0 == null) return
+      dx = e.clientX - x0; const dy = e.clientY - y0
+      if (!lock && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+      if (lock !== 'x') return
+      deck.__moved = true; try { deck.setPointerCapture(e.pointerId) } catch {}
+      const k = card(); if (!k) return
+      k.style.animation = 'none'; k.style.transition = 'none'; k.style.transform = `translateX(${dx}px) rotate(${dx / 16}deg)`
+      const p = Math.min(1, Math.abs(dx) / 160)
+      backs().forEach((b) => { const mine = (dx < 0 && b.classList.contains('r')) || (dx > 0 && b.classList.contains('l')); b.style.transition = 'none'; b.style.opacity = String(.45 + (mine ? .55 * p : -.25 * p)) })
+    })
+    const up = () => {
+      if (x0 == null) return
+      const v = dx / Math.max(1, performance.now() - t0); x0 = null
+      if (lock === 'x' && (Math.abs(dx) > 70 || Math.abs(v) > .45)) return slide(dx < 0 ? 1 : -1)
+      const k = card(); if (k) { k.style.transition = 'transform .32s cubic-bezier(.2,1.4,.4,1)'; k.style.transform = '' }
+      backs().forEach((b) => { b.style.transition = 'opacity .3s'; b.style.opacity = '' })
+      setTimeout(() => { deck.__moved = false }, 50)
+    }
+    deck.addEventListener('pointerup', up); deck.addEventListener('pointercancel', up)
+  }
+  return deck
+}
+
 let pickSel = null
 function pickLesson(g, sel) {
   stopVoice(); closeSheet?.()
   const decks = guDecks(), errDeck = decks.find((d) => d.err)
-  if (!decks.filter((d) => !d.err).length) { mount(h('div', { className: 'iz' }, h('button', { className: 'iz-backbtn', onclick: () => universePage() }, icoEl('left', 18, 2.8)), h('div', { className: 'iz-empty' }, h('b', {}, 'Ajoute d’abord une leçon'), h('p', {}, 'Les jeux utilisent tes vraies leçons.'), h('button', { className: 'iz-cta', onclick: () => { tab = 'ajout'; home() } }, 'Ajouter une leçon')), navBar('jeux'))); return }
+  if (!decks.filter((d) => !d.err).length && !BIBLIO.length) { mount(h('div', { className: 'iz' }, h('button', { className: 'iz-backbtn', onclick: () => universePage() }, icoEl('left', 18, 2.8)), h('div', { className: 'iz-empty' }, h('b', {}, 'Ajoute d’abord une leçon'), h('p', {}, 'Les jeux utilisent tes vraies leçons.'), h('button', { className: 'iz-cta', onclick: () => { tab = 'ajout'; home() } }, 'Ajouter une leçon')), navBar('jeux'))); return }
   const okFor = (d) => !(g.needCourse && !d.c)
   if (!sel) { const last = decks.find((d) => d.id === GU().deck && okFor(d)); sel = last ? (last.err ? { err: true } : { mat: matOf(last.c).id, id: last.id }) : null }
-  const mats = usedMats()
+  const used = usedMats(), mats = [...used, ...MATS.filter((x) => !used.includes(x) && BIBLIO.some((b) => b.mat === x.label))]
   const matId = sel?.mat && mats.find((m) => m.id === sel.mat) ? sel.mat : (mats[0]?.id)
   const list = lessonsOf(matId).filter((c) => decks.find((d) => d.id === c.id))
-  const chosenId = sel?.err ? 'err' : (list.find((c) => c.id === sel?.id) || list.find((c) => cardInfo(c).next) || list[0])?.id
-  const chosen = decks.find((d) => d.id === chosenId)
+  const mine = new Set(courses().map((c) => c.id)), mLab = matById(matId)?.label
+  const libList = BIBLIO.filter((b) => b.mat === mLab && !mine.has(b.id)).sort((a, b) => (a.cl === kidClass() ? -1 : 0) - (b.cl === kidClass() ? -1 : 0))
+  const libSel = sel?.lib && libList.find((b) => b.id === sel.lib)
+  const chosenId = sel?.err ? 'err' : libSel ? null : (list.find((c) => c.id === sel?.id) || list.find((c) => cardInfo(c).next) || list[0])?.id
+  const chosen = libSel ? { id: libSel.id, t: libSel.t, lib: libSel } : decks.find((d) => d.id === chosenId) || (!list.length && libList[0] ? { id: libList[0].id, t: libList[0].t, lib: libList[0] } : null)
   const m = matById(matId)
-  const summary = chosen ? (chosen.err ? `Tu vas rejouer tes erreurs (${chosen.qs.length})` : `Tu vas jouer avec : ${m.label} · N° ${list.findIndex((c) => c.id === chosen.id) + 1} ${chosen.t}`) : `Pas encore de leçon en ${m?.label || 'cette matière'}`
+  const summary = chosen ? (chosen.err ? `Tu vas rejouer tes erreurs (${chosen.qs.length})` : chosen.lib ? `Tu vas jouer avec : ${m.label} · ${chosen.t} (bibliothèque)` : `Tu vas jouer avec : ${m.label} · N° ${list.findIndex((c) => c.id === chosen.id) + 1} ${chosen.t}`) : `Pas encore de leçon en ${m?.label || 'cette matière'}`
   mount(h('div', { className: 'iz iz-pick' },
     h('div', { className: 'iz-banner' }, h('img', { src: g.img, alt: '' }), h('button', { className: 'iz-backbtn', 'aria-label': 'Retour aux jeux', onclick: () => universePage() }, icoEl('left', 18, 2.8)), h('b', {}, g.name)),
     h('p', { className: 'iz-step' }, h('i', {}, '1'), 'Choisis ta matière'),
@@ -316,11 +363,16 @@ function pickLesson(g, sel) {
         h('span', { className: 'iz-li-ph', 'data-img': photoQ(c) }),
         h('span', { className: 'iz-li-n', style: on ? `background:${m.color};color:#0c1a22` : '' }, 'N° ' + (i + 1)),
         h('span', { className: 'iz-li-t' }, h('b', {}, c.t), h('small', {}, cardInfo(c).status)), h('span', { className: 'iz-tick' }, icoEl('check', 14, 3.2))) }),
-      !list.length && h('p', { className: 'iz-sub' }, 'Aucune leçon dans cette matière.'),
+      !list.length && !libList.length && h('p', { className: 'iz-sub' }, 'Aucune leçon dans cette matière.'),
+      libList.length > 0 && h('p', { className: 'iz-libhd' }, `📚 Bibliothèque · ${libList.length} cours`),
+      libList.map((b) => { const on = chosen?.lib?.id === b.id
+        return h('button', { className: 'iz-li lib' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => pickLesson(g, { mat: matId, lib: b.id }) },
+          h('span', { className: 'iz-li-ph', 'data-img': b.levels[0].cards[0].p || b.t }, b.e), h('span', { className: 'iz-li-n' }, b.cl),
+          h('span', { className: 'iz-li-t' }, h('b', {}, b.t), h('small', {}, `${b.levels.length} étapes · prête à jouer`)), h('span', { className: 'iz-tick' }, icoEl('check', 14, 3.2))) }),
       errDeck && !g.needCourse && h('button', { className: 'iz-li err' + (chosen?.err ? ' on' : ''), onclick: () => pickLesson(g, { err: true }) },
         h('span', { className: 'iz-li-n' }, icoEl('redo', 16, 2.6)), h('span', { className: 'iz-li-t' }, h('b', {}, 'Mes erreurs à revoir'), h('small', {}, `${errDeck.qs.length} questions ratées, toutes matières`)))),
     h('div', { className: 'iz-go' }, h('p', {}, summary),
-      h('button', { className: 'iz-cta', disabled: !chosen, onclick: () => { GU().deck = chosen.id; store(); g.open(chosen) } }, icoEl('play', 16, 0), 'Jouer'))))
+      h('button', { className: 'iz-cta', disabled: !chosen, onclick: () => { let d = chosen; if (d.lib) { bibAdopt(d.lib); d = guDecks().find((x) => x.id === d.lib.id) } if (!d) return; GU().deck = d.id; store(); g.open(d) } }, icoEl('play', 16, 0), 'Jouer'))))
 }
 
 // ═════════ Démarrage ═════════

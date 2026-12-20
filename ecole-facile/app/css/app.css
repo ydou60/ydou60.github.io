@@ -3509,3 +3509,13 @@ body { min-height: 100vh; background-attachment: fixed !important; }
 .bib-tip-ph.ok { font-size: 0; }
 .bib-tip > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; } .bib-tip small { font-weight: 800; color: #c2700a; font-size: 12px; } .bib-tip b { font-size: 16px; } .bib-tip em { font-style: normal; color: var(--dim); font-size: 13px; font-weight: 700; }
 [hidden]{display:none !important}
+/* Le paquet de cartes : arrivée fluide de la carte suivante */
+.iz-deck.in-r .iz-card { animation: izinR .34s cubic-bezier(.2,.9,.25,1) both, izfloat 4s .5s ease-in-out infinite; }
+.iz-deck.in-l .iz-card { animation: izinL .34s cubic-bezier(.2,.9,.25,1) both, izfloat 4s .5s ease-in-out infinite; }
+@keyframes izinR { from { transform: translateX(55%) rotate(9deg) scale(.86); opacity: .2 } to { transform: none; opacity: 1 } }
+@keyframes izinL { from { transform: translateX(-55%) rotate(-9deg) scale(.86); opacity: .2 } to { transform: none; opacity: 1 } }
+.iz-deck.in-r, .iz-deck.in-l { animation: none; }
+.iz-card { will-change: transform; touch-action: pan-y; }
+.iz-libhd { margin: 14px 4px 2px; font-weight: 800; color: var(--dim); font-size: 14px; }
+.iz-li.lib .iz-li-ph { display: grid; place-items: center; font-size: 22px; }
+.iz-li.lib .iz-li-ph.ok { font-size: 0; }
