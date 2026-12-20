@@ -219,10 +219,12 @@ function runGame(c, l, pool, th, isBoss) {
   fit(); addEventListener('resize', fit)
   // état de la partie
   const queue = shuffle(pool), need = new Set(pool.map((g) => g.id)), done = new Set(), missed = new Map()
-  let lane = 1, laneX = 1, lives = 3, score = 0, combo = 1, speed = isBoss ? 9 : 7.5, stepN = 0, dist = 0, paused = false, over = false, t0 = performance.now(), last = t0
+  let lane = 1, laneX = 1, lives = 3, maxL = 3, score = 0, combo = 1, speed = isBoss ? 9 : 7.5, stepN = 0, dist = 0, paused = false, over = false, t0 = performance.now(), last = t0
   let gate = null, objs = [], slowT = 0, flash = null
   const total = need.size
-  const setHud = () => { lifeEl.textContent = '♥'.repeat(lives) + '♡'.repeat(Math.max(0, 3 - lives)); scoreEl.textContent = String(score); masterEl.style.width = (done.size / total * 100) + '%'
+  maxL = lives = Math.min(6, 3 + Math.floor(total / 5))   // plus il y a de notions, plus on a de vies
+  let streak = 0
+  const setHud = () => { lifeEl.textContent = '♥'.repeat(lives) + '♡'.repeat(Math.max(0, maxL - lives)); scoreEl.textContent = String(score); masterEl.style.width = (done.size / total * 100) + '%'
     dots.replaceChildren(...[...need].map((id, i) => h('i', { className: done.has(id) ? 'ok' : missed.has(id) && !done.has(id) ? 'ko' : i === done.size ? 'cur' : '' }))) }
   const nextGate = () => {
     if (!queue.length) return win()
@@ -241,10 +243,11 @@ function runGame(c, l, pool, th, isBoss) {
     gate.hit = true
     if (ok) {
       done.add(g.id.split(':')[0] === g.id ? g.id : g.id); score += 100 * combo; combo = Math.min(5, combo + 1); speed = Math.min(isBoss ? 14 : 12, speed + .3)
+      if (++streak % 4 === 0 && lives < maxL) { lives++; SFX.play('drop') }   // 4 bonnes réponses d'affilée : une vie revient
       SFX.play('good'); flash = { c: '#19b36b', t: .35 }; if (typeof confetti === 'function') confetti(6)
       setHud(); setTimeout(nextGate, 350)
     } else {
-      lives--; combo = 1; missed.set(g.id, g); SFX.play('bad'); flash = { c: '#ff4a1c', t: .5 }; setHud()
+      lives--; combo = 1; streak = 0; missed.set(g.id, g); SFX.play('bad'); flash = { c: '#ff4a1c', t: .5 }; setHud()
       const a = g.alt?.length ? pick(g.alt) : null    // la notion revient un peu plus loin, si possible posée autrement
       queue.splice(Math.min(2, queue.length), 0, a ? { ...g, q: a.q, good: a.o[0], why: a.why || g.why, opts: shuffle([a.o[0], ...shuffle(a.o.slice(1)).slice(0, 2)]) } : { ...g, opts: shuffle(g.opts) })
       paused = true; musicDuck(true)
@@ -353,6 +356,7 @@ function runGame(c, l, pool, th, isBoss) {
   addEventListener('keydown', key)
   const end = (quit) => { over = true; stopVoice(); musicStop(); removeEventListener('keydown', key); removeEventListener('resize', fit); wrap.remove(); if (quit) gamePage(c, l) }
   wrap.__end = () => end(false)
+  wrap.__test = { peek: () => ({ q: gate && !gate.hit ? gate.g.q : null, good: gate?.g.good, opts: gate?.g.opts, lane, lives, z: gate?.z, speed, paused, total, done: done.size, err: !!wrap.querySelector('.run-err:not(.run-pause)') }) }
   const report = (won) => {
     const ok = pool.filter((g) => done.has(g.id) && !missed.has(g.id)), again = [...missed.values()]
     const best = (save.runBest ||= {}), k = c.id + ':' + l.id, rec = score > (best[k] || 0); if (rec) best[k] = score
