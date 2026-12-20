@@ -132,7 +132,9 @@ function home() {
     h('div', { className: 'iz-rings' }, mats.map((x) => ringBtn(x, x.id === m?.id, () => { homeSel = x.id; homeIdx = 0; home() })),
       h('button', { className: 'iz-ring add', onclick: () => { tab = 'ajout'; home() } }, h('span', { className: 'iz-ring-c' }, '+'), h('span', { className: 'iz-ring-l' }, 'Leçon'))),
     h('button', { className: 'iz-allgames', onclick: () => universePage() }, h('span', { className: 'iz-allgames-imgs' }, GU_GAMES.map((g) => h('img', { src: g.img, alt: '' }))), h('span', { className: 'iz-allgames-t' }, h('b', {}, `Mes ${GU_GAMES.length} jeux`), h('small', {}, 'Tous les jeux au même endroit, avec tes leçons')), icoEl('right', 20, 2.8)),
+    resumeBtn(),
     deck,
+    h('button', { className: 'iz-lib', onclick: () => biblioPage() }, h('span', { className: 'iz-lib-ic' }, '📚'), h('span', { className: 'iz-lib-t' }, h('b', {}, 'Bibliothèque de cours'), h('small', {}, `${BIBLIO.length} cours de 6e et 5e pour prendre de l’avance`)), icoEl('right', 20, 2.8)),
     n > 0 && h('button', { className: 'iz-row', onclick: () => run({ title: 'Révision du jour', qs: shuffle(due()).slice(0, 10) }) }, icoEl('brain', 22), h('span', {}, h('b', {}, 'Révision du jour'), h('small', {}, `${Math.min(n, 10)} questions à revoir · 3 min`))),
     h('button', { className: 'iz-row', onclick: () => { tab = 'notes'; home() } }, icoEl('star', 22), h('span', {}, h('b', {}, 'Mes notes'), h('small', {}, 'Ma moyenne et mon bulletin'))),
     settingsBox(),
@@ -198,6 +200,80 @@ function universePage() {
     navBar('jeux')))
   if (save.sound) speak(['Choisis ton jeu.'])
 }
+// ═════════ Reprendre là où on s'est arrêté ═════════
+function resumeBtn() {
+  const L = save.lastC; if (!L) return null
+  const c = courses().find((x) => x.id === L.id); if (!c) return null
+  const done = save.stars[c.id] || {}, l = c.levels.find((x) => x.id === L.lvl && !done[x.id]) || c.levels.find((x) => !done[x.id])
+  if (!l) return null
+  const i = c.levels.indexOf(l)
+  return h('button', { className: 'iz-resume', onclick: () => startLevel(c, l) },
+    h('span', { className: 'iz-resume-ph', 'data-img': photoQ(c) }, h('span', {}, c.e || '📘')),
+    h('span', { className: 'iz-resume-t' }, h('small', {}, 'Reprendre là où je m’étais arrêté' + G('e', '')), h('b', {}, c.t), h('em', {}, `Étape ${i + 1} sur ${c.levels.length} · ${l.t}`)),
+    h('span', { className: 'iz-resume-go' }, icoEl('play', 18, 0)))
+}
+
+// ═════════ La bibliothèque : des cours prêts, de la 6e à la 5e, pour prendre de l'avance ═════════
+let bibSel = { m: '', cl: '' }
+function biblioPage() {
+  stopVoice(); closeSheet?.(); document.getElementById('izsheet')?.remove()
+  const mine = new Set(courses().map((c) => c.id))
+  const matsIn = MATS.filter((m) => BIBLIO.some((c) => c.mat === m.label))
+  const list = BIBLIO.filter((c) => (!bibSel.m || c.mat === bibSel.m) && (!bibSel.cl || c.cl === bibSel.cl))
+  const mOf = (c) => MATS.find((m) => m.label === c.mat) || OTHER
+  mount(h('div', { className: 'iz' },
+    h('header', { className: 'iz-top' }, h('button', { className: 'iz-back2', 'aria-label': 'Retour à l’accueil', onclick: () => { tab = 'cours'; home() } }, icoEl('left', 18, 2.8)), h('h1', {}, 'Bibliothèque')),
+    h('p', { className: 'iz-sub' }, 'Des cours prêts, pour réviser ou prendre de l’avance.'),
+    h('div', { className: 'bib-cl' }, [['', 'Toutes les classes'], ['6e', '6e'], ['5e', '5e']].map(([v, l]) => h('button', { className: bibSel.cl === v ? 'on' : '', onclick: () => { bibSel.cl = v; biblioPage() } }, l))),
+    h('div', { className: 'iz-rings bib-rings' },
+      h('button', { className: 'iz-ring' + (!bibSel.m ? ' on' : ''), onclick: () => { bibSel.m = ''; biblioPage() } }, h('span', { className: 'iz-ring-c', style: '--c:#14233a' }, h('span', { className: 'iz-ring-in' }, '★')), h('span', { className: 'iz-ring-l' }, 'Tout')),
+      matsIn.map((m) => h('button', { className: 'iz-ring' + (bibSel.m === m.label ? ' on' : ''), onclick: () => { bibSel.m = m.label; biblioPage() } }, h('span', { className: 'iz-ring-c', style: `--c:${m.color};background:${m.color}` }, h('span', { className: 'iz-ring-in' }, m.icon)), h('span', { className: 'iz-ring-l' }, m.label)))),
+    h('div', { className: 'bib-grid' }, list.map((c) => { const m = mOf(c), nq = c.levels.reduce((a, l) => a + l.qs.length, 0) + c.final.length, has = mine.has(c.id)
+      return h('button', { className: 'bib-tile', onclick: () => bibOpen(c) },
+        h('span', { className: 'bib-ph', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, 'data-img': c.levels[0].cards[0].p || c.t }, h('span', { className: 'bib-e' }, c.e), has && h('em', {}, '✓ Dans mes cours')),
+        h('span', { className: 'bib-tag', style: `color:${m.card[1]}` }, `${c.mat} · ${c.cl}`),
+        h('b', {}, c.t), h('small', {}, `${c.levels.length} étapes · ${nq} questions`)) })),
+    navBar('home')))
+}
+function bibOpen(c) {
+  const has = courses().find((x) => x.id === c.id), m = MATS.find((x) => x.label === c.mat) || OTHER
+  const start = () => {
+    let cc = has
+    if (!cc) { cc = JSON.parse(JSON.stringify(c)); cc.cloud = true; custom.push(cc); storeCourses(); setMat(cc, m.id) }
+    document.getElementById('izsheet')?.remove(); homeSel = m.id
+    const done = save.stars[cc.id] || {}; startLevel(courses().find((x) => x.id === cc.id) || cc, cc.levels.find((l) => !done[l.id]) || cc.levels[0])
+  }
+  document.getElementById('izsheet')?.remove()
+  const sh = h('div', { id: 'izsheet', className: 'iz-sheet bib-sheet', onclick: (e) => { if (e.target === sh) sh.remove() } },
+    h('div', { className: 'iz-sheet-in' },
+      h('div', { className: 'bib-sh-ph', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, 'data-img': c.levels[0].cards[0].p || c.t }, h('span', {}, c.e)),
+      h('p', { className: 'kicker' }, `${c.mat} · ${c.cl}`), h('h2', {}, c.t),
+      h('ol', { className: 'bib-steps' }, c.levels.map((l) => h('li', {}, h('span', {}, l.e), h('b', {}, l.t), h('small', {}, l.s)))),
+      h('p', { className: 'bib-final' }, '🏆 Puis un quiz final pour vérifier que tu as tout retenu.'),
+      h('button', { className: 'btn', onclick: start }, ...ib('play', has ? 'Continuer ce cours' : 'Commencer ce cours')),
+      h('button', { className: 'btn ghost', onclick: () => sh.remove() }, 'Fermer')))
+  document.body.append(sh)
+  fillImgs(sh)
+}
+// ═════════ L'accueil la première fois : 3 écrans, des images, zéro pavé de texte ═════════
+const introSeen = () => { try { return !!localStorage.getItem(APP.id + '-intro') } catch { return true } }
+function introPage(i = 0) {
+  const S3 = [
+    { k: 'photo', t: 'Prends ta leçon en photo', s: 'Je la transforme en fiches, en quiz et en jeux. En une minute.', c: ['#2fb4ff', '#1f4fd1'] },
+    { k: 'jeux', t: 'Révise en jouant', s: '6 vrais jeux avec tes propres leçons : vaisseaux, villes, aventures…', c: ['#ff8a3d', '#d9306f'] },
+    { k: 'prix', t: 'Gagne ce que tu mérites', s: 'Chaque bonne réponse rapporte des gouttes. Tes parents choisissent la récompense.', c: ['#2fcf7f', '#127a5a'] },
+  ], sl = S3[i]
+  const art = sl.k === 'photo' ? h('div', { className: 'in-art in-photo' }, h('div', { className: 'in-phone' }, h('div', { className: 'in-snap' }, '📸'), h('div', { className: 'in-page' }, h('i'), h('i'), h('i'), h('i'))), h('div', { className: 'in-arrow' }, '➜'), h('div', { className: 'in-cards' }, h('span', {}, '🃏'), h('span', {}, '❓'), h('span', {}, '🎮')))
+    : sl.k === 'jeux' ? h('div', { className: 'in-art in-games' }, GU_GAMES.slice(0, 6).map((g, j) => h('img', { src: g.img, alt: '', style: `--d:${j * .12}s` })))
+    : h('div', { className: 'in-art in-prize' }, h('div', { className: 'in-drop' }, '💧'), h('div', { className: 'in-trophy' }, '🏆'), h('div', { className: 'in-gift' }, '🎁'))
+  const done = () => { try { localStorage.setItem(APP.id + '-intro', '1') } catch {} home() }
+  mount(h('div', { className: 'intro', style: `--a:${sl.c[0]};--b:${sl.c[1]}` },
+    h('button', { className: 'in-skip', onclick: done }, 'Passer'),
+    art,
+    h('div', { className: 'in-txt' }, h('h1', {}, sl.t), h('p', {}, sl.s)),
+    h('div', { className: 'in-dots' }, S3.map((_, j) => h('i', { className: j === i ? 'on' : '' }))),
+    h('button', { className: 'btn in-go', onclick: () => i < 2 ? introPage(i + 1) : done() }, i < 2 ? 'Suivant' : 'C’est parti !')))
+}
 let pickSel = null
 function pickLesson(g, sel) {
   stopVoice(); closeSheet?.()
@@ -239,5 +315,5 @@ function pickLesson(g, sel) {
     else return welcomePage()
   }
   let chosen = false; try { chosen = !!sessionStorage.getItem(APP.id + '-choisi') } catch {}
-  if (profils().length > 1 && !chosen) whoPage(); else if (!save.name) nameAsk(); else home()
+  if (profils().length > 1 && !chosen) whoPage(); else if (!save.name) nameAsk(); else if (!introSeen()) introPage(); else home()
 })()

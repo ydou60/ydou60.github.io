@@ -11,10 +11,10 @@ const SEED_COURSES = [{
     { id: 'l0', e: '🍕', t: 'Lire une fraction', s: 'Le numérateur et le dénominateur',
       teach: 'Explique à quelqu’un ce que veulent dire les deux nombres d’une fraction.',
       cards: [
-        { e: '🍕', t: 'Une fraction, c’est un partage', x: 'On coupe une pizza en <b>4 parts égales</b> et on en mange <b>3</b>. On a mangé <b>3 quarts</b> de la pizza : on écrit <b>3/4</b>.', a: 'Les parts doivent toujours être égales.' },
-        { e: '⬇️', t: 'Le dénominateur', x: 'Le nombre <b>du bas</b> est le <b>dénominateur</b>. Il dit en combien de parts égales on a coupé.', a: 'Dénominateur = en bas = le nombre de parts.' },
-        { e: '⬆️', t: 'Le numérateur', x: 'Le nombre <b>du haut</b> est le <b>numérateur</b>. Il dit combien de parts on prend.', a: 'Numérateur = en haut = les parts qu’on prend.' },
-        { e: '🗣️', t: 'Lire une fraction', x: '1/2 se lit « un demi », 1/3 « un tiers », 1/4 « un quart ». Ensuite on dit « cinquième », « sixième »… : 2/5 se lit « deux cinquièmes ».', a: '' },
+        { p: 'pizza slices', e: '🍕', t: 'Une fraction, c’est un partage', x: 'On coupe une pizza en <b>4 parts égales</b> et on en mange <b>3</b>. On a mangé <b>3 quarts</b> de la pizza : on écrit <b>3/4</b>.', a: 'Les parts doivent toujours être égales.' },
+        { p: 'cake cut in pieces', e: '⬇️', t: 'Le dénominateur', x: 'Le nombre <b>du bas</b> est le <b>dénominateur</b>. Il dit en combien de parts égales on a coupé.', a: 'Dénominateur = en bas = le nombre de parts.' },
+        { p: 'slice of cake plate', e: '⬆️', t: 'Le numérateur', x: 'Le nombre <b>du haut</b> est le <b>numérateur</b>. Il dit combien de parts on prend.', a: 'Numérateur = en haut = les parts qu’on prend.' },
+        { p: 'chocolate bar pieces', e: '🗣️', t: 'Lire une fraction', x: '1/2 se lit « un demi », 1/3 « un tiers », 1/4 « un quart ». Ensuite on dit « cinquième », « sixième »… : 2/5 se lit « deux cinquièmes ».', a: '' },
       ],
       qs: [
         { id: 'df-0-0', t: 'qcm', q: 'Dans la fraction 3/4, quel est le dénominateur ?', o: ['4', '3', '7'], why: 'Le dénominateur est le nombre du bas : 4. La pizza est coupée en 4 parts.', hint: 'C’est le nombre du bas.' },

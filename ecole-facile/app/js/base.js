@@ -625,9 +625,13 @@ const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e
 function srs(id, ok) {   // boîtes de Leitner : une réponse juste repousse la prochaine révision à 1, 3 puis 7 jours
   const c = save.cards[id] || { box: 0 }
   c.box = ok ? Math.min(3, c.box + 1) : 0
+  if (!ok) { c.ko = (c.ko || 0) + 1; c.kd = today() }
   c.due = today() + (ok ? [1, 3, 7][c.box - 1] : 0)
   save.cards[id] = c
 }
+setInterval(() => { if (document.visibilityState !== 'visible' || !save) return; const k = today(); save.tm ||= {}; save.tm[k] = (save.tm[k] || 0) + 15
+  for (const d of Object.keys(save.tm)) if (+d < k - 60) delete save.tm[d]
+  if ((save.tm[k] / 15) % 8 === 0) store() }, 15000)
 const due = () => allQs().filter((q) => save.cards[q.id] && save.cards[q.id].due <= today())
 
 // ═════════ Petits outils ═════════
@@ -1081,7 +1085,7 @@ function defisPage() {
   mount(
     h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Accueil'),
     h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Tes défis'),
-      h('p', {}, 'Chaque semaine, de nouveaux défis. Réussis-en au moins 4 et tu passes au niveau suivant : ils deviennent plus durs. Seule l’excellence rapporte vraiment !'))),
+      h('p', {}, 'Réussis 4 défis cette semaine pour passer au niveau suivant. 🏆'))),
     tabs(), goalCard(false),
     h('div', { className: 'card' }, h('h3', {}, `Défis de la semaine · niveau ${r.level}`),
       list.map((c) => h('div', { className: 'chal' + (c.done ? ' ok' : '') },
@@ -1116,7 +1120,7 @@ function parentPage() {
   const sel = (key, opts) => h('select', { onchange: (e) => { p[key] = e.target.value; store(); parentPage() } }, opts.map(([v, l]) => h('option', { value: v, selected: p[key] === v }, l)))
   const due = (x) => unlocked(x.coins, x.target || 1, x.pch)
   const label = (x) => { const f = due(x); if (!f) return 'Pas de récompense'; return x.type === 'cadeau' ? (f === 1 ? `${x.gift || 'cadeau'}` : 'Moitié du chemin (pas de cadeau)') : `${fr(Math.round(x.amount * f * 100) / 100)} €` }
-  mount(h('button', { className: 'back', onclick: () => { tab = 'defis'; home() } }, '‹ Retour'), typeof accountCard === 'function' ? accountCard() : null, APP.api ? voiceChoice() : gemPanel(),
+  mount(h('button', { className: 'back', onclick: () => { tab = 'defis'; home() } }, '‹ Retour'), weekSummary(), reportsCard(), typeof accountCard === 'function' ? accountCard() : null,
     h('div', { className: 'card' }, h('h2', {}, 'Réglage de la récompense'),
       h('label', { className: 'field' }, 'Période', sel('period', [['semaine', 'Chaque semaine'], ['mois', 'Chaque mois']])),
       h('label', { className: 'field' }, 'Type de récompense', sel('type', [['argent', 'De l’argent'], ['cadeau', 'Un cadeau ou une sortie (mot-clé)']])),
@@ -1129,11 +1133,44 @@ function parentPage() {
         h('span', { className: 'what' }, x.period === 'mois' ? 'Mois' : 'Semaine', h('small', {}, `${x.coins}/${x.target} gouttes · ${x.pch || 0} défis · terminée le ${new Date(x.at).toLocaleDateString('fr-FR')}`)),
         h('span', { className: 'val', style: 'text-align:right' }, label(x), due(x) ? h('button', { className: 'del', style: r.paid[x.pid] ? 'color:var(--ok)' : 'color:var(--pink)', onclick: () => { r.paid[x.pid] = !r.paid[x.pid]; store(); parentPage() } }, r.paid[x.pid] ? 'donnée' : 'Marquer donnée') : null))))
         : h('p', {}, 'Les périodes terminées apparaîtront ici, avec la récompense méritée.')),
+    h('details', { className: 'card adv' }, h('summary', {}, 'Réglages avancés'), APP.api ? voiceChoice() : gemPanel(),
     h('button', { className: 'btn ghost', onclick: (e) => e.currentTarget.replaceWith(h('div', { className: 'rowbtn', style: 'justify-content:center' },
       h('button', { className: 'del', style: 'color:var(--no)', onclick: () => { save.rw = null; RW(); store(); parentPage() } }, 'Oui, tout remettre à zéro'),
       h('button', { className: 'del', onclick: parentPage }, 'Non'))) }, 'Remettre gouttes, niveau et défis à zéro'),
-    h('button', { className: 'btn ghost', onclick: () => { if (confirmPin()) { p.pin = ''; store(); parentGate() } } }, 'Changer le code parents'),
+    h('button', { className: 'btn ghost', onclick: () => { if (confirmPin()) { p.pin = ''; store(); parentGate() } } }, 'Changer le code parents')),
     h('button', { className: 'btn ghost', onclick: () => { tab = 'defis'; home() } }, 'Fermer l’espace parents'))
+}
+function reportsCard() {
+  const list = (save.reports || []).slice().reverse(); if (!list.length) return null
+  const findQ = (r) => { for (const c of courses()) for (const arr of [...c.levels.map((l) => l.qs), c.final || []]) { const i = arr.findIndex((x) => x.id === r.id); if (i >= 0) return { c, arr, i, q: arr[i] } } return null }
+  const close = (r) => { save.reports = (save.reports || []).filter((x) => x.id !== r.id); store(); parentPage() }
+  return h('div', { className: 'card reports' }, h('p', { className: 'kicker' }, `${list.length} question${list.length > 1 ? 's' : ''} signalée${list.length > 1 ? 's' : ''} par votre enfant`),
+    list.map((r) => { const f = findQ(r), q = f?.q, own = f && custom.includes(f.c)
+      return h('div', { className: 'rep' }, h('b', {}, r.q), h('small', {}, `« ${r.why} »`),
+        q?.t === 'qcm' && own ? h('div', { className: 'rep-o' }, h('span', {}, 'La bonne réponse est :'), q.o.map((o, j) => h('button', { className: 'chip' + (j === 0 ? ' on' : ''), onclick: () => { q.o = [o, ...q.o.filter((x) => x !== o)]; storeCourses(); close(r) } }, o))) : null,
+        h('div', { className: 'rowbtn' },
+          own ? h('button', { className: 'del', style: 'color:var(--no)', onclick: () => { f.arr.splice(f.i, 1); storeCourses(); close(r) } }, 'Supprimer la question') : null,
+          h('button', { className: 'del', onclick: () => close(r) }, 'La question est bonne'))) }))
+}
+// Le résumé de la semaine pour les parents : en un coup d'œil, sans rien régler
+function weekSummary() {
+  const k = today(), wk = Array.from({ length: 7 }, (_, i) => k - 6 + i), DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S']
+  const mins = wk.map((d) => Math.round(((save.tm || {})[d] || 0) / 60)), tot = mins.reduce((a, b) => a + b, 0), mx = Math.max(10, ...mins)
+  const since = Date.now() - 7 * 864e5, notes = (save.notes || []).filter((x) => x.d >= since), moy = mean(notes)
+  const qs = new Map(allQs().map((q) => [String(q.id), q]))
+  const cards = Object.entries(save.cards || {}), mast = cards.filter(([, c]) => c.box >= 2).length
+  const weak = cards.filter(([id, c]) => c.ko && c.box < 2 && qs.has(id) && (c.kd || 0) >= k - 14).sort((a, b) => b[1].ko - a[1].ko).slice(0, 3).map(([id]) => qs.get(id))
+  const kid = save.name || 'Votre enfant'
+  return h('div', { className: 'card wsum' },
+    h('p', { className: 'kicker' }, 'Les 7 derniers jours'),
+    h('h2', {}, tot ? `${kid} a révisé ${tot >= 60 ? Math.floor(tot / 60) + ' h ' + String(tot % 60).padStart(2, '0') : tot + ' min'}` : `${kid} n’a pas encore révisé cette semaine`),
+    h('div', { className: 'wsum-bars' }, wk.map((d, i) => h('div', { className: 'wsum-b' + (d === k ? ' on' : '') }, h('i', { style: `height:${Math.max(4, mins[i] / mx * 64)}px` }), h('small', {}, DAYS[new Date((d + .5) * 864e5).getUTCDay()])))),
+    h('div', { className: 'wsum-kpi' },
+      h('div', {}, h('b', {}, String(notes.length)), h('small', {}, 'quiz faits')),
+      h('div', {}, h('b', {}, moy == null ? '–' : fr(moy)), h('small', {}, 'moyenne /20')),
+      h('div', {}, h('b', {}, String(mast)), h('small', {}, 'notions maîtrisées'))),
+    weak.length ? h('div', { className: 'wsum-weak' }, h('p', { className: 'kicker' }, 'À retravailler ensemble'), h('ul', {}, weak.map((q) => h('li', {}, clean(q.q), h('small', {}, 'Réponse : ' + (q.o ? q.o[0] : q.why || '')))))) :
+      h('p', { style: 'color:var(--dim);margin-top:10px' }, 'Pas de point faible pour l’instant. Bravo !'))
 }
 const confirmPin = () => true
 
@@ -1232,10 +1269,12 @@ function notesPage() {
   mount(
     h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Accueil'),
     h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Tes notes'),
-      h('p', {}, notes.length ? 'Chaque quiz terminé te donne une note. Voici ta moyenne, mois par mois.' : 'Termine un quiz et ta première note apparaîtra ici.'))),
+      h('p', {}, notes.length ? 'Ta moyenne, mois par mois.' : 'Ici, tu verras tes notes et tes progrès.'))),
     tabs(),
-    h('div', { className: 'stats' }, tile(mean(thisMonth), 'moyenne ce mois'), tile(mean(notes), `moyenne ${year}-${year + 1}`), h('div', {}, String(notes.length), h('small', {}, 'quiz notés'))),
-    (() => {
+    !notes.length && h('div', { className: 'card empty' }, h('div', { className: 'empty-ic' }, '⭐'), h('h2', {}, 'Ta première note t’attend !'), h('p', {}, 'Fais un petit quiz : tu auras ta note sur 10 tout de suite.'),
+      h('button', { className: 'btn', onclick: () => { const qs = shuffle(allQs()).slice(0, 5); if (qs.length) run({ title: 'Mon premier quiz', qs }) } }, ...ib('play', 'Faire un quiz maintenant'))),
+    notes.length > 0 && h('div', { className: 'stats' }, tile(mean(thisMonth), 'moyenne ce mois'), tile(mean(notes), `moyenne ${year}-${year + 1}`), h('div', {}, String(notes.length), h('small', {}, 'quiz notés'))),
+    notes.length > 0 && (() => {
       const names = [...new Set(notes.map((x) => x.ct))]
       const box = h('div', {}), chips = h('div', { className: 'chips' })
       const draw = (name) => { box.replaceChildren(progressChart(name ? notes.filter((x) => x.ct === name) : notes)); [...chips.children].forEach((b) => b.classList.toggle('sel', b.dataset.n === (name || ''))) }

@@ -66,7 +66,7 @@ function startLevelClassic(c, l) {   // cours ajoutés sans leçon détaillée :
       h('div', { className: 'top' }, h('button', { className: 'x', onclick: () => coursePage(c) }, '‹ Retour'),
         h('div', { className: 'bar' }, h('i', { style: `width:${(i + 1) / l.cards.length * 100}%;background:var(--pink)` })), h('span', { className: 'dr' }, '📖')),
       h('div', { className: 'card lesson' },
-        card.w ? jar(() => ({ etat: card.w })) : (card.d && drawEl(card.d)) || h('div', { className: 'big' }, card.e),
+        card.w ? jar(() => ({ etat: card.w })) : (card.d && drawEl(card.d)) || (card.p ? h('div', { className: 'lphoto cardph', 'data-img': card.p }, h('span', { className: 'cardph-e' }, card.e)) : h('div', { className: 'big' }, card.e)),
         h('h2', {}, card.t), h('p', { html: card.x }), card.a && h('div', { className: 'tip' }, card.a), sayBtn([card.t, card.x], true)),
       h('button', { className: 'btn', onclick: () => { if (++i < l.cards.length) { if (i % 2 === 0) talk(pick(NEXT)); show() } else play() } }, i + 1 < l.cards.length ? 'J’ai compris ➜' : 'À moi de jouer ! 🎮'),
       i > 0 && h('button', { className: 'btn ghost', onclick: () => { i--; show() } }, '‹ Fiche précédente'),
@@ -78,6 +78,7 @@ function startLevelClassic(c, l) {   // cours ajoutés sans leçon détaillée :
 
 // ═════════ Quiz final : tirage au hasard, formulations qui changent, réussi à 90 % ═════════
 function startLevel(c, l) {
+  save.lastC = { id: c.id, lvl: l.id, at: Date.now() }; store()
   const ls = lessonOf(c, l)
   if (!ls) return startLevelClassic(c, l)
   save.seen = save.seen || {}
@@ -156,7 +157,8 @@ function next() {
       h('span', { className: 'dr' }, S.exam ? `${S.n}/${S.total}` : `💧 ${RW().coins}`)),
     S.phase != null && phaseBar(S.phase),
     area,
-    S.lvl && S.course && h('button', { className: 'btn ghost', onclick: () => startLevel(S.course, S.course.levels.find((l) => l.id === S.lvl)) }, ...ib('bookopen', 'Revoir la leçon')))
+    S.lvl && S.course && h('button', { className: 'btn ghost', onclick: () => startLevel(S.course, S.course.levels.find((l) => l.id === S.lvl)) }, ...ib('bookopen', 'Revoir la leçon')),
+    h('button', { className: 'reportq', onclick: () => reportQ(q) }, '⚑ Signaler une erreur dans cette question'))
   fixQ(q)
   area.append(h('div', { className: 'q' }, q.q), h('p', { className: 'how', style: 'margin:6px 0 8px;color:var(--dim);font-weight:700' }, howTxt(q)),
     h('div', {}, h('button', { className: 'say', onclick: () => speak(readQ(q)) }, ...ib('vol', 'Écouter')), explainBtn(q)))
@@ -229,6 +231,21 @@ function rappelOf(q) {
   return el
 }
 
+// Signaler une question fausse ou pas claire : le parent la corrige ensuite dans son espace
+function reportQ(q) {
+  document.getElementById('izsheet')?.remove()
+  const send = (why) => {
+    save.reports = (save.reports || []).filter((r) => r.id !== q.id).concat({ id: q.id, q: clean(q.q), why, c: S?.course?.id || courseOfQ(q.id)?.id || '', at: Date.now() }).slice(-50); store()
+    sh.querySelector('.iz-sheet-in').replaceChildren(h('div', { className: 'empty-ic' }, '🙏'), h('h2', { style: 'text-align:center' }, 'Merci !'), h('p', { style: 'text-align:center;color:var(--dim)' }, 'Tes parents verront ta remarque et pourront corriger la question.'), h('button', { className: 'btn', onclick: () => sh.remove() }, 'Continuer'))
+  }
+  const sh = h('div', { id: 'izsheet', className: 'iz-sheet', onclick: (e) => { if (e.target === sh) sh.remove() } },
+    h('div', { className: 'iz-sheet-in' }, h('h2', {}, 'Qu’est-ce qui ne va pas ?'), h('p', { style: 'color:var(--dim);margin:-6px 0 0' }, clean(q.q)),
+      ['La bonne réponse est fausse', 'La question n’est pas claire', 'Il manque une image ou un exemple', 'Il y a une faute'].map((w) => h('button', { className: 'btn ghost', onclick: () => send(w) }, w)),
+      h('button', { className: 'iz-sheet-x', onclick: () => sh.remove() }, 'Annuler')))
+  document.body.append(sh)
+}
+const courseOfQ = (id) => courses().find((c) => [...c.levels.flatMap((l) => l.qs), ...(c.final || [])].some((x) => x.id === id || (x.alt || []).some((a) => a.id === id)))
+
 // Comment répondre : la voix l'explique avant chaque exercice
 function howTxt(q) {
   if (q.t === 'tri') return 'Une étiquette s’affiche en rose. Appuie sur la bonne réponse en dessous. Il y a plusieurs étiquettes, une par une.'
@@ -236,7 +253,7 @@ function howTxt(q) {
   if (q.t === 'ord') return 'Touche les étiquettes dans le bon ordre : d’abord la première, puis la suivante.'
   if (q.t === 'labo') return 'Fais glisser le curseur pour chauffer ou refroidir l’eau, puis appuie sur Valider.'
   if (q.t === 'qcm' && canWrite(q)) {
-    const m = save.qmode || 'clavier'
+    const m = save.qmode || 'choix'
     if (m === 'clavier') return 'Écris ta réponse dans la case, puis appuie sur Valider.'
     if (m === 'doigt') return 'Écris ta réponse avec ton doigt, puis appuie sur Voir la correction.'
   }
@@ -272,7 +289,7 @@ function readQ(q) {
 function answer(q, ok, extra) {
   if (!S.seen.has(q.id)) { S.seen.add(q.id); if (!S.check) srs(q.id, ok); if (ok) S.first++ }
   S.retry = S.retry || new Set()
-  if (ok) { S.streak = (S.streak || 0) + 1; S.errRow = 0 } else { S.streak = 0; S.errRow = (S.errRow || 0) + 1 }
+  if (ok) { S.streak = (S.streak || 0) + 1; S.errRow = 0; navigator.vibrate?.(25) } else { S.streak = 0; S.errRow = (S.errRow || 0) + 1 }
   setTimeout(() => { cheer(ok, q); if (!ok) S.retry.add(q.id) }, 350)
   if (ok) { S.done++; if (!S.check) save.drops += 10; beep([660, 880]); confetti(8) }
   else {
@@ -402,7 +419,7 @@ function writeFinger(q, area, done) {
 const TYPES = {
   qcm(q, area, done) {
     if (canWrite(q)) {
-      const mode = save.qmode || 'clavier', box = h('div')
+      const mode = save.qmode || 'choix', box = h('div')
       const modes = h('div', { className: 'modes' }, ...[['choix', 'Choisir'], ['clavier', 'Écrire'], ['doigt', 'Au doigt']].map(([m, l]) =>
         h('button', { className: m === mode ? 'on' : '', onclick: () => { save.qmode = m; store(); modes.remove(); box.remove(); TYPES.qcm(q, area, done); const hw = document.querySelector('.how'); if (hw) hw.textContent = howTxt(q) } }, l)))
       area.append(modes, box)
@@ -548,7 +565,7 @@ Règles :
 ${QFORMAT}
 
 Réponds uniquement avec un objet JSON de cette forme :
-{"titre":"titre court du cours","emoji":"un emoji","matiere":"la matière, ex. Mathématiques","etapes":[{"emoji":"un emoji","titre":"titre court","sousTitre":"quelques mots","defi":"...","fiches":[{"emoji":"un ou deux emojis","titre":"...","texte":"...","astuce":"... ou chaîne vide","dessin":"nom du dessin ou chaîne vide"}],"questions":[ ... ]}]}
+{"titre":"titre court du cours","emoji":"un emoji","matiere":"la matière, ex. Mathématiques","etapes":[{"emoji":"un emoji","titre":"titre court","sousTitre":"quelques mots","defi":"...","fiches":[{"emoji":"un ou deux emojis","titre":"...","texte":"...","astuce":"... ou chaîne vide","photo":"2 à 4 mots EN ANGLAIS pour trouver une vraie photo qui illustre la fiche (ex. pizza slices, roman soldiers), ou chaîne vide","dessin":"nom du dessin ou chaîne vide"}],"questions":[ ... ]}]}
 
 COURS :
 ${text || '(le cours est dans les photos jointes)'}`
@@ -603,7 +620,7 @@ const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g
 function normCourse(r, id) {
   const levels = (Array.isArray(r?.etapes) ? r.etapes : []).slice(0, 6).map((e, li) => ({
     id: 'l' + li, e: str(e?.emoji, 8) || '📘', t: str(e?.titre, 60) || `Étape ${li + 1}`, s: str(e?.sousTitre, 80), teach: str(e?.defi, 300),
-    cards: (Array.isArray(e?.fiches) ? e.fiches : []).slice(0, 5).map((f) => ({ e: str(f?.emoji, 12) || '💡', t: str(f?.titre, 80), x: rich(str(f?.texte, 700)), a: str(f?.astuce, 250) && '' + str(f.astuce, 250), d: typeof f?.dessin === 'string' && drawOk(f.dessin.slice(0, 60)) ? f.dessin.slice(0, 60) : undefined })).filter((f) => f.x),
+    cards: (Array.isArray(e?.fiches) ? e.fiches : []).slice(0, 5).map((f) => ({ p: str(f?.photo, 60), e: str(f?.emoji, 12) || '💡', t: str(f?.titre, 80), x: rich(str(f?.texte, 700)), a: str(f?.astuce, 250) && '' + str(f.astuce, 250), d: typeof f?.dessin === 'string' && drawOk(f.dessin.slice(0, 60)) ? f.dessin.slice(0, 60) : undefined })).filter((f) => f.x),
     qs: (Array.isArray(e?.questions) ? e.questions : []).slice(0, 9).map((q, qi) => normQ(q, `${id}-${li}-${qi}`)).filter(Boolean),
   })).filter((l) => l.qs.length >= 2)
   if (!levels.length) return null
@@ -705,7 +722,7 @@ function addPage() {
   const status = h('div', { className: 'status', hidden: true })
   const go = h('button', { className: 'btn', onclick: () => generate(go, status) }, 'Préparer mon cours')
   mount(
-    h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Un nouveau cours ?'), h('p', {}, 'Donne-moi ta leçon ou ta fiche. Je la découpe en petites étapes, avec des quiz et un quiz final.'))),
+    h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Un nouveau cours ?'), h('p', {}, 'Prends ta leçon en photo : je la transforme en fiches, en quiz et en jeux.'))),
     tabs(),
     h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Retour à mes cours'),
     !APP.family && h('p', { className: 'kicker', style: 'margin:4px 0 10px' }, `Leçons ajoutées ce mois-ci : ${APP.api && typeof COMPTE !== 'undefined' && COMPTE ? COMPTE.lecons.utilisees : fichesUsed()} / ${FICHES_MAX}`),
@@ -718,7 +735,7 @@ function addPage() {
   ready.then(() => {
     if (!sampleFn && go.isConnected) {
       go.disabled = true; status.hidden = false; status.classList.add('err')
-      status.textContent = 'Pour ajouter un cours ici, mets d’abord ta clé Google dans l’espace parents (case « Voix Google »). Les cours déjà présents fonctionnent sans ça.'
+      status.textContent = 'Pour ajouter un cours ici, mets d’abord ta clé Google dans l’espace parents (« Réglages avancés »). Les cours déjà présents fonctionnent sans ça.'
     }
   })
 }
@@ -728,7 +745,7 @@ async function generate(go, status) {
   const say = (t, err) => { status.hidden = false; status.classList.toggle('err', Boolean(err)); status.replaceChildren(...(err ? [t] : [h('div', { className: 'spin' }, '💧'), h('div', {}, t), h('button', { className: 'del', onclick: () => ctl?.abort() }, 'Arrêter')])) }
   await ready
   if (!sampleFn && gemKey()) { sampleFn = gemSample; imgLimits = { maxCount: 8 } }
-  if (!sampleFn) return say('Pour ajouter un cours, mets d’abord ta clé Google dans l’espace parents (case « Voix Google »).', true)
+  if (!sampleFn) return say('Pour ajouter un cours, mets d’abord ta clé Google dans l’espace parents (« Réglages avancés »).', true)
   if (!draft.text.trim() && !draft.files.length) return say('Ajoute d’abord une photo, un fichier ou le texte de ta leçon.', true)
   if (!APP.family && !APP.api && fichesLeft() <= 0) return say(`Tu as ajouté ${FICHES_MAX} leçons ce mois-ci, le maximum de l’abonnement. Le compteur repart à zéro le 1er du mois prochain. Toutes tes leçons déjà ajoutées restent disponibles.`, true)
   go.disabled = true

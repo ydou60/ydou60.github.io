@@ -110,7 +110,7 @@ function gamePage(c, l0) {
   mount(
     h('button', { className: 'back', onclick: () => { stopVoice(); universePage() } }, '‹ Tous les jeux'),
     h('div', { className: 'runhead', style: `background:linear-gradient(160deg,${th.sky[0]},${th.sky[1]})` },
-      h('p', { className: 'kicker', style: 'color:rgba(255,255,255,.75)' }, 'Mission Run · ' + th.name),
+      h('p', { className: 'kicker', style: 'color:rgba(255,255,255,.75)' }, 'Turbo Mind · ' + th.name),
       h('h1', { style: 'color:#fff' }, l.t),
       h('p', { style: 'color:rgba(255,255,255,.85);font-weight:700' }, `${pool.length} portes à franchir. Passe par la bonne réponse !`)),
     levelPick,
@@ -768,7 +768,7 @@ function coursePage(c) {
     h('button', { className: 'back', onclick: () => { if (typeof homeSel !== 'undefined' && typeof matOf === 'function') { homeSel = matOf(c).id; homeIdx = Math.max(0, lessonsOf(homeSel).indexOf(c)) } home() } }, '‹ Mes cartes'),
     h('div', { className: 'chead' }, h('span', { className: 'cv-ic', html: icon(subjIcon(c), 30, 2) }), h('p', { className: 'kicker' }, typeof matOf === 'function' ? h('button', { className: 'iz-matlink', onclick: () => matPicker(c, () => coursePage(c)) }, matOf(c).label + ' · changer') : c.sub), h('h1', {}, c.t), h('div', { className: 'cv-bar' }, h('i', { style: `width:${Math.round(c.levels.filter((l) => st[l.id]).length / c.levels.length * 100)}%` }))),
     h('div', { className: 'mission' }, !c.levels[0].m && h('h3', {}, 'Les étapes'), nodes,
-      h('button', { className: 'btn', onclick: () => gamePage(c) }, ...ib('play', 'Jouer à Mission Run')),
+      h('button', { className: 'btn', onclick: () => gamePage(c) }, ...ib('play', 'Jouer à Turbo Mind')),
       c.levels.some((l) => lessonOf(c, l)) && h('button', { className: 'btn ghost', onclick: () => bookPage(c) }, 'Relire tout le cours'),
       h('h3', {}, 'Le quiz final'),
       h('button', { className: 'lvl boss', onclick: () => startExam(c) },
