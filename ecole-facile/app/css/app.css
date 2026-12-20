@@ -3369,3 +3369,32 @@ body.gm-on #app, body.gm-on .iz-nav { display: none; }
 .vj-city .gm-prog i.ok { background: #19b36b; } .vj-city .gm-prog i.cur { background: #e8a800; }
 .vc-msg { animation: vcmsg 2.6s ease-out forwards; }
 @keyframes vcmsg { 0% { opacity: 0; transform: scale(.8) } 12% { opacity: 1; transform: scale(1.04) } 20% { transform: scale(1) } 85% { opacity: 1 } 100% { opacity: 0; transform: translateY(-30px) } }
+/* Academy Quest : jeu de rôle */
+.vj-rpg { background: radial-gradient(110% 70% at 50% 20%, var(--b1), var(--b2) 80%); }
+.rpg-ch { flex: 1; text-align: center; font-size: 14px; }
+.rpg-scene { position: relative; flex: 1 1 auto; min-height: 190px; margin: 6px -14px 0; background: radial-gradient(60% 30% at 50% 100%, rgba(255,224,138,.25), transparent); }
+.rpg-hero, .rpg-foe { position: absolute; bottom: 4%; transition: transform .3s; }
+.rpg-hero { left: 6%; width: 30%; max-width: 130px; animation: izfloat 3s ease-in-out infinite; }
+.rpg-foe { right: 6%; width: 36%; max-width: 160px; animation: izfloat 2.4s ease-in-out infinite; } .rpg-foe.boss { width: 44%; max-width: 200px; }
+.rpg-hero svg, .rpg-foe svg { width: 100%; height: auto; display: block; }
+.rpg-hero.atk { transform: translateX(60%); } .rpg-hero.hit { filter: drop-shadow(0 0 12px #ff4a1c) brightness(1.4); animation: shake .35s; }
+.rpg-foe.hurt { filter: brightness(2) drop-shadow(0 0 16px #fff); animation: shake .35s; } .rpg-foe.lunge { transform: translateX(-45%); }
+.rpg-foe.poof { transform: scale(0) rotate(30deg); opacity: 0; transition: all .6s; }
+.rpg-hp { position: absolute; left: 16px; top: 6px; display: flex; flex-wrap: wrap; gap: 3px; max-width: 46%; align-items: center; }
+.rpg-hp i { width: 15px; height: 15px; border-radius: 50%; background: rgba(255,255,255,.2); } .rpg-hp i.on { background: #ff7bb8; box-shadow: 0 0 8px #ff7bb8; }
+.rpg-hp em { font-style: normal; font-size: 11px; font-weight: 800; background: #8ee8ff; color: #0c1a22; padding: 2px 6px; border-radius: 99px; }
+.rpg-fname { position: absolute; right: 16px; top: 24px; font-size: 12px; text-align: right; max-width: 48%; }
+.rpg-fhp { position: absolute; right: 16px; top: 6px; width: 42%; height: 12px; border-radius: 99px; background: rgba(255,255,255,.15); overflow: hidden; } .rpg-fhp span { display: block; height: 100%; background: linear-gradient(90deg, #ff4a1c, #ffb03a); transition: width .4s; }
+.rpg-time { margin-top: 6px; }
+.rpg-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.rpg-act { height: 42px; border-radius: 99px; background: rgba(255,255,255,.14); color: #fff; font-weight: 800; font-size: 14px; }
+.rpg-act:disabled { opacity: .35; }
+.rpg-dialog { position: absolute; left: 12px; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 30; display: flex; gap: 10px; align-items: flex-start; padding: 14px; border-radius: 24px; background: #fff; color: #14233a; box-shadow: 0 -10px 40px rgba(0,0,0,.4); animation: izup .35s both; }
+.rpg-dialog > div { flex: 1; } .rpg-dialog p { font-size: 15px; line-height: 1.45; margin-bottom: 10px; } .rpg-dialog .iz-cta { margin: 0; height: 48px; }
+.rpg-mentor { width: 56px; height: 56px; flex: none; } .rpg-mentor svg { width: 100%; height: 100%; }
+.rpg-say { display: flex; gap: 10px; align-items: flex-start; } .rpg-say p b { display: block; color: #ffe08a; margin-bottom: 4px; }
+.vj-shop { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; } .vj-shop > b { font-size: 13px; color: #ffe08a; }
+.vj-buy { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.1); color: #fff; text-align: left; }
+.vj-buy b { display: block; font-size: 14px; } .vj-buy small { font-size: 11px; opacity: .8; } .vj-buy em { font-style: normal; font-weight: 800; color: #ffe08a; white-space: nowrap; }
+.vj-buy.poor { opacity: .45; }
+.rpg-time { flex: none !important; height: 10px !important; width: 100%; }
