@@ -1,14 +1,5 @@
-// Izi School : la bibliothèque de cours (6e et 5e), écrite pour l'appli.
-// L'élève peut ouvrir n'importe quel cours pour prendre de l'avance, en plus des cours de l'école qu'il ajoute en photo.
-// Format court : carte = [emoji, titre, texte, astuce, photo] · question : Q(énoncé, [bonne, fausse, fausse], pourquoi, indice)
-const BIBLIO = (() => {
-const Q = (q, o, why, hint) => ({ t: 'qcm', q, o, why, hint })
-const TRI = (q, b, it, why) => ({ t: 'tri', q, b, it, why })
-const PAIR = (q, p, why) => ({ t: 'pair', q, p, why })
-const ORD = (q, it, why) => ({ t: 'ord', q, it, why })
-const LVL = (e, t, s, cards, qs) => ({ e, t, s, cards: cards.map(([e, t, x, a, p]) => ({ e, t, x, a: a || '', p: p || '' })), qs })
-
-const BIBLIO_RAW = [
+// Izi School : la bibliothèque de cours, partie 1 (les 15 premiers cours)
+BIB_RAW.push(...(({ Q, TRI, PAIR, ORD, LVL }) => [
 // ═════════════ FRANÇAIS ═════════════
 { id: 'present', e: '⏱️', t: 'Le présent de l’indicatif', mat: 'Français', cl: '6e', levels: [
   LVL('🟢', 'Les verbes du 1er groupe', 'Les verbes en -er', [
@@ -613,12 +604,4 @@ const BIBLIO_RAW = [
   TRI('Faut-il chauffer ou refroidir ?', ['Chauffer', 'Refroidir'], [['fusion', 0], ['solidification', 1], ['vaporisation', 0], ['liquéfaction', 1]], 'Vers le gaz : chauffer.'),
   Q('Les nuages sont faits de…', ['gouttelettes d’eau', 'vapeur invisible', 'fumée'], 'La vapeur s’est liquéfiée en gouttelettes.'),
 ] },
-]
-
-// Mise au format de l'appli : identifiants stables, sous-titre qui range le cours dans sa matière
-return BIBLIO_RAW.map((c) => ({
-  id: 'bib-' + c.id, e: c.e, t: c.t, sub: `${c.mat} · ${c.cl}`, cl: c.cl, mat: c.mat, lib: true, ts: 2,
-  levels: c.levels.map((l, li) => ({ id: 'l' + li, ...l, qs: l.qs.map((q, qi) => ({ id: `bib-${c.id}-${li}-${qi}`, ...q })) })),
-  final: c.final.map((q, i) => ({ id: `bib-${c.id}-f${i}`, ...q })),
-}))
-})()
+])(BIBH))

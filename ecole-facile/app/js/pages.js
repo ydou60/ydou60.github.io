@@ -13,9 +13,9 @@ async function imgFor(q) {
 }
 function fillImgs(root) {
   (root || document).querySelectorAll('[data-img]:not([data-done])').forEach(async (el) => {
-    el.dataset.done = 1; const im = await imgFor(el.dataset.img); if (!im) { el.remove(); return }
+    el.dataset.done = 1; const im = await imgFor(el.dataset.img); if (!im) { if (!el.childNodes.length) el.remove(); return }   // s'il y a un emoji de secours, on le garde
     const i = new Image(); i.alt = ''; i.referrerPolicy = 'no-referrer'
-    i.onload = () => { el.style.backgroundImage = `url("${im.t || im.u}")`; el.classList.add('ok') }; i.onerror = () => el.remove(); i.src = im.t || im.u
+    i.onload = () => { el.style.backgroundImage = `url("${im.t || im.u}")`; el.classList.add('ok') }; i.onerror = () => { if (!el.childNodes.length) el.remove() }; i.src = im.t || im.u
     if (im.by) el.title = 'Photo : ' + im.by
   })
 }

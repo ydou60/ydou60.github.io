@@ -2,6 +2,7 @@
 // le rangement automatique des leçons ajoutées, la barre du bas, et le démarrage de l'appli.
 
 Object.assign(IC, {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   pad: '<rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="15.5" cy="11.5" r=".6"/><circle cx="17.5" cy="13.5" r=".6"/>',
@@ -134,7 +135,7 @@ function home() {
     h('button', { className: 'iz-allgames', onclick: () => universePage() }, h('span', { className: 'iz-allgames-imgs' }, GU_GAMES.map((g) => h('img', { src: g.img, alt: '' }))), h('span', { className: 'iz-allgames-t' }, h('b', {}, `Mes ${GU_GAMES.length} jeux`), h('small', {}, 'Tous les jeux au même endroit, avec tes leçons')), icoEl('right', 20, 2.8)),
     resumeBtn(),
     deck,
-    h('button', { className: 'iz-lib', onclick: () => biblioPage() }, h('span', { className: 'iz-lib-ic' }, '📚'), h('span', { className: 'iz-lib-t' }, h('b', {}, 'Bibliothèque de cours'), h('small', {}, `${BIBLIO.length} cours de 6e et 5e pour prendre de l’avance`)), icoEl('right', 20, 2.8)),
+    h('button', { className: 'iz-lib', onclick: () => biblioPage() }, h('span', { className: 'iz-lib-ic' }, '📚'), h('span', { className: 'iz-lib-t' }, h('b', {}, 'Bibliothèque de cours'), h('small', {}, (() => { const t = bibSuggest(); return t ? `Conseillé : ${t.t}` : `${BIBLIO.length} cours de 6e et 5e` })())), icoEl('right', 20, 2.8)),
     n > 0 && h('button', { className: 'iz-row', onclick: () => run({ title: 'Révision du jour', qs: shuffle(due()).slice(0, 10) }) }, icoEl('brain', 22), h('span', {}, h('b', {}, 'Révision du jour'), h('small', {}, `${Math.min(n, 10)} questions à revoir · 3 min`))),
     h('button', { className: 'iz-row', onclick: () => { tab = 'notes'; home() } }, icoEl('star', 22), h('span', {}, h('b', {}, 'Mes notes'), h('small', {}, 'Ma moyenne et mon bulletin'))),
     settingsBox(),
@@ -214,22 +215,39 @@ function resumeBtn() {
 }
 
 // ═════════ La bibliothèque : des cours prêts, de la 6e à la 5e, pour prendre de l'avance ═════════
-let bibSel = { m: '', cl: '' }
+let bibSel = null
+const kidClass = () => { try { return (profils().find((p) => p.id === PROFILE_ID) || {}).classe || save.classe || '' } catch { return save.classe || '' } }
+const norm2 = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+// Le cours conseillé : dans sa classe, pas encore commencé, en tournant d'une matière à l'autre
+function bibSuggest() {
+  const mine = new Set(courses().map((c) => c.id)), cl = kidClass()
+  const pool = BIBLIO.filter((c) => !mine.has(c.id) && (!['6e', '5e'].includes(cl) || c.cl === cl))
+  return pool.length ? pool[(today() + pool.length) % pool.length] : null
+}
 function biblioPage() {
   stopVoice(); closeSheet?.(); document.getElementById('izsheet')?.remove()
+  if (!bibSel) { const cl = kidClass(); bibSel = { m: '', cl: ['6e', '5e'].includes(cl) ? cl : '', q: '' } }
   const mine = new Set(courses().map((c) => c.id))
   const matsIn = MATS.filter((m) => BIBLIO.some((c) => c.mat === m.label))
+  const qn = norm2(bibSel.q).trim()
+  const keyOf = (c) => norm2(c.t + ' ' + c.mat + ' ' + c.levels.map((l) => l.t + ' ' + l.cards.map((k) => k.t).join(' ')).join(' '))
   const list = BIBLIO.filter((c) => (!bibSel.m || c.mat === bibSel.m) && (!bibSel.cl || c.cl === bibSel.cl))
+  const tip = !bibSel.m ? bibSuggest() : null
   const mOf = (c) => MATS.find((m) => m.label === c.mat) || OTHER
   mount(h('div', { className: 'iz' },
     h('header', { className: 'iz-top' }, h('button', { className: 'iz-back2', 'aria-label': 'Retour à l’accueil', onclick: () => { tab = 'cours'; home() } }, icoEl('left', 18, 2.8)), h('h1', {}, 'Bibliothèque')),
-    h('p', { className: 'iz-sub' }, 'Des cours prêts, pour réviser ou prendre de l’avance.'),
+    h('p', { className: 'iz-sub' }, `${BIBLIO.length} cours prêts, pour réviser ou prendre de l’avance.`),
+    h('label', { className: 'bib-search' }, icoEl('search', 18, 2.4), h('input', { type: 'search', placeholder: 'Chercher : imparfait, fractions, Rome…', value: bibSel.q, oninput: (e) => { bibSel.q = e.target.value; const q = norm2(bibSel.q).trim(); let n = 0
+      document.querySelectorAll('.bib-tile').forEach((t) => { const ok = !q || t.dataset.k.includes(q); t.hidden = !ok; n += ok })
+      document.querySelector('.bib-none')?.toggleAttribute('hidden', n > 0); document.querySelector('.bib-tip')?.toggleAttribute('hidden', !!q) } })),
+    tip && h('button', { className: 'bib-tip', hidden: !!qn, onclick: () => bibOpen(tip) }, h('span', { className: 'bib-tip-ph', 'data-img': tip.levels[0].cards[0].p || tip.t }, tip.e), h('span', {}, h('small', {}, '✨ Le cours conseillé pour toi'), h('b', {}, tip.t), h('em', {}, `${tip.mat} · ${tip.cl}`)), icoEl('right', 18, 2.8)),
     h('div', { className: 'bib-cl' }, [['', 'Toutes les classes'], ['6e', '6e'], ['5e', '5e']].map(([v, l]) => h('button', { className: bibSel.cl === v ? 'on' : '', onclick: () => { bibSel.cl = v; biblioPage() } }, l))),
     h('div', { className: 'iz-rings bib-rings' },
       h('button', { className: 'iz-ring' + (!bibSel.m ? ' on' : ''), onclick: () => { bibSel.m = ''; biblioPage() } }, h('span', { className: 'iz-ring-c', style: '--c:#14233a' }, h('span', { className: 'iz-ring-in' }, '★')), h('span', { className: 'iz-ring-l' }, 'Tout')),
       matsIn.map((m) => h('button', { className: 'iz-ring' + (bibSel.m === m.label ? ' on' : ''), onclick: () => { bibSel.m = m.label; biblioPage() } }, h('span', { className: 'iz-ring-c', style: `--c:${m.color};background:${m.color}` }, h('span', { className: 'iz-ring-in' }, m.icon)), h('span', { className: 'iz-ring-l' }, m.label)))),
+    h('div', { className: 'card empty bib-none', hidden: list.some((c) => !qn || keyOf(c).includes(qn)) }, h('div', { className: 'empty-ic' }, '🔎'), h('h2', {}, 'Aucun cours trouvé'), h('p', {}, 'Essaie un autre mot, ou ajoute ta leçon en photo.'), h('button', { className: 'btn', onclick: () => { tab = 'ajout'; home() } }, 'Ajouter ma leçon')),
     h('div', { className: 'bib-grid' }, list.map((c) => { const m = mOf(c), nq = c.levels.reduce((a, l) => a + l.qs.length, 0) + c.final.length, has = mine.has(c.id)
-      return h('button', { className: 'bib-tile', onclick: () => bibOpen(c) },
+      return h('button', { className: 'bib-tile', 'data-k': keyOf(c), hidden: !!qn && !keyOf(c).includes(qn), onclick: () => bibOpen(c) },
         h('span', { className: 'bib-ph', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, 'data-img': c.levels[0].cards[0].p || c.t }, h('span', { className: 'bib-e' }, c.e), has && h('em', {}, '✓ Dans mes cours')),
         h('span', { className: 'bib-tag', style: `color:${m.card[1]}` }, `${c.mat} · ${c.cl}`),
         h('b', {}, c.t), h('small', {}, `${c.levels.length} étapes · ${nq} questions`)) })),
