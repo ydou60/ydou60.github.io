@@ -1,0 +1,248 @@
+// Izi School : les vrais jeux (on joue pour de vrai, les bonnes réponses sont la clé pour gagner, on peut perdre).
+// Ce fichier : le moteur commun (questions, révision espacée, récompenses, écran de fin) + MIND BREAKERS (tir spatial).
+
+// ═════════ Moteur commun ═════════
+function vjCore(deck, id, n = 8) {
+  const gates = gmGates(deck, n)
+  const queue = [...gates], again = new Set(), mastered = []
+  const st = { first: 0, done: 0, total: gates.length, combo: 0, best: 0, xp: 0, score: 0 }
+  return {
+    gates, st, again,
+    next: () => queue.shift() || null,
+    left: () => queue.length,
+    // une réponse juste : ok1 = du premier coup
+    right(g, ok1) {
+      const qid = String(g.id).split(':')[0]
+      if (ok1) { st.first++; st.combo++; st.best = Math.max(st.best, st.combo); st.xp += 15; GU().xp = (GU().xp || 0) + 15; if (!mastered.includes(qid)) mastered.push(qid) }
+      else { st.combo = 0; if (!again.has(g.id)) { again.add(g.id); queue.push({ ...g, opts: shuffle(g.opts) }) } }
+      srs(qid, ok1); st.done++; store()
+    },
+    wrong(g) { st.combo = 0 },
+    // fin de partie : écran commun
+    end({ win, title, sub, extra, again: replay, unlock }) {
+      const total = st.total, n20 = Math.round(20 * st.first / Math.max(1, total))
+      const rec = (GU()[id + 'Rec'] = GU()[id + 'Rec'] || { games: 0, best: 0, top: [] }); rec.games++
+      const isRecord = win && st.score > (rec.best || 0); if (win) { rec.best = Math.max(rec.best || 0, st.score); rec.top = [...(rec.top || []), st.score].sort((a, b) => b - a).slice(0, 5) }
+      const rw = win ? earn(n20, id + ':' + deck.id, false, st.first === total) : { coins: 0, bonusMsgs: [], repeat: false }
+      store()
+      const stars = !win ? 0 : st.first === total ? 3 : st.first >= total * .75 ? 2 : 1
+      const missed = gates.filter((c) => again.has(c.id)), g = gmGame(id)
+      if (win) { confetti(60); beep([523, 659, 784, 1047]) } else beep([392, 330, 262])
+      mount(h('div', { className: 'iz gm-end' + (win ? '' : ' lost') },
+        h('div', { className: 'gm-stars' }, [0, 1, 2].map((i) => h('span', { className: i < stars ? 'on' : '', style: `animation-delay:${i * .15}s`, html: icon('star', i === 1 ? 72 : 54, 0) }))),
+        h('h1', {}, title), h('p', { className: 'iz-sub', style: 'text-align:center' }, sub || `${deck.t} · ${st.first} sur ${total} du premier coup`),
+        isRecord && rec.games > 1 && h('p', { className: 'gm-record' }, 'Nouveau record !'),
+        unlock ? h('div', { className: 'vj-unlock' + (unlock.ok ? '' : ' no') }, h('b', {}, unlock.ok ? unlock.t : 'Pas encore débloqué'), h('small', {}, unlock.ok ? unlock.s : unlock.need)) : null,
+        extra || null,
+        h('div', { className: 'gm-stats' }, h('span', {}, h('b', {}, String(st.score)), 'points'), h('span', {}, h('b', {}, '+' + st.xp), 'XP'), h('span', {}, h('b', {}, rw.coins ? '+' + rw.coins : '0'), 'gouttes'), h('span', {}, h('b', {}, 'x' + st.best), 'meilleur combo')),
+        win && !rw.coins && h('p', { className: 'iz-sub', style: 'text-align:center' }, rw.repeat ? 'Gouttes déjà gagnées cette semaine avec cette leçon.' : 'Pour gagner des gouttes : au moins 18/20.'),
+        ...rw.bonusMsgs.map((m) => h('p', { className: 'iz-sub', style: 'text-align:center' }, m)),
+        rec.top?.length ? h('div', { className: 'card gm-top' }, h('p', { className: 'kicker' }, 'Tes meilleurs scores'), h('ol', {}, rec.top.map((v) => h('li', { className: v === st.score ? 'me' : '' }, h('b', {}, String(v)), ' points')))) : null,
+        missed.length ? h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'À retravailler (elles reviendront)'), h('ul', { className: 'gm-miss' }, missed.map((c) => h('li', {}, h('b', {}, c.q), h('p', {}, 'Réponse : ' + c.good))))) : null,
+        h('button', { className: 'iz-cta', onclick: () => replay(deck) }, icoEl('play', 16, 0), win ? 'Rejouer' : 'Réessayer'),
+        h('button', { className: 'btn ghost', onclick: () => pickLesson(g, gmBack(deck)) }, 'Changer de leçon'),
+        h('button', { className: 'btn ghost', onclick: () => universePage() }, 'Changer de jeu')))
+      gmSay([win ? (stars === 3 ? 'Victoire parfaite !' : 'Victoire !') : 'Mission échouée. Tu peux réessayer, tu vas y arriver.'])
+    },
+  }
+}
+// écran d'accueil d'un jeu (histoire, progression, règles)
+function vjIntro(id, deck, { story, prog, rules, go }) {
+  const g = gmGame(id), wrap = h('div', { className: 'gm vj-introwrap gm-' + id })
+  const close = () => { wrap.remove(); document.body.classList.remove('gm-on') }
+  wrap.append(h('div', { className: 'gm-intro' },
+    h('button', { className: 'gm-x gm-intro-x', 'aria-label': 'Retour', onclick: () => { close(); pickLesson(g, gmBack(deck)) } }, icoEl('left', 18, 2.8)),
+    h('div', { className: 'gm-intro-img' }, h('img', { src: g.img, alt: '' })),
+    h('h1', {}, g.name), h('p', { className: 'gm-intro-sub' }, `Avec ta leçon : ${deck.t}`),
+    story && h('div', { className: 'vj-story' }, story),
+    prog || null,
+    h('ul', { className: 'gm-rules' }, ...(rules || []).map((r) => h('li', {}, r))),
+    h('button', { className: 'iz-cta', onclick: () => { try { unlockAudio() } catch {} close(); go() } }, icoEl('play', 16, 0), 'C’est parti')))
+  document.body.append(wrap); document.body.classList.add('gm-on'); wrap.id = 'gm'
+  wrap.__test = { close, start: () => { close(); go() } }
+}
+// petit utilitaire : couper un texte en lignes pour le canvas
+function vjWrap(ctx, t, maxW) { const words = String(t).split(/\s+/), out = []; let cur = ''; for (const w of words) { const s = cur ? cur + ' ' + w : w; if (ctx.measureText(s).width > maxW && cur) { out.push(cur); cur = w } else cur = s } if (cur) out.push(cur); return out }
+const vjRound = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath() }
+
+// ═════════ MIND BREAKERS · tir spatial ═════════
+// Histoire : une pluie d'astéroïdes fonce sur la planète École. Chaque astéroïde porte une réponse :
+// il faut détruire le bon (3 tirs), esquiver les débris, survivre avec 3 vies et battre le vaisseau-mère.
+const MB_SHIPS = [['Éclair', '#2fb4ff', 0], ['Comète', '#ff7bb8', 2], ['Phénix', '#ffb03a', 4], ['Nova', '#5fe39b', 6], ['Spectre', '#c79bff', 8]]
+const MBS = () => (GU().mb = GU().mb || { sector: 1, ship: 0, wins: 0 })
+function mbGame(deck) {
+  const m = MBS(), unlocked = MB_SHIPS.filter((s) => m.sector - 1 >= s[2])
+  vjIntro('mind', deck, {
+    story: 'Alerte ! Une pluie d’astéroïdes fonce sur la planète École. Chacun porte une réponse : seuls les tirs sur la bonne réponse peuvent les briser. Si un mauvais astéroïde explose, ses débris foncent sur toi.',
+    prog: h('div', { className: 'vj-prog' }, h('b', {}, `Secteur ${m.sector}`), h('small', {}, `${m.wins} victoires · plus tu avances, plus ça va vite`),
+      h('div', { className: 'vj-ships' }, MB_SHIPS.map((s, i) => { const ok = unlocked.includes(s); return h('button', { className: 'vj-ship' + (m.ship === i ? ' on' : '') + (ok ? '' : ' lock'), style: `--c:${s[1]}`, onclick: (e) => { if (!ok) return guToast(`Débloqué au secteur ${s[2] + 1}`); m.ship = i; store(); e.currentTarget.parentNode.querySelectorAll('.vj-ship').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on') } }, h('i'), h('small', {}, ok ? s[0] : `Secteur ${s[2] + 1}`)) }))),
+    rules: ['Glisse le doigt pour piloter : ton vaisseau tire tout seul.', 'Tire sur l’astéroïde de la BONNE réponse (3 tirs). Esquive les débris et les cailloux.', '3 vies. Les bonus : bouclier et triple tir. À la fin : le vaisseau-mère.', 'Pour passer au secteur suivant : au moins 6 bonnes réponses sur 8 du premier coup.'],
+    go: () => mbPlay(deck),
+  })
+}
+function mbPlay(deck) {
+  stopVoice(); document.getElementById('gm')?.remove()
+  const core = vjCore(deck, 'mind'); if (!core.gates.length) return guToast('Pas assez de questions dans cette leçon.')
+  const m = MBS(), ship = MB_SHIPS[m.ship] || MB_SHIPS[0], speed = 1 + (m.sector - 1) * .12
+  const wrap = h('div', { id: 'gm', className: 'gm vj-mind' }), cv = h('canvas'), ctx = cv.getContext('2d')
+  const hud = h('div', { className: 'gm-hud' }, h('button', { className: 'gm-x', 'aria-label': 'Quitter', onclick: () => quit() }, icoEl('x', 16, 3)), h('div', { className: 'gm-prog' }), h('b', { className: 'gm-score' }, '0'))
+  const qbox = h('div', { className: 'vj-q' }), help = h('div', { className: 'gm-help vj-help', hidden: true })
+  wrap.append(cv, hud, qbox, help); document.body.append(wrap); document.body.classList.add('gm-on')
+  let W = 0, H = 0, dpr = 1
+  const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px' }
+  fit(); addEventListener('resize', fit)
+  const P = { x: W / 2, y: H - 120, tx: W / 2, lives: 3, inv: 0, shield: 0, triple: 0 }
+  let bullets = [], rocks = [], asts = [], parts = [], pows = [], stars = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7 }))
+  let gate = null, tries = 0, alive = true, last = performance.now(), fireT = 0, rockT = 2, boss = null, phase = 'play', shake = 0, msgT = 0, msg = ''
+  const prog = hud.children[1], scoreEl = hud.children[2]
+  const drawProg = () => prog.replaceChildren(...core.gates.map((_, i) => h('i', { className: i < core.st.done ? 'ok' : i === core.st.done ? 'cur' : '' })))
+  const setScore = (v) => { core.st.score = v; scoreEl.textContent = String(v) }
+  const flash = (t) => { msg = t; msgT = 1.4 }
+  const boom = (x, y, col, n = 18, sp = 220) => { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 40 + Math.random() * sp; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .6 + Math.random() * .5, col, r: 2 + Math.random() * 3 }) } }
+  // les commandes : le doigt (ou la souris) donne la position du vaisseau
+  const move = (e) => { const t = e.touches ? e.touches[0] : e; if (t) P.tx = Math.max(24, Math.min(W - 24, t.clientX)) }
+  cv.addEventListener('pointerdown', move); cv.addEventListener('pointermove', move); cv.addEventListener('touchmove', (e) => { e.preventDefault(); move(e) }, { passive: false })
+  const key = (e) => { if (e.key === 'ArrowLeft') P.tx = Math.max(24, P.tx - 40); if (e.key === 'ArrowRight') P.tx = Math.min(W - 24, P.tx + 40) }; addEventListener('keydown', key)
+  function showQ() {
+    let fig = null; try { fig = gate.d ? drawEl(gate.d) : null } catch {}
+    qbox.replaceChildren(h('p', { className: 'gm-k' }, boss ? 'VAISSEAU-MÈRE · dernière question' : `Vague ${core.st.done + 1} sur ${core.st.total} · secteur ${m.sector}`), h('div', { className: 'gm-qt' }, gate.q), ...(fig ? [h('div', { className: 'gm-fig' }, fig)] : []))
+    gmSay(gate.q)
+  }
+  function spawnWave() {
+    help.hidden = true; tries = 0; drawProg()
+    gate = core.next()
+    if (!gate) return startBoss()
+    showQ()
+    const n = gate.opts.length, top = qbox.getBoundingClientRect().bottom + 10
+    asts = gate.opts.map((o, k) => { ctx.font = '800 14px Plus Jakarta Sans, Nunito, sans-serif'; const r = Math.max(42, Math.min(62, (W - 30) / n / 2 - 6)); return { txt: o, good: o === gate.good, x: (k + .5) * W / n, y: top - 120 - k * 30, r, hp: 3, vy: (22 + Math.random() * 8) * speed, rot: Math.random() * 6, lines: null, hit: 0, ph: Math.random() * 6 } })
+  }
+  function startBoss() {
+    // le boss : une question ratée (ou la dernière) revient sur le vaisseau-mère
+    const pool = core.gates.filter((g) => core.again.has(g.id)); const g = pool.length ? pick(pool) : pick(core.gates)
+    gate = { ...g, opts: shuffle(g.opts) }; tries = 0; boss = { x: W / 2, y: -140, hp: 4, max: 4, t: 0 }
+    flash('Le vaisseau-mère arrive !'); showQ(); gmSfx('horn')
+    const n = gate.opts.length
+    asts = gate.opts.map((o, k) => ({ txt: o, good: o === gate.good, x: (k + .5) * W / n, y: 0, r: 40, hp: 4, vy: 0, rot: 0, boss: true, hit: 0, ph: k }))
+  }
+  function hurt() {
+    if (P.inv > 0) return
+    if (P.shield > 0) { P.shield = 0; boom(P.x, P.y, '#8ee8ff', 14); flash('Bouclier détruit'); P.inv = 1; return }
+    P.lives--; P.inv = 1.8; shake = .5; gmBuzz([60, 40, 60]); gmSfx('crash'); boom(P.x, P.y, '#ff4a1c', 24)
+    if (P.lives <= 0) { phase = 'dead'; flash('Vaisseau détruit…'); setTimeout(() => finish(false), 1600) }
+  }
+  function astDestroyed(a) {
+    boom(a.x, a.y, a.good ? '#ffe08a' : '#ff7bb8', 30, 300); gmSfx('crash'); shake = .25
+    if (a.good) {
+      const ok1 = tries === 0; core.right(gate, ok1)
+      const pts = (ok1 ? 150 : 60) * Math.max(1, core.st.combo); setScore(core.st.score + pts); flash(ok1 ? (core.st.combo >= 3 ? `Combo x${core.st.combo} ! +${pts}` : `+${pts}`) : `+${pts}`)
+      gmSfx('good'); gmBuzz(40)
+      for (const o of asts) if (o !== a) boom(o.x, o.y, '#9aa5b1', 10, 120)
+      asts = []
+      if (boss) { boss.hp = 0; boom(boss.x, boss.y, '#ffe08a', 80, 420); setTimeout(() => finish(true), 1300); phase = 'won'; return }
+      if (Math.random() < .35) pows.push({ x: a.x, y: a.y, t: Math.random() < .5 ? 'shield' : 'triple', vy: 70 })
+      setTimeout(() => { if (alive && phase === 'play') spawnWave() }, 900)
+    } else {
+      tries++; core.wrong(gate); gmSfx('bad')
+      for (let i = 0; i < 6; i++) { const ang = Math.atan2(P.y - a.y, P.x - a.x) + (Math.random() - .5) * .9; rocks.push({ x: a.x, y: a.y, vx: Math.cos(ang) * 170 * speed, vy: Math.sin(ang) * 170 * speed, r: 7 + Math.random() * 6, frag: true }) }
+      asts = asts.filter((o) => o !== a)
+      const left = asts.length
+      if (tries >= 2 || left <= 1) { help.replaceChildren(h('b', {}, 'L’explication'), h('p', {}, `La bonne réponse : « ${gate.good} ». ${gate.why || ''}`)); gmSay([`La bonne réponse, c’est ${gate.good}.`, gate.why || '']) }
+      else { const tip = gate.why ? gate.why.split(/(?<=[.!?])\s/)[0].replace(new RegExp(String(gate.good).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '…') : ''; help.replaceChildren(h('b', {}, 'Mauvaise cible !'), h('p', {}, tip ? 'Indice : ' + tip : 'Relis bien la question.')) }
+      help.hidden = false
+    }
+  }
+  function step(dt) {
+    if (phase === 'dead') { parts.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt }); parts = parts.filter((p) => p.t > 0); return }
+    P.x += (P.tx - P.x) * Math.min(1, dt * 12); P.inv = Math.max(0, P.inv - dt); P.triple = Math.max(0, P.triple - dt); shake = Math.max(0, shake - dt); msgT = Math.max(0, msgT - dt)
+    for (const s of stars) { s.y += dt * .08 * s.z * speed; if (s.y > 1) { s.y = 0; s.x = Math.random() } }
+    fireT -= dt
+    if (fireT <= 0 && phase === 'play') { fireT = .22; const xs = P.triple > 0 ? [-14, 0, 14] : [0]; for (const dx of xs) bullets.push({ x: P.x + dx, y: P.y - 26, vx: dx * 4, vy: -620 }); gmSfx('step') }
+    bullets.forEach((b) => { b.x += b.vx * dt; b.y += b.vy * dt }); bullets = bullets.filter((b) => b.y > -20)
+    // cailloux : à esquiver (ou à détruire pour des points)
+    rockT -= dt
+    if (rockT <= 0 && phase === 'play' && !boss) { rockT = Math.max(.7, 2.4 - core.st.done * .15) / speed; rocks.push({ x: 20 + Math.random() * (W - 40), y: -20, vx: (Math.random() - .5) * 40, vy: (90 + Math.random() * 60) * speed, r: 9 + Math.random() * 9 }) }
+    rocks.forEach((r) => { r.x += r.vx * dt; r.y += r.vy * dt }); rocks = rocks.filter((r) => r.y < H + 30 && r.x > -30 && r.x < W + 30)
+    const qb = qbox.getBoundingClientRect().bottom
+    for (const a of asts) {
+      a.ph += dt; a.rot += dt * .5
+      if (a.boss && boss) { const k = asts.indexOf(a), n = asts.length; a.x = boss.x + (k - (n - 1) / 2) * Math.min(110, W / n - 8); a.y = boss.y + 70 + Math.sin(a.ph * 2) * 6 }
+      else { const target = qb + a.r + 10; if (a.y < target) a.y += Math.max(a.vy, (target - a.y) * 3) * dt; else a.y += a.vy * dt * .35; a.x += Math.sin(a.ph * 1.3) * 18 * dt }
+      a.hit = Math.max(0, a.hit - dt * 4)
+      if (a.y > H - 60 && !a.boss) {   // l'astéroïde passe : si c'était le bon, c'est une erreur
+        if (a.good) { tries = 2; core.wrong(gate); boom(a.x, H - 40, '#ff4a1c', 30); hurt(); asts = []; help.replaceChildren(h('b', {}, 'Raté, il est passé !'), h('p', {}, `La bonne réponse était « ${gate.good} ». ${gate.why || ''}`)); help.hidden = false
+          const keep = gate; core.right(keep, false); setTimeout(() => { if (alive && phase === 'play') spawnWave() }, 2200) }
+        else asts = asts.filter((o) => o !== a)
+      }
+    }
+    if (boss) { boss.t += dt; const ty = qb + 70; boss.y += (ty - boss.y) * Math.min(1, dt * 1.5); boss.x = W / 2 + Math.sin(boss.t * .7) * (W * .18)
+      if (phase === 'play' && Math.random() < dt * .9 * speed) rocks.push({ x: boss.x + (Math.random() - .5) * 120, y: boss.y + 40, vx: (P.x - boss.x) * .3, vy: 160 * speed, r: 8, frag: true }) }
+    // collisions tirs → astéroïdes / cailloux
+    for (const b of bullets) {
+      for (const a of asts) if (Math.hypot(b.x - a.x, b.y - a.y) < a.r) { b.y = -99; a.hp--; a.hit = 1; if (a.boss && a.good && boss) boss.hp = a.hp; setScore(core.st.score + 5); if (a.hp <= 0) { astDestroyed(a); break } }
+      for (const r of rocks) if (Math.hypot(b.x - r.x, b.y - r.y) < r.r + 4) { b.y = -99; boom(r.x, r.y, '#9aa5b1', 6); r.y = H + 99; setScore(core.st.score + 10) }
+    }
+    // collisions vaisseau
+    for (const r of rocks) if (Math.hypot(P.x - r.x, P.y - r.y) < r.r + 16) { r.y = H + 99; hurt() }
+    for (const p of pows) { p.y += p.vy * dt; if (Math.hypot(P.x - p.x, P.y - p.y) < 30) { p.y = H + 99; if (p.t === 'shield') { P.shield = 1; flash('Bouclier !') } else { P.triple = 8; flash('Triple tir !') } gmSfx('drop') } }
+    pows = pows.filter((p) => p.y < H + 20)
+    parts.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97; p.t -= dt }); parts = parts.filter((p) => p.t > 0)
+  }
+  function draw(t) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const sx = shake ? (Math.random() - .5) * 10 * shake : 0, sy = shake ? (Math.random() - .5) * 10 * shake : 0
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0820'); g.addColorStop(1, ['#1d1450', '#0e2a4a', '#3a1030', '#103a2a'][(m.sector - 1) % 4]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    ctx.translate(sx, sy)
+    for (const s of stars) { ctx.fillStyle = `rgba(255,255,255,${s.z})`; ctx.fillRect(s.x * W, s.y * H, s.z * 2, s.z * 2) }
+    // vaisseau-mère
+    if (boss && boss.hp > 0) { ctx.save(); ctx.translate(boss.x, boss.y); ctx.fillStyle = '#3b2a7a'; ctx.beginPath(); ctx.ellipse(0, 0, 130, 46, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c79bff'; ctx.beginPath(); ctx.ellipse(0, -18, 60, 30, 0, Math.PI, 0); ctx.fill()
+      for (let i = -3; i <= 3; i++) { ctx.fillStyle = (Math.floor(t * 4) + i) % 2 ? '#ffe08a' : '#ff3ea5'; ctx.beginPath(); ctx.arc(i * 34, 14, 5, 0, 7); ctx.fill() } ctx.restore() }
+    // astéroïdes-réponses
+    for (const a of asts) {
+      ctx.save(); ctx.translate(a.x, a.y)
+      ctx.save(); ctx.rotate(a.rot); ctx.fillStyle = a.hit ? '#fff' : '#5b4a8a'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const ang = i / 10 * 7, rr = a.r * (.86 + .14 * Math.sin(i * 2.7)); ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr) } ctx.closePath(); ctx.fill()
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(-a.r * .3, -a.r * .2, a.r * .2, 0, 7); ctx.arc(a.r * .35, a.r * .3, a.r * .14, 0, 7); ctx.fill(); ctx.restore()
+      ctx.strokeStyle = 'rgba(255,224,138,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, a.r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * a.hp / (a.boss ? 4 : 3)); ctx.stroke()
+      ctx.fillStyle = '#fff'; let fs = 15; ctx.font = `800 ${fs}px Plus Jakarta Sans, Nunito, sans-serif`
+      let lines = vjWrap(ctx, a.txt, a.r * 1.6); while ((lines.length > 3 || lines.some((l) => ctx.measureText(l).width > a.r * 1.75)) && fs > 9) { fs--; ctx.font = `800 ${fs}px Plus Jakarta Sans, Nunito, sans-serif`; lines = vjWrap(ctx, a.txt, a.r * 1.6) }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; lines.forEach((l, i) => { ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(12,8,32,.8)'; const y = (i - (lines.length - 1) / 2) * fs * 1.1; ctx.strokeText(l, 0, y); ctx.fillText(l, 0, y) })
+      ctx.restore()
+    }
+    for (const r of rocks) { ctx.fillStyle = r.frag ? '#ff7bb8' : '#9aa5b1'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.fill() }
+    for (const p of pows) { ctx.fillStyle = p.t === 'shield' ? '#8ee8ff' : '#ffe08a'; ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#0b0820'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.t === 'shield' ? 'B' : '3', p.x, p.y + 1) }
+    ctx.fillStyle = '#ffe08a'; for (const b of bullets) ctx.fillRect(b.x - 2, b.y - 8, 4, 14)
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.t); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill() } ctx.globalAlpha = 1
+    // le vaisseau
+    if (phase !== 'dead' && !(P.inv > 0 && Math.floor(t * 12) % 2)) {
+      ctx.save(); ctx.translate(P.x, P.y)
+      ctx.fillStyle = 'rgba(255,170,60,.8)'; ctx.beginPath(); ctx.moveTo(-8, 18); ctx.lineTo(0, 30 + Math.random() * 10); ctx.lineTo(8, 18); ctx.fill()
+      ctx.fillStyle = ship[1]; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(20, 18); ctx.lineTo(0, 10); ctx.lineTo(-20, 18); ctx.closePath(); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -4, 6, 10, 0, 0, 7); ctx.fill()
+      if (P.shield) { ctx.strokeStyle = 'rgba(142,232,255,.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 32, 0, 7); ctx.stroke() }
+      ctx.restore()
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    // vies et message
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < P.lives ? '#ff7bb8' : 'rgba(255,255,255,.2)'; ctx.beginPath(); const x = 22 + i * 24, y = H - 26; ctx.moveTo(x, y + 6); ctx.bezierCurveTo(x - 12, y - 4, x - 6, y - 14, x, y - 6); ctx.bezierCurveTo(x + 6, y - 14, x + 12, y - 4, x, y + 6); ctx.fill() }
+    if (boss) { ctx.fillStyle = 'rgba(255,255,255,.15)'; vjRound(ctx, W - 130, H - 34, 110, 12, 6); ctx.fill(); ctx.fillStyle = '#ff3ea5'; vjRound(ctx, W - 130, H - 34, 110 * Math.max(0, boss.hp) / boss.max, 12, 6); ctx.fill() }
+    if (msgT > 0) { ctx.globalAlpha = Math.min(1, msgT * 2); ctx.font = '800 22px Plus Jakarta Sans, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(11,8,32,.85)'; ctx.strokeText(msg, W / 2, H * .62); ctx.fillStyle = '#ffe08a'; ctx.fillText(msg, W / 2, H * .62); ctx.globalAlpha = 1 }
+  }
+  function loop(now) { if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); draw(now / 1000); requestAnimationFrame(loop) }
+  function cleanup() { alive = false; musicStop(); stopVoice(); removeEventListener('resize', fit); removeEventListener('keydown', key); wrap.remove(); document.body.classList.remove('gm-on') }
+  function quit() { cleanup(); pickLesson(gmGame('mind'), gmBack(deck)) }
+  function finish(win) {
+    cleanup()
+    const ok = win && core.st.first >= Math.ceil(core.st.total * .75)
+    if (win) { m.wins++; if (ok) m.sector++; store() }
+    const newShip = ok && MB_SHIPS.find((s) => s[2] === m.sector - 1)
+    core.end({ win, title: win ? (core.st.first === core.st.total ? 'Planète sauvée, sans faute !' : 'Planète sauvée !') : 'Vaisseau détruit…',
+      sub: win ? undefined : `Tu as tenu ${core.st.done} vagues sur ${core.st.total}. Réessaie : les questions ratées reviennent.`,
+      unlock: win ? (ok ? { ok: true, t: `Secteur ${m.sector} débloqué !`, s: newShip ? `Nouveau vaisseau : ${newShip[0]}` : 'Les astéroïdes y vont plus vite.' } : { ok: false, need: `Il faut au moins ${Math.ceil(core.st.total * .75)} bonnes réponses du premier coup (tu en as ${core.st.first}).` }) : null,
+      again: (d) => mbPlay(d) })
+  }
+  wrap.__test = { close: cleanup, st: () => ({ ...core.st, lives: P.lives, asts: asts.length, boss: !!boss, phase }),
+    win: () => { const a = asts.find((x) => x.good); if (a) { a.hp = 1; bullets.push({ x: a.x, y: a.y + 2, vx: 0, vy: -1 }) } },
+    bad: () => { const a = asts.find((x) => !x.good); if (a) { a.hp = 1; bullets.push({ x: a.x, y: a.y + 2, vx: 0, vy: -1 }) } },
+    god: () => { P.lives = 99 } }
+  drawProg(); musicStart(); spawnWave(); requestAnimationFrame(loop)
+}
+const _g3 = gmGame('mind'); if (_g3) _g3.open = (d) => mbGame(d)
