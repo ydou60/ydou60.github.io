@@ -3329,3 +3329,7 @@ body.gm-on #app, body.gm-on .iz-nav { display: none; }
 .vj-unlock.no { background: #f1f4f4; } .vj-unlock.no b { color: var(--mint); }
 .gm-end.lost h1 { color: #c2410c; }
 .gm-intro-img { flex: none; }
+.vj-dash { position: absolute; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 5; width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6c8, #ffd25a 55%, #e8a800); color: #14123a; font: 800 14px var(--body); box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+.vj-dash.cd { filter: grayscale(1); opacity: .5; }
+.vj-nexus .vj-help { bottom: 104px; }
+.vj-map { margin-top: 10px; }

@@ -246,3 +246,160 @@ function mbPlay(deck) {
   drawProg(); musicStart(); spawnWave(); requestAnimationFrame(loop)
 }
 const _g3 = gmGame('mind'); if (_g3) _g3.open = (d) => mbGame(d)
+
+// ═════════ NEXUS · l'arène des ombres ═════════
+// Histoire : les ombres ont volé les cristaux du Nexus. Dans chaque monde, attrape le cristal de la bonne réponse
+// en esquivant les ombres qui te poursuivent. 3 vies, un sprint, un gardien à la fin. Gagne avec 6/8 pour libérer le monde.
+const NXW = [['Le monde des cristaux', '#7b5cff', '#140b3a'], ['La forêt lumineuse', '#2fcf7f', '#062a1c'], ['Le désert d’or', '#ffb03a', '#3a1c05'], ['L’océan des étoiles', '#2fb4ff', '#04223a'],
+  ['Les volcans', '#ff5a2c', '#2e0a04'], ['La cité des nuages', '#c79bff', '#24123f'], ['Les glaces éternelles', '#8ee8ff', '#0b2c3a'], ['Le cœur du Nexus', '#ffe08a', '#2a1f05']]
+const NXS = () => (GU().nx2 = GU().nx2 || { world: 0, wins: 0, trail: 0 })
+function nxGame(deck) {
+  const s = NXS(), w = NXW[Math.min(7, s.world)]
+  vjIntro('nexus', deck, {
+    story: `Les ombres ont volé les cristaux du Nexus et les mondes s’éteignent un à un. Te voici dans « ${w[0]} ». Attrape le cristal de la bonne réponse… mais attention : les ombres te poursuivent, et chaque mauvais cristal en réveille une de plus.`,
+    prog: h('div', { className: 'vj-prog' }, h('b', {}, `Monde ${Math.min(8, s.world + 1)} sur 8`), h('small', {}, s.world >= 8 ? 'Tous les mondes sont libérés ! Rejoue pour ton record.' : `${s.wins} victoires · libère ce monde pour passer au suivant`),
+      h('div', { className: 'nx-map vj-map' }, NXW.map((x, i) => h('span', { className: i < s.world ? 'done' : i === s.world ? 'cur' : '', style: `--c:${x[1]}` }, h('b', {}, i < s.world ? '✓' : String(i + 1)), h('small', {}, x[0]))))),
+    rules: ['Garde le doigt sur l’écran : ton héros va là où tu touches.', 'Attrape le cristal de la BONNE réponse. Un mauvais cristal réveille une ombre de plus.', 'Touche le bouton Sprint pour filer (il se recharge). 3 vies. Ramasse les gemmes pour des points.', 'Pour libérer le monde : au moins 6 bonnes réponses sur 8 du premier coup.'],
+    go: () => nxPlay(deck),
+  })
+}
+function nxPlay(deck) {
+  stopVoice(); document.getElementById('gm')?.remove()
+  const core = vjCore(deck, 'nexus'); if (!core.gates.length) return guToast('Pas assez de questions dans cette leçon.')
+  const s = NXS(), wi = Math.min(7, s.world), w = NXW[wi], hard = 1 + wi * .08
+  const wrap = h('div', { id: 'gm', className: 'gm vj-mind vj-nexus' }), cv = h('canvas'), ctx = cv.getContext('2d')
+  const hud = h('div', { className: 'gm-hud' }, h('button', { className: 'gm-x', 'aria-label': 'Quitter', onclick: () => quit() }, icoEl('x', 16, 3)), h('div', { className: 'gm-prog' }), h('b', { className: 'gm-score' }, '0'))
+  const qbox = h('div', { className: 'vj-q' }), help = h('div', { className: 'gm-help vj-help', hidden: true })
+  const dashBtn = h('button', { className: 'vj-dash', onpointerdown: (e) => { e.stopPropagation(); dash() } }, 'Sprint')
+  wrap.append(cv, hud, qbox, help, dashBtn); document.body.append(wrap); document.body.classList.add('gm-on')
+  let W = 0, H = 0, dpr = 1, top = 160
+  const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px' }
+  fit(); addEventListener('resize', fit)
+  const P = { x: W / 2, y: H * .7, tx: W / 2, ty: H * .7, lives: 3, inv: 0, dash: 0, cd: 0, trail: [] }
+  let crys = [], foes = [], gems = [], parts = [], gate = null, tries = 0, alive = true, last = performance.now(), phase = 'play', stun = 0, msg = '', msgT = 0, shake = 0, gemT = 2, guard = false
+  const prog = hud.children[1], scoreEl = hud.children[2]
+  const drawProg = () => prog.replaceChildren(...core.gates.map((_, i) => h('i', { className: i < core.st.done ? 'ok' : i === core.st.done ? 'cur' : '' })))
+  const setScore = (v) => { core.st.score = v; scoreEl.textContent = String(v) }
+  const flash = (t) => { msg = t; msgT = 1.4 }
+  const boom = (x, y, col, n = 18, sp = 220) => { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 40 + Math.random() * sp; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .5 + Math.random() * .5, col, r: 2 + Math.random() * 3 }) } }
+  const target = (e) => { const t = e.touches ? e.touches[0] : e; if (!t) return; P.tx = Math.max(16, Math.min(W - 16, t.clientX)); P.ty = Math.max(top + 16, Math.min(H - 16, t.clientY)) }
+  let lastTap = 0
+  cv.addEventListener('pointerdown', (e) => { target(e); const n = performance.now(); if (n - lastTap < 280) dash(); lastTap = n })
+  cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') target(e) })
+  cv.addEventListener('touchmove', (e) => { e.preventDefault(); target(e) }, { passive: false })
+  function dash() { if (P.cd > 0 || phase !== 'play') return; P.dash = .55; P.cd = 3.5; gmSfx('swoosh'); dashBtn.classList.add('cd') }
+  const free = (r) => { for (let k = 0; k < 40; k++) { const x = 72 + Math.random() * (W - 144), y = top + 46 + Math.random() * (H - top - 150); if (Math.hypot(x - P.x, y - P.y) > 130 && crys.every((c) => Math.hypot(c.x - x, c.y - y) > r * 2.4)) return { x, y } } return { x: W / 2, y: (top + H) / 2 } }
+  function showQ() {
+    let fig = null; try { fig = gate.d ? drawEl(gate.d) : null } catch {}
+    qbox.replaceChildren(h('p', { className: 'gm-k' }, guard ? `LE GARDIEN · ${w[0]}` : `Cristal ${core.st.done + 1} sur ${core.st.total} · ${w[0]}`), h('div', { className: 'gm-qt' }, gate.q), ...(fig ? [h('div', { className: 'gm-fig' }, fig)] : []))
+    top = qbox.getBoundingClientRect().bottom + 6
+    gmSay(gate.q)
+  }
+  function wave() {
+    help.hidden = true; tries = 0; drawProg()
+    gate = core.next()
+    if (!gate && !guard) { guard = true; const pool = core.gates.filter((g) => core.again.has(g.id)); const g = pool.length ? pick(pool) : pick(core.gates); gate = { ...g, opts: shuffle(g.opts) }; flash('Le Gardien des ombres arrive !'); gmSfx('horn') }
+    if (!gate) return finish(true)
+    showQ(); crys = []
+    for (const o of gate.opts) { const p = free(44); crys.push({ txt: o, good: o === gate.good, x: p.x, y: p.y, r: 40, ph: Math.random() * 6, orbit: guard ? Math.random() * 6 : null }) }
+    const n = Math.min(7, 1 + Math.floor(core.st.done / 2) + Math.floor(wi / 2)) + (guard ? 0 : 0)
+    while (foes.length < n) foes.push(spawnFoe())
+    if (guard && !foes.some((f) => f.big)) foes.push({ ...spawnFoe(), big: true, r: 34, sp: 70 * hard })
+  }
+  function spawnFoe() { const side = Math.floor(Math.random() * 4), x = side === 0 ? -20 : side === 1 ? W + 20 : Math.random() * W, y = side === 2 ? top : side === 3 ? H + 20 : top + Math.random() * (H - top); return { x, y, r: 16, sp: (48 + Math.random() * 22) * hard, ph: Math.random() * 6 } }
+  function hurt(f) {
+    if (P.inv > 0) return
+    P.lives--; P.inv = 1.6; shake = .4; gmBuzz([60, 40, 60]); gmSfx('crash'); boom(P.x, P.y, '#ff4a1c', 20)
+    if (f) { const a = Math.atan2(f.y - P.y, f.x - P.x); f.x += Math.cos(a) * 90; f.y += Math.sin(a) * 90 }
+    if (P.lives <= 0) { phase = 'dead'; flash('Les ombres t’ont eu…'); setTimeout(() => finish(false), 1500) }
+  }
+  function take(c) {
+    if (c.good) {
+      const ok1 = tries === 0; if (!guard) core.right(gate, ok1); else if (ok1) { core.st.combo++; core.st.best = Math.max(core.st.best, core.st.combo) }
+      const pts = (ok1 ? 150 : 60) * Math.max(1, core.st.combo) * (guard ? 2 : 1); setScore(core.st.score + pts)
+      boom(c.x, c.y, w[1], 40, 320); gmSfx('good'); gmBuzz(40); flash(guard ? 'Le Gardien est vaincu !' : core.st.combo >= 3 ? `Combo x${core.st.combo} ! +${pts}` : `+${pts}`)
+      crys = []; stun = 1.6; for (const f of foes) { const a = Math.atan2(f.y - P.y, f.x - P.x); f.x += Math.cos(a) * 140; f.y += Math.sin(a) * 140 }
+      if (guard) { foes = foes.filter((f) => !f.big); phase = 'won'; setTimeout(() => finish(true), 1300); return }
+      setTimeout(() => { if (alive && phase === 'play') wave() }, 900)
+    } else {
+      tries++; core.wrong(gate); gmSfx('bad'); boom(c.x, c.y, '#9aa5b1', 16); crys = crys.filter((x) => x !== c)
+      foes.push({ ...spawnFoe(), x: c.x, y: c.y, sp: 60 * hard })
+      if (tries >= 2 || crys.length <= 1) { help.replaceChildren(h('b', {}, 'L’explication'), h('p', {}, `La bonne réponse : « ${gate.good} ». ${gate.why || ''}`)); gmSay([`La bonne réponse, c’est ${gate.good}.`, gate.why || '']) }
+      else { const tip = gate.why ? gate.why.split(/(?<=[.!?])\s/)[0].replace(new RegExp(String(gate.good).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '…') : ''; help.replaceChildren(h('b', {}, 'Mauvais cristal : une ombre se réveille !'), h('p', {}, tip ? 'Indice : ' + tip : 'Relis bien la question.')) }
+      help.hidden = false
+    }
+  }
+  function step(dt) {
+    parts.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .96; p.vy *= .96; p.t -= dt }); parts = parts.filter((p) => p.t > 0)
+    if (phase === 'dead') return
+    P.inv = Math.max(0, P.inv - dt); P.dash = Math.max(0, P.dash - dt); P.cd = Math.max(0, P.cd - dt); if (P.cd <= 0) dashBtn.classList.remove('cd')
+    stun = Math.max(0, stun - dt); msgT = Math.max(0, msgT - dt); shake = Math.max(0, shake - dt)
+    const sp = (P.dash > 0 ? 520 : 230), dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy)
+    if (d > 2) { const k = Math.min(1, sp * dt / d); P.x += dx * k; P.y += dy * k }
+    P.trail.push([P.x, P.y]); if (P.trail.length > 14) P.trail.shift()
+    for (const f of foes) {
+      f.ph += dt
+      if (stun > 0) { f.x += Math.sin(f.ph * 3) * 20 * dt; continue }
+      const a = Math.atan2(P.y - f.y, P.x - f.x) + Math.sin(f.ph * 1.7) * .5; f.x += Math.cos(a) * f.sp * dt; f.y += Math.sin(a) * f.sp * dt
+      f.y = Math.max(top, f.y)
+      if (Math.hypot(f.x - P.x, f.y - P.y) < f.r + 14 && phase === 'play') hurt(f)
+    }
+    for (const c of crys) { c.ph += dt; if (c.orbit != null) { c.orbit += dt * .5; c.x += Math.cos(c.orbit) * 40 * dt; c.y += Math.sin(c.orbit) * 40 * dt; c.x = Math.max(72, Math.min(W - 72, c.x)); c.y = Math.max(top + 46, Math.min(H - 110, c.y)) } }
+    for (const c of [...crys]) if (Math.hypot(c.x - P.x, c.y - P.y) < c.r + 10 && phase === 'play') take(c)
+    gemT -= dt; if (gemT <= 0 && phase === 'play') { gemT = 2.2; const p = free(20); gems.push({ x: p.x, y: p.y, t: 7 }) }
+    for (const g of gems) { g.t -= dt; if (Math.hypot(g.x - P.x, g.y - P.y) < 22) { g.t = 0; setScore(core.st.score + 20); gmSfx('drop'); boom(g.x, g.y, '#ffe08a', 8, 100) } }
+    gems = gems.filter((g) => g.t > 0)
+  }
+  function draw(t) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const g = ctx.createRadialGradient(W / 2, H * .55, 20, W / 2, H * .55, H * .8); g.addColorStop(0, w[1] + '55'); g.addColorStop(1, w[2]); ctx.fillStyle = w[2]; ctx.fillRect(0, 0, W, H); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+    if (shake) ctx.translate((Math.random() - .5) * 10 * shake, (Math.random() - .5) * 10 * shake)
+    ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1; for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, H); ctx.stroke() } for (let y = top; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
+    for (const gm of gems) { ctx.fillStyle = '#ffe08a'; ctx.save(); ctx.translate(gm.x, gm.y); ctx.rotate(t * 2); ctx.fillRect(-6, -6, 12, 12); ctx.restore() }
+    // cristaux-réponses
+    for (const c of crys) {
+      const bob = Math.sin(c.ph * 2) * 4
+      ctx.save(); ctx.translate(c.x, c.y + bob)
+      ctx.shadowColor = w[1]; ctx.shadowBlur = 22; ctx.fillStyle = w[1]; ctx.beginPath(); ctx.moveTo(0, -c.r); ctx.lineTo(c.r * .8, 0); ctx.lineTo(0, c.r); ctx.lineTo(-c.r * .8, 0); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(0, -c.r); ctx.lineTo(c.r * .8, 0); ctx.lineTo(0, -c.r * .1); ctx.closePath(); ctx.fill()
+      let fs = 14; ctx.font = `800 ${fs}px Plus Jakarta Sans, Nunito, sans-serif`; let lines = vjWrap(ctx, c.txt, 120)
+      while ((lines.length > 3 || lines.some((l) => ctx.measureText(l).width > 124)) && fs > 9) { fs--; ctx.font = `800 ${fs}px Plus Jakarta Sans, Nunito, sans-serif`; lines = vjWrap(ctx, c.txt, 120) }
+      const bw = Math.min(132, Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18), bh = lines.length * fs * 1.15 + 10
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; vjRound(ctx, -bw / 2, c.r - 6, bw, bh, 10); ctx.fill()
+      ctx.fillStyle = '#14123a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; lines.forEach((l, i) => ctx.fillText(l, 0, c.r - 6 + 5 + fs * .6 + i * fs * 1.15))
+      ctx.restore()
+    }
+    // ombres
+    for (const f of foes) {
+      ctx.save(); ctx.translate(f.x, f.y); const r = f.r * (1 + Math.sin(f.ph * 5) * .06)
+      ctx.fillStyle = stun > 0 ? 'rgba(120,120,160,.7)' : f.big ? '#3b0a3a' : '#160b26'; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); for (let i = 0; i <= 4; i++) ctx.lineTo(r - i * r / 2, r * (i % 2 ? .6 : 1)); ctx.closePath(); ctx.fill()
+      ctx.fillStyle = f.big ? '#ff3ea5' : '#ff5a5a'; ctx.beginPath(); ctx.arc(-r * .35, -r * .15, r * .16, 0, 7); ctx.arc(r * .35, -r * .15, r * .16, 0, 7); ctx.fill()
+      ctx.restore()
+    }
+    // héros + traînée
+    if (phase !== 'dead') {
+      P.trail.forEach(([x, y], i) => { ctx.globalAlpha = i / P.trail.length * .5; ctx.fillStyle = P.dash > 0 ? '#ffe08a' : w[1]; ctx.beginPath(); ctx.arc(x, y, 6 + i * .6, 0, 7); ctx.fill() }); ctx.globalAlpha = 1
+      if (!(P.inv > 0 && Math.floor(t * 12) % 2)) { ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(P.x, P.y, 14, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.fillStyle = profileColor() || '#3b30f0'; ctx.beginPath(); ctx.arc(P.x, P.y, 8, 0, 7); ctx.fill() }
+    }
+    for (const p of parts) { ctx.globalAlpha = Math.max(0, p.t * 1.5); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill() } ctx.globalAlpha = 1
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < P.lives ? '#ff7bb8' : 'rgba(255,255,255,.2)'; ctx.beginPath(); const x = 22 + i * 24, y = H - 26; ctx.moveTo(x, y + 6); ctx.bezierCurveTo(x - 12, y - 4, x - 6, y - 14, x, y - 6); ctx.bezierCurveTo(x + 6, y - 14, x + 12, y - 4, x, y + 6); ctx.fill() }
+    if (msgT > 0) { ctx.globalAlpha = Math.min(1, msgT * 2); ctx.font = '800 22px Plus Jakarta Sans, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(11,8,32,.85)'; ctx.strokeText(msg, W / 2, H * .5); ctx.fillStyle = '#ffe08a'; ctx.fillText(msg, W / 2, H * .5); ctx.globalAlpha = 1 }
+  }
+  function loop(now) { if (!alive) return; const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt); draw(now / 1000); requestAnimationFrame(loop) }
+  function cleanup() { alive = false; musicStop(); stopVoice(); removeEventListener('resize', fit); wrap.remove(); document.body.classList.remove('gm-on') }
+  function quit() { cleanup(); pickLesson(gmGame('nexus'), gmBack(deck)) }
+  function finish(win) {
+    cleanup()
+    const ok = win && core.st.first >= Math.ceil(core.st.total * .75)
+    if (win) { s.wins++; if (ok && s.world < 8) s.world++; store() }
+    core.end({ win, title: win ? (ok ? `${w[0]} est libéré !` : 'Gardien vaincu !') : 'Les ombres ont gagné…',
+      sub: win ? undefined : `Tu as repris ${core.st.done} cristaux sur ${core.st.total}. Réessaie : les questions ratées reviennent.`,
+      unlock: win ? (ok ? { ok: true, t: s.world >= 8 ? 'Le Nexus est entièrement réparé !' : `Monde suivant : ${NXW[Math.min(7, s.world)][0]}`, s: 'Les ombres y seront plus rapides.' } : { ok: false, need: `Pour libérer ce monde : au moins ${Math.ceil(core.st.total * .75)} bonnes réponses du premier coup (tu en as ${core.st.first}).` }) : null,
+      again: (d) => nxPlay(d) })
+  }
+  wrap.__test = { close: cleanup, st: () => ({ ...core.st, lives: P.lives, crys: crys.length, guard, phase }),
+    win: () => { const c = crys.find((x) => x.good); if (c) { P.x = P.tx = c.x; P.y = P.ty = c.y } }, bad: () => { const c = crys.find((x) => !x.good); if (c) { P.x = P.tx = c.x; P.y = P.ty = c.y } }, god: () => { P.lives = 99; P.inv = 5 } }
+  drawProg(); musicStart(); wave(); requestAnimationFrame(loop)
+}
+const _g4 = gmGame('nexus'); if (_g4) _g4.open = (d) => nxGame(d)
