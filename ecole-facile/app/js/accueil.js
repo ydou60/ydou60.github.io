@@ -52,6 +52,8 @@ function newMat(label) {
   const m = { id: 'm' + Date.now().toString(36), label, icon: label.slice(0, 2), color: col[0], bg: col[1], card: col[2], keys: [norm(label)] }
   list.push(m); lsSet('-matieres', list); return m
 }
+// la photo d'une leçon : la première photo de son cours, sinon son titre
+const photoQ = (c) => { for (const l of c.levels || []) for (const sc of (lessonOf(c, l)?.cours || [])) if (sc.p) return sc.p; return c.t }
 const lessonsOf = (matId) => courses().filter((c) => matOf(c).id === matId)
 const usedMats = () => { const ids = new Set(courses().map((c) => matOf(c).id)); return [...allMats(), OTHER].filter((m) => ids.has(m.id)) }
 
@@ -101,9 +103,10 @@ function home() {
   const deck = h('div', { className: 'iz-deck', onpointerdown: (e) => { x0 = e.clientX }, onpointerup: (e) => { if (x0 == null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40 && list.length > 1) go(dx < 0 ? 1 : -1) } },
     h('div', { className: 'iz-deck-hd' }, h('span', {}, 'MES CARTES · ' + (m ? m.label.toUpperCase() : '')), list.length ? h('b', {}, `${homeIdx + 1} / ${list.length}`) : null),
     c ? h('div', { className: 'iz-stack' },
-      list.length > 1 && h('div', { className: 'iz-back r', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', {}, list[(homeIdx + 1) % list.length].t)),
-      list.length > 2 && h('div', { className: 'iz-back l', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', {}, list[(homeIdx - 1 + list.length) % list.length].t)),
+      list.length > 1 && h('div', { className: 'iz-back r', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', { className: 'iz-card-ph', 'data-img': photoQ(list[(homeIdx + 1) % list.length]) }), h('span', {}, list[(homeIdx + 1) % list.length].t)),
+      list.length > 2 && h('div', { className: 'iz-back l', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', { className: 'iz-card-ph', 'data-img': photoQ(list[(homeIdx - 1 + list.length) % list.length]) }), h('span', {}, list[(homeIdx - 1 + list.length) % list.length].t)),
       h('button', { className: 'iz-card', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, onclick: () => coursePage(c), 'aria-label': 'Ouvrir ' + c.t },
+        h('span', { className: 'iz-card-ph', 'data-img': photoQ(c) }),
         h('span', { className: 'iz-foil' }),
         h('span', { className: 'iz-card-n' }, 'N° ' + (homeIdx + 1)),
         h('span', { className: 'iz-card-k' }, `${c.levels.length} étape${c.levels.length > 1 ? 's' : ''}`),
@@ -216,6 +219,7 @@ function pickLesson(g, sel) {
     h('p', { className: 'iz-step' }, h('i', {}, '2'), 'Choisis ta leçon'),
     h('div', { className: 'iz-list' }, list.map((c, i) => { const on = chosen && !chosen.err && c.id === chosen.id
       return h('button', { className: 'iz-li' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => pickLesson(g, { mat: matId, id: c.id }) },
+        h('span', { className: 'iz-li-ph', 'data-img': photoQ(c) }),
         h('span', { className: 'iz-li-n', style: on ? `background:${m.color};color:#0c1a22` : '' }, 'N° ' + (i + 1)),
         h('span', { className: 'iz-li-t' }, h('b', {}, c.t), h('small', {}, cardInfo(c).status)), h('span', { className: 'iz-tick' }, icoEl('check', 14, 3.2))) }),
       !list.length && h('p', { className: 'iz-sub' }, 'Aucune leçon dans cette matière.'),
