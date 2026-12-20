@@ -3294,3 +3294,15 @@ body.gm-on #app, body.gm-on .iz-nav { display: none; }
 .gm-opts[data-long="1"] .nx-rune { display: none; }
 .iz-foil { display: none !important; }
 .gm-intro-x { position: absolute; left: 16px; top: max(16px, env(safe-area-inset-top)); z-index: 3; background: rgba(12,26,34,.6) !important; }
+/* tous les jeux regroupés */
+.iz-allgames { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 12px; border-radius: 24px; background: linear-gradient(135deg, #3b30f0, #ff3ea5); color: #fff; text-align: left; box-shadow: 0 10px 26px rgba(59,48,240,.3); }
+.iz-allgames-imgs { display: grid; grid-template-columns: repeat(3, 34px); gap: 4px; flex: none; }
+.iz-allgames-imgs img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; border: 2px solid rgba(255,255,255,.7); }
+.iz-allgames-t { flex: 1; min-width: 0; } .iz-allgames-t b { display: block; font-size: 17px; } .iz-allgames-t small { font-size: 12px; opacity: .9; }
+.iz-top { justify-content: flex-start; gap: 10px; } .iz-top .iz-pill { margin-left: auto; }
+.iz-back2 { width: 42px; height: 42px; border-radius: 50%; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; place-items: center; color: var(--ink); flex: none; }
+.iz-allgames { padding: 9px 12px 9px 10px; gap: 10px; }
+.iz-allgames-imgs { grid-template-columns: repeat(6, 26px); gap: 3px; }
+.iz-allgames-imgs img { width: 26px; height: 26px; border-radius: 8px; }
+.iz-allgames-t b { font-size: 15px; } .iz-allgames-t small { display: none; }
+.sq-me .gu-xp b, .sq-me .gu-xp small, .gu-xp b { color: var(--ink) !important; }

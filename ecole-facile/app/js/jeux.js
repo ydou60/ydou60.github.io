@@ -108,7 +108,7 @@ function gamePage(c, l0) {
       return h('button', { className: 'outfit' + (runOutfit().id === o.id ? ' on' : '') + (ok ? '' : ' lock'), onclick: () => { if (!ok) return; save.runOutfit = o.id; store(); gamePage(c, l) } },
         h('i', { style: `background:${colr}` }), h('span', {}, o.name), h('small', {}, ok ? (runOutfit().id === o.id ? 'Portée' : 'Choisir') : `${o.need} notions`)) })))
   mount(
-    h('button', { className: 'back', onclick: () => { stopVoice(); coursePage(c) } }, '‹ ' + c.t),
+    h('button', { className: 'back', onclick: () => { stopVoice(); universePage() } }, '‹ Tous les jeux'),
     h('div', { className: 'runhead', style: `background:linear-gradient(160deg,${th.sky[0]},${th.sky[1]})` },
       h('p', { className: 'kicker', style: 'color:rgba(255,255,255,.75)' }, 'Mission Run · ' + th.name),
       h('h1', { style: 'color:#fff' }, l.t),
@@ -510,7 +510,7 @@ function squishyHome(deck) {
   const pick = (arr, cur, set) => h('div', { className: 'sq-picks' }, arr.map((o) => h('button', { className: 'sq-pick' + (cur === o.id ? ' on' : '') + (o.lv > lv ? ' lock' : ''), onclick: () => { if (o.lv > lv) return guToast(`Débloqué au niveau ${o.lv} de ton squishy.`); set(o.id); store(); squishyHome(deck) } },
     o.c ? h('i', { style: `background:radial-gradient(circle at 35% 30%,${o.c[0]},${o.c[1]} 50%,${o.c[2]})` }) : null, h('span', {}, o.name), h('small', {}, o.lv > lv ? `Niveau ${o.lv}` : cur === o.id ? 'Choisi' : 'Choisir'))))
   mount(h('div', { className: 'sq-home' },
-    h('button', { className: 'back', onclick: () => { alive = false; universePage() } }, '‹ Gaming Universe'),
+    h('button', { className: 'back', onclick: () => { alive = false; universePage() } }, '‹ Tous les jeux'),
     h('img', { className: 'sq-banner', src: 'gu/squishy.jpg', alt: 'Squishy Lab' }),
     h('div', { className: 'card sq-me' }, cv, h('p', { className: 'sq-tip' }, 'Presse-le avec ton doigt !'),
       h('div', { className: 'gu-xp' }, h('b', {}, `Squishy niveau ${lv}`), h('div', { className: 'gu-bar' }, h('i', { style: `width:${(m % 6) / 6 * 100}%` })), h('small', {}, `${m % 6} / 6 notions pour évoluer`))),

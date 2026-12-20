@@ -131,8 +131,8 @@ function home() {
       h('button', { className: 'iz-lock', 'aria-label': 'Espace parents', onclick: () => parentGate() }, icoEl('lock', 16, 2.4))),
     h('div', { className: 'iz-rings' }, mats.map((x) => ringBtn(x, x.id === m?.id, () => { homeSel = x.id; homeIdx = 0; home() })),
       h('button', { className: 'iz-ring add', onclick: () => { tab = 'ajout'; home() } }, h('span', { className: 'iz-ring-c' }, '+'), h('span', { className: 'iz-ring-l' }, 'Leçon'))),
+    h('button', { className: 'iz-allgames', onclick: () => universePage() }, h('span', { className: 'iz-allgames-imgs' }, GU_GAMES.map((g) => h('img', { src: g.img, alt: '' }))), h('span', { className: 'iz-allgames-t' }, h('b', {}, `Mes ${GU_GAMES.length} jeux`), h('small', {}, 'Tous les jeux au même endroit, avec tes leçons')), icoEl('right', 20, 2.8)),
     deck,
-    h('div', { className: 'iz-games' }, GU_GAMES.slice(0, 2).map((g) => h('button', { className: 'iz-game', style: `--c:${g.col}`, onclick: () => pickLesson(g) }, h('img', { src: g.img, alt: '' }), h('span', {}, h('b', {}, g.name), h('small', {}, g.sub))))),
     n > 0 && h('button', { className: 'iz-row', onclick: () => run({ title: 'Révision du jour', qs: shuffle(due()).slice(0, 10) }) }, icoEl('brain', 22), h('span', {}, h('b', {}, 'Révision du jour'), h('small', {}, `${Math.min(n, 10)} questions à revoir · 3 min`))),
     h('button', { className: 'iz-row', onclick: () => { tab = 'notes'; home() } }, icoEl('star', 22), h('span', {}, h('b', {}, 'Mes notes'), h('small', {}, 'Ma moyenne et mon bulletin'))),
     settingsBox(),
@@ -189,7 +189,7 @@ function afterKeep(c, m) {             // la leçon est rangée : on l'affiche d
 function universePage() {
   stopVoice(); closeSheet?.()
   mount(h('div', { className: 'iz' },
-    h('header', { className: 'iz-top' }, h('h1', {}, 'Jeux'), h('button', { className: 'iz-pill wat', onclick: () => { tab = 'defis'; home() } }, icoEl('drop', 14, 0), String(RW().coins))),
+    h('header', { className: 'iz-top' }, h('button', { className: 'iz-back2', 'aria-label': 'Retour à l’accueil', onclick: () => { tab = 'cours'; home() } }, icoEl('left', 18, 2.8)), h('h1', {}, 'Mes jeux'), h('button', { className: 'iz-pill wat', onclick: () => { tab = 'defis'; home() } }, icoEl('drop', 14, 0), String(RW().coins))),
     h('p', { className: 'iz-sub' }, 'Choisis ton jeu, puis ta leçon.'),
     h('div', { className: 'iz-xp' }, h('b', {}, `Niveau ${guLevel()}`), h('span', {}, h('i', { style: `width:${guXpIn() / 1.2}%` })), h('small', {}, `${guXpIn()} / 120 XP`)),
     h('div', { className: 'iz-ggrid' }, GU_GAMES.map((g) => h('button', { className: 'iz-gtile' + (g.soon ? ' soon' : ''), style: `--c:${g.col}`, onclick: () => g.soon ? guToast(`${g.name} arrive bientôt.`) : pickLesson(g) },
