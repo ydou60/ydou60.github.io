@@ -403,3 +403,141 @@ function nxPlay(deck) {
   drawProg(); musicStart(); wave(); requestAnimationFrame(loop)
 }
 const _g4 = gmGame('nexus'); if (_g4) _g4.open = (d) => nxGame(d)
+
+// ═════════ SMART CITY · vrai jeu de gestion ═════════
+// Histoire : le maire te confie la ville. Chaque bonne réponse à un « contrat » rapporte des pièces.
+// Avec les pièces, tu construis où tu veux. Il faut équilibrer logements, emplois, énergie et bonheur
+// pour remplir les objectifs du maire, débloquer de nouveaux bâtiments et agrandir la ville.
+const CB = {    // [nom, prix, habitants, emplois, énergie (+ produite / − consommée), bonheur, revenu, niveau requis]
+  maison: ['Maison', 100, 6, 0, -2, 0, 0, 1], bureau: ['Bureau', 180, 0, 10, -4, 0, 25, 1], parc: ['Parc', 90, 0, 0, 0, 8, 0, 1], eolienne: ['Éolienne', 150, 0, 1, 15, 0, 0, 1],
+  magasin: ['Magasin', 160, 0, 6, -3, 4, 30, 2], ecole: ['École', 240, 0, 6, -3, 10, 0, 2], immeuble: ['Immeuble', 320, 24, 0, -6, -2, 0, 3], fontaine: ['Fontaine', 140, 0, 0, 0, 6, 0, 3],
+  labo: ['Labo', 380, 0, 16, -6, 2, 60, 4], stade: ['Stade', 500, 0, 10, -8, 18, 40, 4], tour: ['Tour', 650, 50, 10, -12, -4, 30, 5],
+}
+const CB_SVG = { ...Object.fromEntries(SC_BUILD.map((b) => [b[0], b[2]])),
+  bureau: () => `<rect x="12" y="14" width="40" height="52" rx="3" fill="#9aa5b1"/>${[20, 32, 44].map((y) => `<rect x="18" y="${y}" width="28" height="6" fill="#bfe9ff"/>`).join('')}<rect x="28" y="54" width="8" height="12" fill="#4b5563"/>`,
+  magasin: () => `<rect x="8" y="30" width="48" height="36" fill="#fff"/><path d="M6 30 L58 30 L54 18 L10 18Z" fill="#ff7bb8"/>${[10, 22, 34, 46].map((x) => `<rect x="${x}" y="18" width="6" height="12" fill="#fff" opacity=".5"/>`).join('')}<rect x="14" y="38" width="16" height="14" fill="#bfe9ff"/><rect x="36" y="40" width="12" height="26" fill="#c2185b"/>` }
+const CG = [   // les objectifs du maire, dans l'ordre
+  { t: 'Loger 20 habitants', ok: (s) => s.hab >= 20, lv: 1, gift: 200 },
+  { t: '20 emplois et l’électricité pour tous', ok: (s) => s.job >= 20 && s.enOk, lv: 2, gift: 300 },
+  { t: '60 habitants et un bonheur de 60 %', ok: (s) => s.hab >= 60 && s.joy >= 60, lv: 3, gift: 400 },
+  { t: '120 habitants, 60 emplois, électricité pour tous', ok: (s) => s.hab >= 120 && s.job >= 60 && s.enOk, lv: 4, gift: 600 },
+  { t: '200 habitants et un bonheur de 70 %', ok: (s) => s.hab >= 200 && s.joy >= 70, lv: 5, gift: 900 },
+  { t: '350 habitants : la mégapole !', ok: (s) => s.hab >= 350, lv: 6, gift: 1500 },
+]
+const CTITLES = ['Conseiller municipal', 'Adjoint au maire', 'Maire du village', 'Maire de la ville', 'Maire de la grande ville', 'Maire de la métropole', 'Maire de la mégapole']
+const CS = () => { const g = GU(); g.city2 = g.city2 || { money: 300, size: 5, grid: Array(25).fill(null), lv: 1, goal: 0, days: 0 }; return g.city2 }
+function cityStats(c) {
+  let hab = 0, job = 0, enP = 0, enN = 0, joy = 50, inc = 0
+  for (const t of c.grid) { if (!t) continue; const b = CB[t]; hab += b[2]; job += b[3]; if (b[4] > 0) enP += b[4]; else enN -= b[4]; joy += b[5]; inc += b[6] }
+  const enOk = enP >= enN
+  if (!enOk) joy -= 20
+  if (hab > job * 1.6 + 10) joy -= 10            // trop de chômage
+  if (job > hab + 10) joy -= 5                   // des bureaux vides
+  joy = Math.max(0, Math.min(100, joy))
+  const tax = Math.round(Math.min(hab, job) * 3 * (joy / 70) * (enOk ? 1 : .5)) + inc
+  return { hab, job, enP, enN, enOk, joy, tax }
+}
+function cityGame2(deck) {
+  const c = CS()
+  vjIntro('city', deck, {
+    story: 'Le maire part en voyage et te confie la ville. Chaque contrat réussi rapporte des pièces. À toi de construire : des maisons pour loger, des bureaux pour l’emploi, des éoliennes pour l’électricité, des parcs pour le bonheur. Remplis ses objectifs pour devenir maire à ton tour !',
+    prog: (() => { const s = cityStats(c); return h('div', { className: 'vj-prog' }, h('b', {}, CTITLES[Math.min(CTITLES.length - 1, c.goal)]), h('small', {}, `${s.hab} habitants · ${c.money} pièces · ville ${c.size}×${c.size}`),
+      h('div', { className: 'vj-goal' }, h('b', {}, 'Objectif du maire'), h('span', {}, CG[c.goal] ? CG[c.goal].t : 'Tous les objectifs sont remplis ! Fais grandir ta ville.'))) })(),
+    rules: ['8 contrats : bonne réponse du premier coup = 150 pièces, au 2e essai = 60.', 'Après chaque contrat : construis (choisis un bâtiment, puis touche une case vide), puis passe au jour suivant pour encaisser les impôts.', 'Sans assez d’électricité ou de parcs, le bonheur baisse et les impôts aussi.', 'Pour agrandir la ville : au moins 6 bonnes réponses sur 8 du premier coup.'],
+    go: () => cityPlay2(deck),
+  })
+}
+function cityPlay2(deck) {
+  stopVoice(); document.getElementById('gm')?.remove()
+  const core = vjCore(deck, 'city'); if (!core.gates.length) return guToast('Pas assez de questions dans cette leçon.')
+  const c = CS(); if (c.grid.length !== c.size * c.size) c.grid = [...c.grid, ...Array(c.size * c.size - c.grid.length).fill(null)]
+  const wrap = h('div', { id: 'gm', className: 'gm vj-city' })
+  const hud = h('div', { className: 'gm-hud' }, h('button', { className: 'gm-x', 'aria-label': 'Quitter', onclick: () => quit() }, icoEl('x', 16, 3)), h('div', { className: 'gm-prog' }), h('b', { className: 'gm-score' }, '0'))
+  const statsEl = h('div', { className: 'vc-stats' }), goalEl = h('div', { className: 'vc-goal' }), gridEl = h('div', { className: 'vc-grid' }), panel = h('div', { className: 'vc-panel' })
+  wrap.append(hud, statsEl, goalEl, gridEl, panel); document.body.append(wrap); document.body.classList.add('gm-on')
+  let gate = null, tries = 0, sel = null, earned = 0, alive = true
+  const prog = hud.children[1], scoreEl = hud.children[2]
+  const drawProg = () => prog.replaceChildren(...core.gates.map((_, i) => h('i', { className: i < core.st.done ? 'ok' : i === core.st.done ? 'cur' : '' })))
+  const stat = (lab, v, cls) => h('span', { className: 'vc-st ' + (cls || '') }, h('b', {}, v), h('small', {}, lab))
+  function drawStats() {
+    const s = cityStats(c)
+    statsEl.replaceChildren(stat('pièces', String(c.money), 'coin'), stat('habitants', String(s.hab)), stat('emplois', String(s.job), s.hab > s.job * 1.6 + 10 ? 'warn' : ''), stat('énergie', `${s.enP}/${s.enN}`, s.enOk ? '' : 'warn'), stat('bonheur', s.joy + ' %', s.joy < 45 ? 'warn' : ''))
+    const g = CG[c.goal]; goalEl.replaceChildren(h('b', {}, CTITLES[Math.min(CTITLES.length - 1, c.goal)]), h('span', {}, g ? 'Objectif : ' + g.t : 'Tous les objectifs remplis !'))
+    scoreEl.textContent = String(core.st.score)
+  }
+  function drawGrid(newIdx = -1) {
+    gridEl.style.setProperty('--n', c.size)
+    gridEl.replaceChildren(...c.grid.map((t, i) => h('button', { className: 'vc-tile' + (t ? '' : ' empty') + (i === newIdx ? ' new' : '') + (sel && !t ? ' can' : ''), 'aria-label': t ? CB[t][0] : 'Case vide', onclick: () => place(i) }, t ? h('span', { html: `<svg viewBox="0 0 64 70" aria-hidden="true">${(CB_SVG[t] || CB_SVG.maison)(['#ffd9b8', '#bfe9ff', '#ffe0a6', '#e3d6ff'][i % 4])}</svg>` }) : null)))
+  }
+  function checkGoal() {
+    const g = CG[c.goal]; if (!g) return
+    if (g.ok(cityStats(c))) { c.goal++; c.lv = Math.max(c.lv, CG[c.goal - 1].lv + 1); c.money += g.gift; store(); confetti(30); gmSfx('good')
+      const newB = Object.entries(CB).filter(([, b]) => b[7] === c.lv).map(([, b]) => b[0])
+      popMsg(`Objectif rempli ! +${g.gift} pièces${newB.length ? ' · nouveau : ' + newB.join(', ') : ''}`) ; drawStats() }
+  }
+  function popMsg(t) { const el = h('div', { className: 'vc-msg' }, t); wrap.append(el); setTimeout(() => el.remove(), 2600) }
+  // 1. le contrat (la question)
+  function contract() {
+    sel = null; tries = 0; drawProg(); drawStats(); drawGrid()
+    gate = core.next(); if (!gate) return finish()
+    let fig = null; try { fig = gate.d ? drawEl(gate.d) : null } catch {}
+    const help = h('div', { className: 'gm-help', hidden: true })
+    const opts = h('div', { className: 'gm-opts', 'data-n': String(gate.opts.length), 'data-long': gate.opts.some((o) => String(o).length > 26) ? '1' : '' }, gate.opts.map((o) => { const b = h('button', { className: 'gm-opt vc-opt', onclick: () => answer(b, o, help, opts) }, h('span', {}, o)); if (o === gate.good) b.dataset.good = '1'; return b }))
+    panel.replaceChildren(h('p', { className: 'gm-k' }, `Contrat ${core.st.done + 1} sur ${core.st.total} · 150 pièces si juste du premier coup`), h('div', { className: 'gm-qt' }, gate.q), ...(fig ? [h('div', { className: 'gm-fig' }, fig)] : []), opts, help)
+    panel.className = 'vc-panel q'; gmSay(gate.q)
+  }
+  function answer(b, o, help, opts) {
+    if (b.disabled) return
+    if (o === gate.good) {
+      const ok1 = tries === 0, gain = ok1 ? 150 : 60; core.right(gate, ok1); c.money += gain; earned += gain; core.st.score += gain + (ok1 && core.st.combo >= 3 ? 50 : 0); store()
+      b.classList.add('ok'); gmSfx('drop'); gmBuzz(30); popMsg(`Contrat signé : +${gain} pièces${ok1 && core.st.combo >= 3 ? ' · combo !' : ''}`)
+      setTimeout(build, 700)
+    } else {
+      tries++; core.wrong(gate); b.disabled = true; b.classList.add('no'); gmSfx('bad')
+      const left = [...opts.children].filter((x) => !x.disabled).length
+      help.replaceChildren(...(tries >= 2 || left <= 1 ? [h('b', {}, 'L’explication'), h('p', {}, `La bonne réponse : « ${gate.good} ». ${gate.why || ''}`)] : [h('b', {}, 'Contrat refusé, essaie encore'), h('p', {}, 'Relis bien la question.')]))
+      help.hidden = false; if (tries >= 2 || left <= 1) [...opts.children].forEach((x) => { if (x.dataset.good === '1') x.classList.add('show') })
+    }
+  }
+  // 2. construire
+  function build() {
+    drawStats(); drawGrid()
+    const avail = Object.entries(CB).filter(([, b]) => b[7] <= c.lv)
+    const shop = h('div', { className: 'vc-shop' }, avail.map(([k, b]) => h('button', { className: 'vc-card' + (sel === k ? ' on' : '') + (c.money < b[1] ? ' poor' : ''), onclick: () => { sel = sel === k ? null : k; build() } },
+      h('span', { className: 'vc-ic', html: `<svg viewBox="0 0 64 70" aria-hidden="true">${(CB_SVG[k] || CB_SVG.maison)('#ffd9b8')}</svg>` }), h('b', {}, b[0]), h('small', { className: 'vc-price' }, b[1] + ' pièces'),
+      h('small', {}, [b[2] && `+${b[2]} hab.`, b[3] && `+${b[3]} empl.`, b[4] > 0 ? `+${b[4]} énergie` : b[4] < 0 ? `${b[4]} énergie` : '', b[5] > 0 ? `+${b[5]} bonheur` : b[5] < 0 ? `${b[5]} bonheur` : '', b[6] && `+${b[6]}/jour`].filter(Boolean).join(' · ')))))
+    panel.className = 'vc-panel b'
+    panel.replaceChildren(h('p', { className: 'gm-k' }, sel ? `Touche une case vide pour placer : ${CB[sel][0]}` : 'Construis : choisis un bâtiment'), shop,
+      h('button', { className: 'iz-cta', onclick: () => nextDay() }, icoEl('right', 16, 2.8), core.left() ? 'Jour suivant' : 'Terminer la journée'))
+  }
+  function place(i) {
+    if (!sel || c.grid[i]) return
+    const b = CB[sel]; if (c.money < b[1]) { popMsg('Pas assez de pièces : réussis des contrats !'); gmSfx('bad'); return }
+    c.money -= b[1]; c.grid[i] = sel; store(); gmSfx('drop'); gmBuzz(20); core.st.score += 20
+    drawGrid(i); checkGoal(); build()
+  }
+  function nextDay() {
+    const s = cityStats(c); c.money += s.tax; c.days++; earned += s.tax; store()
+    const events = []; if (!s.enOk) events.push('Panne d’électricité ! Construis des éoliennes.'); if (s.joy < 45) events.push('Les habitants sont mécontents : il faut des parcs.'); if (s.hab > s.job * 1.6 + 10) events.push('Trop de chômage : construis des bureaux.')
+    popMsg(`Impôts du jour : +${s.tax} pièces${events.length ? ' · ' + events[0] : ''}`); gmSfx('step')
+    checkGoal(); setTimeout(() => alive && contract(), 900)
+  }
+  function cleanup() { alive = false; musicStop(); stopVoice(); wrap.remove(); document.body.classList.remove('gm-on') }
+  function quit() { cleanup(); pickLesson(gmGame('city'), gmBack(deck)) }
+  function finish() {
+    cleanup()
+    const ok = core.st.first >= Math.ceil(core.st.total * .75), grow = ok && c.size < 7
+    if (grow) { const n = c.size + 1, g = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) g.push(y < c.size && x < c.size ? c.grid[y * c.size + x] : null); c.size = n; c.grid = g }
+    store(); const s = cityStats(c)
+    core.end({ win: true, title: 'Journée terminée, monsieur le maire !', sub: `${deck.t} · ${core.st.first} sur ${core.st.total} contrats du premier coup · +${earned} pièces`,
+      unlock: ok ? { ok: true, t: grow ? `La ville s’agrandit : ${c.size}×${c.size} !` : 'Excellent mandat !', s: grow ? 'Tu as de nouveaux terrains à construire.' : 'Ta ville est déjà à sa taille maximale.' } : { ok: false, need: `Pour agrandir la ville : au moins ${Math.ceil(core.st.total * .75)} contrats réussis du premier coup (tu en as ${core.st.first}).` },
+      extra: h('div', { className: 'card' }, h('p', { className: 'kicker' }, `${CTITLES[Math.min(CTITLES.length - 1, c.goal)]} · ${s.hab} habitants · ${c.money} pièces`), h('div', { className: 'vc-grid mini', style: `--n:${c.size}` }, c.grid.map((t, i) => h('span', { className: 'vc-tile' + (t ? '' : ' empty'), html: t ? `<svg viewBox="0 0 64 70" aria-hidden="true">${(CB_SVG[t] || CB_SVG.maison)(['#ffd9b8', '#bfe9ff', '#ffe0a6', '#e3d6ff'][i % 4])}</svg>` : '' })))),
+      again: (d) => cityPlay2(d) })
+  }
+  wrap.__test = { close: cleanup, st: () => ({ ...core.st, money: c.money, panel: panel.className }),
+    win: () => { const b = panel.querySelector('[data-good="1"]'); if (b) b.click(); else { const nb = panel.querySelector('.iz-cta'); if (nb) nb.click() } },
+    bad: () => { const b = panel.querySelector('.vc-opt:not([data-good="1"]):not(:disabled)'); if (b) b.click() },
+    buy: () => { const card = panel.querySelector('.vc-card:not(.poor)'); if (card) { card.click(); const t = document.querySelector('#gm .vc-tile.empty'); if (t) t.click() } } }
+  musicStart(); contract()
+}
+const _g5 = gmGame('city'); if (_g5) _g5.open = (d) => cityGame2(d)

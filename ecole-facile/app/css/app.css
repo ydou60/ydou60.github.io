@@ -3333,3 +3333,39 @@ body.gm-on #app, body.gm-on .iz-nav { display: none; }
 .vj-dash.cd { filter: grayscale(1); opacity: .5; }
 .vj-nexus .vj-help { bottom: 104px; }
 .vj-map { margin-top: 10px; }
+/* Smart City : gestion */
+.vj-city { background: linear-gradient(180deg, #8fd3ff 0%, #d7f1ff 30%, #eaf6f3 100%); color: #14233a; overflow-y: auto; }
+.vj-city .gm-x { background: #fff; color: #14233a; box-shadow: var(--shadow); }
+.vj-city .gm-score { color: #14233a; }
+.vj-city .gm-prog i { background: rgba(20,60,70,.15); }
+.vc-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 10px; }
+.vc-st { padding: 6px 2px; border-radius: 14px; background: #fff; text-align: center; box-shadow: var(--shadow); }
+.vc-st b { display: block; font: 700 15px var(--tech); } .vc-st small { font-size: 10px; color: var(--mint); }
+.vc-st.coin b { color: #b07800; } .vc-st.warn { background: #fff0e6; } .vc-st.warn b { color: #c2410c; }
+.vc-goal { margin-top: 8px; padding: 8px 12px; border-radius: 16px; background: #14233a; color: #fff; display: flex; flex-direction: column; font-size: 13px; }
+.vc-goal b { color: #ffe08a; font-size: 12px; }
+.vc-grid { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 4px; margin: 10px auto 0; width: min(100%, 40vh); padding: 6px; border-radius: 18px; background: #6fbf73; box-shadow: inset 0 -6px 0 rgba(0,0,0,.15); }
+.vc-tile { aspect-ratio: 1; border-radius: 8px; background: rgba(255,255,255,.18); display: grid; place-items: end center; padding: 0; overflow: hidden; }
+.vc-tile svg { width: 100%; height: 100%; display: block; }
+.vc-tile.can { background: rgba(255,224,138,.65); animation: izpulse 1.4s ease-out infinite; }
+.vc-tile.new { animation: scdrop .6s cubic-bezier(.3,1.6,.5,1) both; }
+.vc-grid.mini { width: 100%; }
+.vc-panel { margin-top: 10px; padding: 14px; border-radius: 24px; background: #fff; box-shadow: 0 -6px 24px rgba(20,60,70,.12); }
+.vc-panel .gm-qt { color: #14233a; } .vc-panel .gm-k { color: #7a4fd6; }
+.vc-opt { background: #eef6f4 !important; color: #14233a !important; border-color: rgba(20,60,70,.12) !important; }
+.vc-opt.ok { background: #0f8a52 !important; color: #fff !important; }
+.vc-shop { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin: 6px -4px 4px; scrollbar-width: none; }
+.vc-card { flex: none; width: 112px; padding: 8px; border-radius: 18px; background: #eef6f4; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #14233a; text-align: center; border: 2px solid transparent; }
+.vc-card.on { border-color: #14233a; background: #fff; box-shadow: 0 0 0 3px #ffe08a; }
+.vc-card.poor { opacity: .45; }
+.vc-ic { width: 46px; height: 50px; } .vc-ic svg { width: 100%; height: 100%; }
+.vc-card b { font-size: 13px; } .vc-card small { font-size: 10px; line-height: 1.25; color: var(--mint); } .vc-card .vc-price { color: #b07800; font-weight: 800; font-size: 12px; }
+.vc-msg { position: fixed; left: 16px; right: 16px; top: 40%; z-index: 80; padding: 12px 16px; border-radius: 18px; background: #14233a; color: #ffe08a; font-weight: 800; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,.3); animation: gmpop 2.6s ease-out forwards; pointer-events: none; }
+.vj-goal { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.12); display: flex; flex-direction: column; font-size: 14px; } .vj-goal b { color: #ffe08a; font-size: 12px; }
+.vj-introwrap { background: radial-gradient(110% 60% at 50% 25%, #2a3f8f, #12101f 75%) !important; color: #fff; }
+.vj-introwrap.gm-nexus { background: radial-gradient(110% 60% at 50% 25%, #6a3cff, #140b3a 75%) !important; }
+.vj-introwrap.gm-city { background: radial-gradient(110% 60% at 50% 25%, #1f6f8f, #0c2430 75%) !important; }
+.vj-introwrap.gm-academy { background: radial-gradient(110% 60% at 50% 25%, #5b21b6, #1a0f33 75%) !important; }
+.vj-city .gm-prog i.ok { background: #19b36b; } .vj-city .gm-prog i.cur { background: #e8a800; }
+.vc-msg { animation: vcmsg 2.6s ease-out forwards; }
+@keyframes vcmsg { 0% { opacity: 0; transform: scale(.8) } 12% { opacity: 1; transform: scale(1.04) } 20% { transform: scale(1) } 85% { opacity: 1 } 100% { opacity: 0; transform: translateY(-30px) } }
