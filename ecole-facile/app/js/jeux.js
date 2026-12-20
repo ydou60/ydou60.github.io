@@ -700,7 +700,7 @@ function squishyGame(deck) {
       h('button', { className: 'btn ghost', onclick: () => universePage() }, 'Changer de jeu')))
     if (save.sound) speak([first === total ? 'Parfait ! Tout du premier coup !' : `Mission terminée. ${first} sur ${total} du premier coup.`])
   }
-  wrap.__test = { close: () => cleanup(), win: () => { const b = bubbles.find((x) => x.good && x.st === 'idle'); if (b) hitGood(b) }, bad: () => { const b = bubbles.find((x) => !x.good && x.st === 'idle'); if (b) hitBad(b) }, st: () => ({ qb: qbox.getBoundingClientRect().bottom, H, W, bubbles: bubbles.map((b) => ({ x: b.x0, y: b.y, r: b.r, amp: b.amp, lines: b.lines.length, wide: Math.max(...b.lines.map((l) => { ctx.font = b.font; return ctx.measureText(l).width })) })), q: gate?.q, n: gate?.opts.length }) }
+  wrap.__test = { close: () => cleanup(), win: () => { const b = bubbles.find((x) => x.good && x.st === 'idle'); if (b) hitGood(b) }, bad: () => { const b = bubbles.find((x) => !x.good && x.st === 'idle'); if (b) hitBad(b) }, st: () => ({ base: { x: base.x, y: base.y }, flying: !!fly, wait, qb: qbox.getBoundingClientRect().bottom, H, W, bubbles: bubbles.map((b) => ({ x: b.x0, y: b.y, r: b.r, amp: b.amp, lines: b.lines.length, wide: Math.max(...b.lines.map((l) => { ctx.font = b.font; return ctx.measureText(l).width })) })), q: gate?.q, n: gate?.opts.length }) }
   drawDots(); next(); requestAnimationFrame(loop)
 }
 
