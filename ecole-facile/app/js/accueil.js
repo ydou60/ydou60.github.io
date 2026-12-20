@@ -79,7 +79,7 @@ function ringBtn(m, on, onclick, extra) {
   const ls = lessonsOf(m.id), pct = ls.length ? Math.round(ls.reduce((a, c) => a + cardInfo(c).pct, 0) / ls.length) : 0
   return h('button', { className: 'iz-ring' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick },
     h('span', { className: 'iz-ring-c', style: `--c:${m.color};background:conic-gradient(${m.color} ${pct}%, rgba(255,255,255,.12) 0)` },
-      h('span', { className: 'iz-ring-in', style: `background:${m.bg};color:${m.color}` }, m.icon),
+      h('span', { className: 'iz-ring-in' }, m.icon),
       extra !== false && h('span', { className: 'iz-ring-n', style: `border-color:${m.color}` }, String(ls.length))),
     h('span', { className: 'iz-ring-l' }, m.label))
 }
