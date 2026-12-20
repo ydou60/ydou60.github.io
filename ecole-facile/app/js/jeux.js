@@ -352,6 +352,7 @@ function runGame(c, l, pool, th, isBoss) {
   const key = (e) => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1) }
   addEventListener('keydown', key)
   const end = (quit) => { over = true; stopVoice(); musicStop(); removeEventListener('keydown', key); removeEventListener('resize', fit); wrap.remove(); if (quit) gamePage(c, l) }
+  wrap.__end = () => end(false)
   const report = (won) => {
     const ok = pool.filter((g) => done.has(g.id) && !missed.has(g.id)), again = [...missed.values()]
     const best = (save.runBest ||= {}), k = c.id + ':' + l.id, rec = score > (best[k] || 0); if (rec) best[k] = score

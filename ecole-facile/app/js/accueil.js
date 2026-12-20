@@ -107,7 +107,6 @@ function home() {
       list.length > 2 && h('div', { className: 'iz-back l', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})` }, h('span', { className: 'iz-card-ph', 'data-img': photoQ(list[(homeIdx - 1 + list.length) % list.length]) }), h('span', {}, list[(homeIdx - 1 + list.length) % list.length].t)),
       h('button', { className: 'iz-card', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, onclick: () => coursePage(c), 'aria-label': 'Ouvrir ' + c.t },
         h('span', { className: 'iz-card-ph', 'data-img': photoQ(c) }),
-        h('span', { className: 'iz-foil' }),
         h('span', { className: 'iz-card-n' }, 'N° ' + (homeIdx + 1)),
         h('span', { className: 'iz-card-k' }, `${c.levels.length} étape${c.levels.length > 1 ? 's' : ''}`),
         h('span', { className: 'iz-card-art' }, h('i', {}, m.icon)),
@@ -138,6 +137,7 @@ function home() {
     h('button', { className: 'iz-row', onclick: () => { tab = 'notes'; home() } }, icoEl('star', 22), h('span', {}, h('b', {}, 'Mes notes'), h('small', {}, 'Ma moyenne et mon bulletin'))),
     settingsBox(),
     navBar('home')))
+  window.__izHome = true
 }
 
 function settingsBox() {

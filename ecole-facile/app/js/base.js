@@ -587,7 +587,19 @@ function h(tag, props, ...kids) {
   el.append(...kids.flat().filter((x) => x != null && x !== false))
   return el
 }
-const mount = (...kids) => { app.replaceChildren(...kids.flat().filter((x) => x != null && x !== false)); scrollTo(0, 0) }
+const mount = (...kids) => { window.__izHome = false; app.replaceChildren(...kids.flat().filter((x) => x != null && x !== false)); scrollTo(0, 0); try { if (history.state?.iz !== 1) history.pushState({ iz: 1 }, '') } catch {} }
+// Le geste « retour » du téléphone : ferme le jeu ou la fenêtre ouverte, sinon revient à l'accueil
+addEventListener('popstate', () => {
+  const again = () => { try { history.pushState({ iz: 1 }, '') } catch {} }
+  const gm = document.getElementById('gm'), sq = document.getElementById('sqlab'), rn = document.getElementById('run')
+  const sheet = document.getElementById('izsheet') || document.getElementById('sheet')
+  if (gm) { gm.__test?.close(); universePage(); return again() }
+  if (sq) { sq.__test?.close(); universePage(); return again() }
+  if (rn) { if (rn.__end) rn.__end(); else rn.remove(); universePage(); return again() }
+  if (sheet) { sheet.remove(); return again() }
+  if (!window.__izHome) { tab = 'cours'; home(); return again() }
+  history.back()
+})
 // Design « affiche » : chaque tuile de cours prend une couleur franche, à tour de rôle
 const paint = () => document.querySelectorAll('.mission').forEach((m) => [...m.querySelectorAll('.lvl:not(.boss)')].forEach((l, i) => { if (l.dataset.c !== String(i % 5)) l.dataset.c = String(i % 5) }))
 new MutationObserver(paint).observe(app, { childList: true, subtree: true })
@@ -1011,6 +1023,7 @@ function goalCard(compact) {
 function defisPage() {
   const r = RW(), list = challenges()
   mount(
+    h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Accueil'),
     h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Tes défis'),
       h('p', {}, 'Chaque semaine, de nouveaux défis. Réussis-en au moins 4 et tu passes au niveau suivant : ils deviennent plus durs. Seule l’excellence rapporte vraiment !'))),
     tabs(), goalCard(false),
@@ -1161,6 +1174,7 @@ function notesPage() {
   const label = (k) => { const t = new Date(Math.floor(k / 12), k % 12, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1) }
   const tile = (v, cap) => h('div', {}, v == null ? '–' : `${fr(v)}/20`, h('small', {}, cap))
   mount(
+    h('button', { className: 'back', onclick: () => { tab = 'cours'; home() } }, '‹ Accueil'),
     h('div', { className: 'hello' }, h('div', { html: MASCOT() }), h('div', { className: 'bubble' }, h('h2', {}, 'Tes notes'),
       h('p', {}, notes.length ? 'Chaque quiz terminé te donne une note. Voici ta moyenne, mois par mois.' : 'Termine un quiz et ta première note apparaîtra ici.'))),
     tabs(),

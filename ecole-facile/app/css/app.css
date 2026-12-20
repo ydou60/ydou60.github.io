@@ -3292,3 +3292,5 @@ body.gm-on #app, body.gm-on .iz-nav { display: none; }
 .gm-mind.fever .mb-wall { opacity: .55; filter: hue-rotate(60deg); }
 @media (prefers-reduced-motion: reduce) { .nx-fx i, .nx-rune, .aq-orb, .sc-sky .cloud, .sc-road .car, .gm.fever::after { animation: none !important; } }
 .gm-opts[data-long="1"] .nx-rune { display: none; }
+.iz-foil { display: none !important; }
+.gm-intro-x { position: absolute; left: 16px; top: max(16px, env(safe-area-inset-top)); z-index: 3; background: rgba(12,26,34,.6) !important; }

@@ -113,6 +113,7 @@ function gmShell(deck, spec) {
   }
   wrap.__test = { close: cleanup, start: () => { wrap.querySelector('.gm-intro')?.remove(); start() }, win: () => { const b = [...opts.children].find((x) => x.dataset.good === '1'); if (b) b.click() }, bad: () => { const b = [...opts.children].find((x) => x.dataset.good !== '1' && !x.disabled); if (b) b.click() }, st: () => ({ ...st, q: st.gate?.q }) }
   const intro = h('div', { className: 'gm-intro' },
+    h('button', { className: 'gm-x gm-intro-x', 'aria-label': 'Retour', onclick: () => quit() }, icoEl('left', 18, 2.8)),
     h('div', { className: 'gm-intro-img' }, h('img', { src: gmGame(spec.id).img, alt: '' })),
     h('h1', {}, gmGame(spec.id).name), h('p', { className: 'gm-intro-sub' }, `Avec ta leçon : ${deck.t}`),
     spec.intro ? spec.intro(api) : null,
