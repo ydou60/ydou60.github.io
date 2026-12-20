@@ -70,11 +70,13 @@ function cardInfo(c) {
 // ═════════ Morceaux communs ═════════
 const icoEl = (n, s = 18, sw = 2.4) => h('span', { className: 'iz-ic', html: icon(n, s, sw) })
 function navBar(cur) {
-  const it = (key, label, ic, go) => h('button', { className: 'iz-nav-it' + (cur === key ? ' on' : ''), onclick: go }, icoEl(ic, 17), label)
+  const it = (key, label, ic, go, extra = '') => h('button', { className: 'iz-nav-it ' + extra + (cur === key ? ' on' : ''), 'aria-current': cur === key ? 'page' : null, onclick: go }, h('span', { className: 'iz-nav-ic' }, icoEl(ic, 22, 2.2)), h('span', { className: 'iz-nav-l' }, label))
   return h('nav', { className: 'iz-nav', 'aria-label': 'Menu' },
     it('home', 'Accueil', 'home', () => { tab = 'cours'; home() }),
-    h('button', { className: 'iz-plus' + (cur === 'ajout' ? ' on' : ''), 'aria-label': 'Ajouter une leçon', onclick: () => { tab = 'ajout'; home() } }, icoEl('plus', 22, 3)),
-    it('jeux', 'Jeux', 'pad', () => universePage()))
+    it('bib', 'Cours', 'book', () => biblioPage()),
+    h('button', { className: 'iz-plus' + (cur === 'ajout' ? ' on' : ''), 'aria-label': 'Ajouter une leçon', onclick: () => { tab = 'ajout'; home() } }, icoEl('plus', 24, 3)),
+    it('jeux', 'Jeux', 'pad', () => universePage(), 'games'),
+    it('notes', 'Notes', 'star', () => { tab = 'notes'; home() }))
 }
 function ringBtn(m, on, onclick, extra) {
   const ls = lessonsOf(m.id), pct = ls.length ? Math.round(ls.reduce((a, c) => a + cardInfo(c).pct, 0) / ls.length) : 0
@@ -111,12 +113,10 @@ function home() {
       h('button', { className: 'iz-lock', 'aria-label': 'Espace parents', onclick: () => parentGate() }, icoEl('lock', 16, 2.4))),
     h('div', { className: 'iz-rings' }, mats.map((x) => ringBtn(x, x.id === m?.id, () => { homeSel = x.id; homeIdx = 0; home() })),
       h('button', { className: 'iz-ring add', onclick: () => { tab = 'ajout'; home() } }, h('span', { className: 'iz-ring-c' }, '+'), h('span', { className: 'iz-ring-l' }, 'Leçon'))),
-    h('button', { className: 'iz-allgames', onclick: () => universePage() }, h('span', { className: 'iz-allgames-imgs' }, GU_GAMES.map((g) => h('img', { src: g.img, alt: '' }))), h('span', { className: 'iz-allgames-t' }, h('b', {}, `Mes ${GU_GAMES.length} jeux`), h('small', {}, 'Tous les jeux au même endroit, avec tes leçons')), icoEl('right', 20, 2.8)),
     resumeBtn(),
     deck,
     h('button', { className: 'iz-lib', onclick: () => biblioPage() }, h('span', { className: 'iz-lib-ic' }, '📚'), h('span', { className: 'iz-lib-t' }, h('b', {}, 'Bibliothèque de cours'), h('small', {}, (() => { const t = bibSuggest(); return t ? `Conseillé : ${t.t}` : `${BIBLIO.length} cours de 6e et 5e` })())), icoEl('right', 20, 2.8)),
     n > 0 && h('button', { className: 'iz-row', onclick: () => run({ title: 'Révision du jour', qs: shuffle(due()).slice(0, 10) }) }, icoEl('brain', 22), h('span', {}, h('b', {}, 'Révision du jour'), h('small', {}, `${Math.min(n, 10)} questions à revoir · 3 min`))),
-    h('button', { className: 'iz-row', onclick: () => { tab = 'notes'; home() } }, icoEl('star', 22), h('span', {}, h('b', {}, 'Mes notes'), h('small', {}, 'Ma moyenne et mon bulletin'))),
     settingsBox(),
     navBar('home')))
   window.__izHome = true
@@ -230,7 +230,7 @@ function biblioPage() {
         h('span', { className: 'bib-ph', style: `background:linear-gradient(160deg,${m.card[0]},${m.card[1]})`, 'data-img': c.levels[0].cards[0].p || c.t }, h('span', { className: 'bib-e' }, c.e), has && h('em', {}, '✓ Dans mes cours')),
         h('span', { className: 'bib-tag', style: `color:${m.card[1]}` }, `${c.mat} · ${c.cl}`),
         h('b', {}, c.t), h('small', {}, `${c.levels.length} étapes · ${nq} questions`)) })),
-    navBar('home')))
+    navBar('bib')))
 }
 // Ajoute un cours de la bibliothèque à « mes cours » (une seule fois) et le range dans sa matière
 function bibAdopt(c) {

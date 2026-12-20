@@ -1252,7 +1252,7 @@ function rwLine(res) {                     // ce qui s'affiche à la fin d'une �
 
 // ═════════ Accueil : deux onglets ═════════
 let tab = 'cours'
-const tabs = () => navBar(tab === 'ajout' ? 'ajout' : '')      // la barre du bas (définie dans accueil.js)
+const tabs = () => navBar(tab === 'ajout' ? 'ajout' : tab === 'notes' ? 'notes' : '')      // la barre du bas (définie dans accueil.js)
 const starsOf = (c) => c.levels.reduce((s, l) => s + ((save.stars[c.id] || {})[l.id] || 0), 0)
 const passed = (c) => (save.best[c.id] || 0) >= PASS
 

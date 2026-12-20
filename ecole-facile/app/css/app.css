@@ -3519,3 +3519,14 @@ body { min-height: 100vh; background-attachment: fixed !important; }
 .iz-libhd { margin: 14px 4px 2px; font-weight: 800; color: var(--dim); font-size: 14px; }
 .iz-li.lib .iz-li-ph { display: grid; place-items: center; font-size: 22px; }
 .iz-li.lib .iz-li-ph.ok { font-size: 0; }
+/* ── Barre du bas : 5 onglets clairs, le bouton Jeux bien visible ── */
+.iz-nav { width: min(420px, calc(100% - 24px)) !important; padding: 8px 6px !important; border-radius: 26px !important; justify-content: space-between !important; align-items: center !important; gap: 0 !important; }
+.iz-nav-it { flex: 1; flex-direction: column !important; gap: 3px !important; padding: 6px 2px !important; border-radius: 16px !important; font-size: 11.5px !important; font-weight: 800 !important; background: none !important; color: #6b8580 !important; }
+.iz-nav-ic { display: grid; place-items: center; width: 40px; height: 32px; border-radius: 12px; transition: background .2s, transform .2s; }
+.iz-nav-it.on { color: var(--night) !important; }
+.iz-nav-it.on .iz-nav-ic { background: #eaf4f2; }
+.iz-nav-it.games .iz-nav-ic { width: 44px; height: 34px; border-radius: 13px; background: linear-gradient(135deg, #ff8a3d, #d9306f 60%, #7b3ff2); color: #fff; box-shadow: 0 6px 14px rgba(217,48,111,.35); }
+.iz-nav-it.games { color: #c2185b !important; }
+.iz-nav-it.games.on .iz-nav-ic { transform: scale(1.08); }
+.iz-nav-it:active .iz-nav-ic { transform: scale(.92); }
+.iz-plus { flex: none; width: 54px !important; height: 54px !important; margin: -22px 4px 0 !important; border-radius: 20px !important; box-shadow: 0 10px 22px rgba(255,176,58,.45) !important; }
