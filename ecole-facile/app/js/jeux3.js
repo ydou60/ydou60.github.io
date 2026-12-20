@@ -670,3 +670,5 @@ function rpgPlay(deck) {
   say(ch.intro, turn, 'Au combat !')
 }
 const _g6 = gmGame('academy'); if (_g6) _g6.open = (d) => rpgGame(d)
+// ce que chaque jeu propose, en une ligne
+for (const [id, sub] of [['mind', 'Tir spatial · 3 vies · boss'], ['nexus', 'Arène · esquive les ombres'], ['city', 'Gestion · construis ta ville'], ['academy', 'Jeu de rôle · 4 chapitres']]) { const g = gmGame(id); if (g) g.sub = sub }
