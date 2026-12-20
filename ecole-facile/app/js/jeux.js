@@ -621,13 +621,15 @@ function squishyGame(deck) {
     fly = { vx: -dx * 8.2, vy: -dy * 8.2, t: 0 }; s.jig = 1.3; sqSnd('boing') }
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp)
   const G = 520
+  let bt = 0
   // ── La boucle de jeu ──
   const loop = (now) => {
     if (!alive) return
     const dt = Math.min(.033, (now - last) / 1000), t = now / 1000; last = now
     if (wait > 0 && (wait -= dt) <= 0) next()
-    for (const b of bubbles) { b.t += dt; if (b.st === 'idle' || b.st === 'bad') b.x = b.x0 + Math.sin(t * b.sp + b.ph) * b.amp }
-    if (block) block.x = W / 2 + Math.sin(t * block.sp) * (W / 2 - block.w / 2 - 14)
+    bt += dt * (pull ? .2 : 1)   // quand on vise, les bulles ralentissent (plus facile pour viser)
+    for (const b of bubbles) { b.t += dt; if (b.st === 'idle' || b.st === 'bad') b.x = b.x0 + Math.sin(bt * b.sp + b.ph) * b.amp }
+    if (block) block.x = W / 2 + Math.sin(bt * block.sp) * (W / 2 - block.w / 2 - 14)
     // vol du squishy
     if (fly) {
       const steps = 3; for (let k = 0; k < steps && fly; k++) { const d = dt / steps
