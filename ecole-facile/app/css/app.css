@@ -3012,8 +3012,8 @@ details.settings, .settings { background: #fff !important; border: 1px solid var
 .iz-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .iz-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,26,34,.1), rgba(12,26,34,.95)); }
 .iz-banner > b { position: absolute; left: 18px; bottom: 12px; z-index: 1; font: 800 26px var(--display); }
-.iz-back { position: absolute; left: 16px; top: 18px; z-index: 2; width: 42px; height: 42px; border-radius: 50%; background: rgba(12,26,34,.6); display: grid; place-items: center; }
-.iz > .iz-back { position: static; }
+.iz-backbtn { position: absolute; left: 16px; top: 16px; z-index: 3; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.92); color: #14233a; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.iz > .iz-backbtn { position: static; }
 .iz-step { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; margin-top: 4px; }
 .iz-step i { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: var(--night); display: grid; place-items: center; font-size: 13px; font-style: normal; }
 .iz-list { display: flex; flex-direction: column; gap: 8px; }
@@ -3306,3 +3306,4 @@ body.gm-on #app, body.gm-on .iz-nav { display: none; }
 .iz-allgames-imgs img { width: 26px; height: 26px; border-radius: 8px; }
 .iz-allgames-t b { font-size: 15px; } .iz-allgames-t small { display: none; }
 .sq-me .gu-xp b, .sq-me .gu-xp small, .gu-xp b { color: var(--ink) !important; }
+.iz-go { background: linear-gradient(180deg, rgba(243,248,247,0), #f3f8f7 22%) !important; padding-top: 26px; }

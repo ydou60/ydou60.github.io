@@ -202,7 +202,7 @@ let pickSel = null
 function pickLesson(g, sel) {
   stopVoice(); closeSheet?.()
   const decks = guDecks(), errDeck = decks.find((d) => d.err)
-  if (!decks.filter((d) => !d.err).length) { mount(h('div', { className: 'iz' }, h('button', { className: 'iz-back', onclick: () => universePage() }, icoEl('left', 18, 2.8)), h('div', { className: 'iz-empty' }, h('b', {}, 'Ajoute d’abord une leçon'), h('p', {}, 'Les jeux utilisent tes vraies leçons.'), h('button', { className: 'iz-cta', onclick: () => { tab = 'ajout'; home() } }, 'Ajouter une leçon')), navBar('jeux'))); return }
+  if (!decks.filter((d) => !d.err).length) { mount(h('div', { className: 'iz' }, h('button', { className: 'iz-backbtn', onclick: () => universePage() }, icoEl('left', 18, 2.8)), h('div', { className: 'iz-empty' }, h('b', {}, 'Ajoute d’abord une leçon'), h('p', {}, 'Les jeux utilisent tes vraies leçons.'), h('button', { className: 'iz-cta', onclick: () => { tab = 'ajout'; home() } }, 'Ajouter une leçon')), navBar('jeux'))); return }
   const okFor = (d) => !(g.needCourse && !d.c)
   if (!sel) { const last = decks.find((d) => d.id === GU().deck && okFor(d)); sel = last ? (last.err ? { err: true } : { mat: matOf(last.c).id, id: last.id }) : null }
   const mats = usedMats()
@@ -213,7 +213,7 @@ function pickLesson(g, sel) {
   const m = matById(matId)
   const summary = chosen ? (chosen.err ? `Tu vas rejouer tes erreurs (${chosen.qs.length})` : `Tu vas jouer avec : ${m.label} · N° ${list.findIndex((c) => c.id === chosen.id) + 1} ${chosen.t}`) : `Pas encore de leçon en ${m?.label || 'cette matière'}`
   mount(h('div', { className: 'iz iz-pick' },
-    h('div', { className: 'iz-banner' }, h('img', { src: g.img, alt: '' }), h('button', { className: 'iz-back', 'aria-label': 'Retour aux jeux', onclick: () => universePage() }, icoEl('left', 18, 2.8)), h('b', {}, g.name)),
+    h('div', { className: 'iz-banner' }, h('img', { src: g.img, alt: '' }), h('button', { className: 'iz-backbtn', 'aria-label': 'Retour aux jeux', onclick: () => universePage() }, icoEl('left', 18, 2.8)), h('b', {}, g.name)),
     h('p', { className: 'iz-step' }, h('i', {}, '1'), 'Choisis ta matière'),
     h('div', { className: 'iz-rings' }, mats.map((x) => ringBtn(x, !chosen?.err && x.id === matId, () => pickLesson(g, { mat: x.id }), false))),
     h('p', { className: 'iz-step' }, h('i', {}, '2'), 'Choisis ta leçon'),
