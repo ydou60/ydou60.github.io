@@ -19,7 +19,7 @@ function vjCore(deck, id, n = 8) {
     },
     wrong(g) { st.combo = 0 },
     // fin de partie : écran commun
-    end({ win, title, sub, extra, again: replay, unlock, total: tot }) {
+    end({ win, title, sub, extra, again: replay, unlock, total: tot, back, backLabel }) {
       const total = tot || st.total, n20 = Math.round(20 * st.first / Math.max(1, total))
       const rec = (GU()[id + 'Rec'] = GU()[id + 'Rec'] || { games: 0, best: 0, top: [] }); rec.games++
       const isRecord = win && st.score > (rec.best || 0); if (win) { rec.best = Math.max(rec.best || 0, st.score); rec.top = [...(rec.top || []), st.score].sort((a, b) => b - a).slice(0, 5) }
@@ -40,6 +40,7 @@ function vjCore(deck, id, n = 8) {
         rec.top?.length ? h('div', { className: 'card gm-top' }, h('p', { className: 'kicker' }, 'Tes meilleurs scores'), h('ol', {}, rec.top.map((v) => h('li', { className: v === st.score ? 'me' : '' }, h('b', {}, String(v)), ' points')))) : null,
         missed.length ? h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'À retravailler (elles reviendront)'), h('ul', { className: 'gm-miss' }, missed.map((c) => h('li', {}, h('b', {}, c.q), h('p', {}, 'Réponse : ' + c.good))))) : null,
         h('button', { className: 'iz-cta', onclick: () => replay(deck) }, icoEl('play', 16, 0), win ? 'Rejouer' : 'Réessayer'),
+        back && h('button', { className: 'btn', onclick: () => back(deck) }, backLabel || 'Retour'),
         h('button', { className: 'btn ghost', onclick: () => pickLesson(g, gmBack(deck)) }, 'Changer de leçon'),
         h('button', { className: 'btn ghost', onclick: () => universePage() }, 'Changer de jeu')))
       gmSay([win ? (stars === 3 ? 'Victoire parfaite !' : 'Victoire !') : 'Mission échouée. Tu peux réessayer, tu vas y arriver.'])
@@ -570,7 +571,7 @@ const RPG = () => (GU().rpg = GU().rpg || { ch: 0, gold: 40, potions: 2, scrolls
 const rpgMaxHp = () => 6 + RPG().armure * 2
 const mentorSvg = '<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="44" r="30" fill="#8a6a4a"/><circle cx="40" cy="50" r="18" fill="#e8d6b8"/><circle cx="29" cy="38" r="10" fill="#fff"/><circle cx="51" cy="38" r="10" fill="#fff"/><circle cx="29" cy="38" r="5" fill="#1c1240"/><circle cx="51" cy="38" r="5" fill="#1c1240"/><path d="M36 46 L40 52 L44 46Z" fill="#ffb03a"/><path d="M14 22 L26 30 M66 22 L54 30" stroke="#8a6a4a" stroke-width="6" stroke-linecap="round"/><path d="M20 8 L40 20 L60 8 L56 24 L24 24Z" fill="#3b30f0"/><circle cx="40" cy="6" r="4" fill="#ffe08a"/></svg>'
 function rpgGame(deck) {
-  const r = RPG(), ch = RPG_CH[Math.min(3, r.ch)]
+  const r = RPG(), ch = RPG_CH[Math.min(RPG_CH.length - 1, r.ch)]
   const shop = () => h('div', { className: 'vj-shop' },
     h('b', {}, `Boutique de l’Académie · ${r.gold} pièces d’or`),
     ...[['Potion de soin', 'soigne 3 cœurs', 30, () => r.potions++, () => `(tu en as ${r.potions})`], ['Parchemin bouclier', 'bloque le prochain coup', 40, () => r.scrolls++, () => `(tu en as ${r.scrolls})`],
@@ -578,7 +579,7 @@ function rpgGame(deck) {
       ...(r.armure < 2 ? [[RPG_GEAR.armure[r.armure + 1][0], '+2 cœurs', [120, 260][r.armure], () => r.armure++, () => '']] : [])]
       .map(([n, d, p, buy, have]) => h('button', { className: 'vj-buy' + (r.gold < p ? ' poor' : ''), onclick: (e) => { if (r.gold < p) return guToast('Pas assez d’or : gagne des combats !'); r.gold -= p; buy(); store(); gmSfx('drop'); const box = e.currentTarget.closest('.vj-shop'); box.replaceWith(shop()) } }, h('span', {}, h('b', {}, n), h('small', {}, `${d} ${have()}`)), h('em', {}, p + ' or'))))
   vjIntro('academy', deck, {
-    story: h('div', { className: 'rpg-say' }, h('span', { className: 'rpg-mentor', html: mentorSvg }), h('p', {}, h('b', {}, `Chapitre ${Math.min(4, r.ch + 1)} · ${ch.t}`), r.ch >= 4 ? 'Tu as sauvé l’Académie ! Rejoue les chapitres pour gagner de l’or et finir ton équipement.' : ch.intro)),
+    story: h('div', { className: 'rpg-say' }, h('span', { className: 'rpg-mentor', html: mentorSvg }), h('p', {}, h('b', {}, `Chapitre ${Math.min(RPG_CH.length, r.ch + 1)} · ${ch.t}`), r.ch >= RPG_CH.length ? 'Tu as sauvé l’Académie ! Rejoue les chapitres pour gagner de l’or et finir ton équipement.' : ch.intro)),
     prog: h('div', { className: 'vj-prog' }, h('b', {}, `Ton héros · ${rpgMaxHp()} cœurs`), h('small', {}, `Arme : ${RPG_GEAR.arme[r.arme][0]} · Armure : ${RPG_GEAR.armure[r.armure][0]} · ${r.potions} potions · ${r.scrolls} parchemins`), shop()),
     rules: ['Chaque question est un tour de combat. Réponds juste pour frapper, et vite (moins de 6 secondes) pour un coup critique.', 'Une erreur ou trop lent : le monstre te frappe. Bois une potion quand tu veux.', '3 monstres puis le boss. Tu gagnes de l’or à chaque victoire.', 'Le coffre doré du boss (nouvel équipement) se mérite : au moins 6 bonnes réponses sur 8 du premier coup.'],
     go: () => rpgPlay(deck),
@@ -587,14 +588,15 @@ function rpgGame(deck) {
 function rpgPlay(deck) {
   stopVoice(); document.getElementById('gm')?.remove()
   const core = vjCore(deck, 'academy'); if (!core.gates.length) return guToast('Pas assez de questions dans cette leçon.')
-  const r = RPG(), chi = Math.min(3, r.ch), ch = RPG_CH[chi]
+  if (typeof rpgWallet === 'function') rpgWallet()
+  const r = RPG(), chi = typeof rpgSel === 'number' ? Math.min(rpgSel, RPG_CH.length - 1) : Math.min(RPG_CH.length - 1, r.ch), ch = RPG_CH[chi]
   const foes = [...ch.foes.map((f) => ({ n: f[0], c1: f[1], c2: f[2], hp: 2, atk: 1 + (chi >= 2 ? 1 : 0) })), { n: ch.boss[0], c1: ch.boss[1], c2: ch.boss[2], hp: 3, atk: 2, boss: true }]
   let fi = 0, foe = foes[0], fhp = foe.hp, hp = rpgMaxHp(), shield = false, gate = null, tries = 0, t0 = 0, timer = null, alive = true, gold = 0, answered = 0, firstOk = 0
   const wrap = h('div', { id: 'gm', className: 'gm vj-rpg', style: `--b1:${ch.bg[0]};--b2:${ch.bg[1]}` })
   const hud = h('div', { className: 'gm-hud' }, h('button', { className: 'gm-x', 'aria-label': 'Quitter', onclick: () => quit() }, icoEl('x', 16, 3)), h('b', { className: 'rpg-ch' }, ch.t), h('b', { className: 'gm-score' }, '0'))
-  const heroEl = h('div', { className: 'rpg-hero', html: aqHero(profileColor() || '#3b30f0', 1 + r.arme * 3 + r.armure * 2) }), foeEl = h('div', { className: 'rpg-foe' })
+  const heroEl = h('div', { className: 'rpg-hero', html: aqHero(typeof aqCol === 'function' ? aqCol() : profileColor() || '#3b30f0', 1 + r.arme * 3 + r.armure * 2) }), foeEl = h('div', { className: 'rpg-foe' })
   const heroHp = h('div', { className: 'rpg-hp' }), foeHp = h('div', { className: 'rpg-fhp' }), foeName = h('b', { className: 'rpg-fname' }), fx = h('div', { className: 'aq-fx' })
-  const scene = h('div', { className: 'rpg-scene' }, heroHp, foeName, foeHp, heroEl, foeEl, fx)
+  const scene = h('div', { className: 'rpg-scene' }, heroHp, foeName, foeHp, heroEl, foeEl, fx, ...(typeof aqPetSvg === 'function' && RPG().pet ? [h('div', { className: 'aq-pet', html: aqPetSvg(RPG().pet) })] : []))
   const tbar = h('div', { className: 'mb-time rpg-time' }, h('i')), qbox = h('div', { className: 'gm-q' }), opts = h('div', { className: 'gm-opts' }), help = h('div', { className: 'gm-help', hidden: true })
   const potBtn = h('button', { className: 'rpg-act', onclick: () => usePotion() }), scrBtn = h('button', { className: 'rpg-act', onclick: () => useScroll() })
   const acts = h('div', { className: 'rpg-acts' }, potBtn, scrBtn)
@@ -662,17 +664,18 @@ function rpgPlay(deck) {
     const tot = Math.max(1, answered), ok = firstOk >= Math.ceil(tot * .75)
     let loot = null
     if (ok) { const slot = r.arme <= r.armure ? 'arme' : 'armure'; if (r[slot] < 2) { r[slot]++; loot = RPG_GEAR[slot][r[slot]][0] } else { r.gold += 100; loot = '100 pièces d’or' } }
-    const done = r.ch === chi && ok; if (done) r.ch = Math.min(4, r.ch + 1); r.wins++; store()
+    const done = r.ch === chi && ok; if (done) r.ch = Math.min(RPG_CH.length, r.ch + 1); r.wins++; store()
     say(ok ? `${ch.win} Le coffre doré s’ouvre : ${loot} !` : `Tu as vaincu le boss ! Mais le coffre doré reste fermé : il faut répondre juste du premier coup plus souvent. Tu reçois le coffre en bois : +${gold} pièces d’or au total.`, () => finish(true, ok, loot), 'Voir mes récompenses')
   }
   function lose() { say('Tu es tombé au combat… Ce n’est pas grave : relis tes réponses ratées et reviens plus fort. Les monstres t’attendent.', () => finish(false), 'Continuer') }
   function cleanup() { alive = false; stopT(); musicStop(); stopVoice(); wrap.remove(); document.body.classList.remove('gm-on') }
-  function quit() { cleanup(); pickLesson(gmGame('academy'), gmBack(deck)) }
+  function quit() { cleanup(); rpgGame(deck) }
   function finish(win, ok, loot) {
     cleanup(); core.st.first = firstOk
+    let extra = null; try { if (typeof aqAfter === 'function') extra = aqAfter(win, ok, firstOk, Math.max(1, answered), chi) } catch {}
     core.end({ win, total: Math.max(1, answered), title: win ? (ok ? 'Chapitre réussi !' : 'Boss vaincu !') : 'Défaite…', sub: `${ch.t} · ${firstOk} sur ${answered} du premier coup · +${gold} pièces d’or`,
-      unlock: win ? (ok ? { ok: true, t: `Coffre doré : ${loot}`, s: r.ch >= 4 ? 'Tu as terminé l’aventure !' : `Chapitre suivant : ${RPG_CH[Math.min(3, r.ch)].t}` } : { ok: false, need: `Coffre doré : il faut au moins ${Math.ceil(Math.max(1, answered) * .75)} bonnes réponses du premier coup (tu en as ${firstOk}).` }) : { ok: false, need: 'Achète des potions à la boutique avant de repartir.' },
-      again: (d) => rpgGame(d) })
+      unlock: win ? (ok ? { ok: true, t: `Coffre doré : ${loot}`, s: r.ch >= RPG_CH.length ? 'Tu as terminé l’aventure !' : `Chapitre suivant : ${RPG_CH[Math.min(RPG_CH.length - 1, r.ch)].t}` } : { ok: false, need: `Coffre doré : il faut au moins ${Math.ceil(Math.max(1, answered) * .75)} bonnes réponses du premier coup (tu en as ${firstOk}).` }) : { ok: false, need: 'Achète des potions à la boutique avant de repartir.' },
+      extra, back: (d) => rpgGame(d), backLabel: '🏰 Retour à l’académie', again: (d) => rpgPlay(d) })
   }
   wrap.__test = { close: cleanup, st: () => ({ hp, fi, fhp, answered }), win: () => { const b = opts.querySelector('[data-good="1"]:not(:disabled)'); if (b) b.click(); else document.querySelector('.rpg-dialog .iz-cta')?.click() }, bad: () => { const b = opts.querySelector('.gm-opt:not([data-good="1"]):not(:disabled)'); if (b) b.click() }, god: () => { hp = 99 } }
   drawFoe(); drawHp(); musicStart()

@@ -172,7 +172,7 @@ function drawRunner(ctx, x, y, k, ph, girl, hit, outfit) {
 }
 // Le même personnage, au volant d'un cabriolet vu de l'arrière (cheveux au vent)
 function drawCar(ctx, x, y, k, ph, girl, hit, outfit) {
-  const skin = '#8d5a3b', hair = '#1b1210', top = outfit ? outfit[0] : girl ? '#ff3ea5' : '#3b30f0', body = girl ? '#ff4a1c' : '#2fb4ff', body2 = girl ? '#c9320f' : '#1286cc'
+  const skin = '#8d5a3b', hair = '#1b1210', top = outfit ? outfit[0] : girl ? '#ff3ea5' : '#3b30f0', cc = typeof runCarCol === 'function' ? runCarCol() : null, body = cc ? cc[0] : girl ? '#ff4a1c' : '#2fb4ff', body2 = cc ? cc[1] : girl ? '#c9320f' : '#1286cc'
   const bob = Math.sin(ph * 2) * 1.5
   ctx.save(); ctx.translate(x, y + bob); ctx.scale(k, k); ctx.lineJoin = 'round'
   if (hit) ctx.globalAlpha = .55 + .45 * Math.abs(Math.sin(ph * 3))
@@ -366,6 +366,7 @@ function runGame(c, l, pool, th, isBoss) {
     const firstOk = pool.filter((g) => done.has(g.id) && !missed.has(g.id)).length, n20 = Math.round(firstOk / total * 20)
     let gain = null; if (won && typeof earn === 'function') try { gain = earn(n20, 'run:' + k, isBoss, firstOk === total) } catch {}
     const unlocked = RUN_OUTFITS.filter((o) => o.need > before && o.need <= runMastered())
+    let extra = null; try { if (typeof turboAfter === 'function') extra = turboAfter(c, l, won, firstOk, total, isBoss) } catch {}
     store()
     end(false)
     mount(
@@ -373,12 +374,14 @@ function runGame(c, l, pool, th, isBoss) {
         h('p', { className: 'kicker', style: 'color:rgba(255,255,255,.75)' }, won ? 'Étape maîtrisée' : 'Plus de vies'),
         h('h1', { style: 'color:#fff' }, won ? 'Bravo, mission réussie !' : 'Presque ! On recommence ?'),
         h('p', { style: 'color:#fff;font:400 40px var(--display);margin-top:8px' }, String(score)), h('p', { style: 'color:rgba(255,255,255,.8);font-weight:800' }, (rec ? 'Nouveau record !' : `Ton record : ${best[k]}`) + ` · note ${n20}/20`)),
+      extra,
       unlocked.length > 0 && h('div', { className: 'card', style: 'background:var(--yel)' }, h('p', { className: 'kicker' }, 'Nouvelle tenue débloquée'), h('h2', {}, unlocked.map((o) => o.name).join(', ')), h('p', {}, 'Choisis-la dans « Ton style » avant ta prochaine course.')),
       h('div', { className: 'card' }, h('p', { className: 'kicker' }, `Tu maîtrises · ${done.size} / ${total}`),
         h('div', { className: 'run-bar' }, h('i', { style: `width:${done.size / total * 100}%` }))),
       again.length > 0 && h('div', { className: 'card' }, h('p', { className: 'kicker', style: 'color:var(--red)' }, 'À revoir'),
         ...again.map((g) => h('div', { className: 'run-rev' }, h('b', {}, g.q), h('p', {}, 'Réponse : ' + g.good), g.why && h('p', { style: 'color:var(--dim)' }, g.why)))),
-      h('button', { className: 'btn', onclick: () => gamePage(c, l) }, ...ib('play', won ? 'Rejouer pour battre mon record' : 'Rejouer')),
+      h('button', { className: 'btn', onclick: () => runGame(c, l, pool, th, isBoss) }, ...ib('play', won ? 'Rejouer pour battre mon record' : 'Rejouer')),
+      h('button', { className: 'btn', onclick: () => gamePage(c, l) }, '🏁 Retour au garage'),
       again.length > 0 && h('button', { className: 'btn ghost', onclick: () => startLevel(c, l) }, ...ib('bookopen', 'Revoir la leçon')),
       h('button', { className: 'btn ghost', onclick: () => coursePage(c) }, 'Retour au cours'))
     if (save.sound) speak(won ? ['Bravo, mission réussie !'] : ['Plus de vies. Regarde bien les notions à revoir, puis recommence.'])
@@ -550,7 +553,7 @@ function squishyGame(deck) {
   // ── Le décor du labo, dessiné une fois ──
   function drawLab() {
     const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr)
-    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#e9dcff'); gr.addColorStop(.6, '#fbe3f3'); gr.addColorStop(1, '#ffd6ea'); g.fillStyle = gr; g.fillRect(0, 0, W, H)
+    let gr = g.createLinearGradient(0, 0, 0, H); { const sk = typeof sqRoom === 'function' ? sqRoom().sky : ['#e9dcff', '#fbe3f3', '#ffd6ea']; gr.addColorStop(0, sk[0]); gr.addColorStop(.6, sk[1]); gr.addColorStop(1, sk[2]) }; g.fillStyle = gr; g.fillRect(0, 0, W, H)
     // grande fenêtre en arche avec îles flottantes
     const wx = W * .14, ww = W * .72, wy = H * .2, wh = H * .42
     g.save(); g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx, wy + ww / 2); g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); g.lineTo(wx + ww, wy + wh); g.closePath(); g.clip()
@@ -631,7 +634,7 @@ function squishyGame(deck) {
     if (!alive) return
     const dt = Math.min(.033, (now - last) / 1000), t = now / 1000; last = now
     if (wait > 0 && (wait -= dt) <= 0) next()
-    bt += dt * (pull ? .2 : 1)   // quand on vise, les bulles ralentissent (plus facile pour viser)
+    bt += dt * (pull ? .2 : 1) * (typeof sqRoom === 'function' ? sqRoom().sp : 1)   // quand on vise, les bulles ralentissent (plus facile pour viser)
     for (const b of bubbles) { b.t += dt; if (b.st === 'idle' || b.st === 'bad') b.x = b.x0 + Math.sin(bt * b.sp + b.ph) * b.amp }
     if (block) block.x = W / 2 + Math.sin(bt * block.sp) * (W / 2 - block.w / 2 - 14)
     // vol du squishy
@@ -693,16 +696,18 @@ function squishyGame(deck) {
     const n20 = Math.round(20 * first / total), lv0 = sqLevel()
     const g = GU().sq; g.games = (g.games || 0) + 1; for (const id of mastered) if (!g.m.includes(id)) g.m.push(id)
     const rw = earn(n20, 'squishy:' + deck.id, false, first === total); g.best = Math.max(g.best || 0, score); store()
-    const lv1 = sqLevel(); cleanup(); confetti(40); beep([523, 659, 784, 1047])
+    const lv1 = sqLevel(); let extra = null; try { if (typeof sqAfter === 'function') extra = sqAfter(first, total) } catch {}
+    cleanup(); confetti(40); beep([523, 659, 784, 1047])
     const missed = gates.filter((c) => again.has(c.id))
     mount(h('div', { className: 'sq-home' },
       h('div', { className: 'card sq-end' }, h('p', { className: 'kicker' }, 'Mission terminée'), h('h1', {}, `${score} points`), h('p', {}, `${first} / ${total} du premier coup · record : ${g.best}`),
         h('p', {}, `+${xp} XP · ${rw.coins ? `+${rw.coins} gouttes 💧` : 'gouttes déjà gagnées cette semaine pour ce devoir'}`),
         lv1 > lv0 && h('p', { className: 'sq-evo' }, `Ton squishy évolue : niveau ${lv1} ! De nouvelles couleurs et accessoires sont débloqués.`),
         ...rw.bonusMsgs.map((m) => h('p', {}, m))),
+      extra,
       missed.length ? h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'À retravailler (elles reviendront dans tes jeux)'), h('ul', {}, missed.map((c) => h('li', {}, h('b', {}, c.q), h('p', {}, 'Réponse : ' + c.good), c.why ? h('p', { style: 'color:var(--dim)' }, c.why) : null)))) : null,
       h('button', { className: 'btn', onclick: () => squishyGame(deck) }, ...ib('play', 'Nouvelle mission')),
-      h('button', { className: 'btn ghost', onclick: () => squishyHome(deck) }, 'Mon squishy'),
+      h('button', { className: 'btn', onclick: () => squishyHome(deck) }, '🧪 Retour au labo'),
       h('button', { className: 'btn ghost', onclick: () => universePage() }, 'Changer de jeu')))
     if (save.sound) speak([first === total ? 'Parfait ! Tout du premier coup !' : `Mission terminée. ${first} sur ${total} du premier coup.`])
   }
