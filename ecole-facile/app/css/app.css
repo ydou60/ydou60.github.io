@@ -3602,3 +3602,21 @@ body { min-height: 100vh; background-attachment: fixed !important; }
 @media (prefers-reduced-motion: reduce) { .im-pet, .im-me, .im-foe, .im-starter span, .im-endpet { animation: none !important; } }
 .im .iz-sub { color: #d9c9ff; }
 .im-me { width: 42%; max-width: 200px; }
+/* ═════════ Repaires des jeux (Academy Quest, Squishy Lab, Turbo Mind) ═════════ */
+.izh { background: radial-gradient(120% 60% at 50% 0%, var(--h1), var(--h2) 72%); }
+.izh .im-tabs button.on { background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 55%, #ff3d7f)); color: #fff; }
+.izh-k { margin: 4px 2px 8px; font: 800 12px var(--body); letter-spacing: .08em; text-transform: uppercase; color: #d9c9ff; }
+.izh-note { margin: 10px 2px; font-size: 13px; color: #d9c9ff; }
+.izh-music { margin-bottom: 30px; }
+.im-ipic img { width: 100%; height: auto; display: block; }
+.im-ipic svg { max-height: 92px; }
+.aq-hubhero { position: relative; }
+.aq-hubhero > span:first-child svg { width: 100%; height: auto; display: block; }
+.aq-hubpet { position: absolute; right: -8%; top: 4%; width: 40%; animation: imbob 1.8s ease-in-out infinite reverse; }
+.aq-hubpet svg, .aq-pet svg { width: 100%; height: auto; display: block; }
+.aq-pet { position: absolute; left: 30%; bottom: 40%; width: 16%; max-width: 70px; z-index: 2; animation: imbob 1.6s ease-in-out infinite; }
+.sqh-pet { animation: none; }
+.sqh-cv { width: 100%; height: auto; display: block; touch-action: none; }
+.tm-pet { animation: none; } .tm-pet img { width: 100%; height: auto; display: block; filter: drop-shadow(0 8px 18px rgba(47,180,255,.45)); }
+.iz-gain { margin: 10px 0; padding: 14px 16px; border-radius: 20px; background: linear-gradient(135deg, #fff6c8, #ffe08a); color: #5a3a00; text-align: center; }
+.iz-gain b { display: block; font: 900 22px var(--display); } .iz-gain small { display: block; font-size: 13px; font-weight: 700; margin-top: 2px; }
