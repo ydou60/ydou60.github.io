@@ -202,6 +202,7 @@ function drawCar(ctx, x, y, k, ph, girl, hit, outfit) {
   ctx.restore()
 }
 function runGame(c, l, pool, th, isBoss) {
+  try { izHintFrom(c) } catch {} 
   stopVoice(); musicStart(); if (save.runVehicle === 'car') { engineStart(); setTimeout(() => SFX.play('horn'), 300) }
   const wrap = h('div', { id: 'run' }), cv = h('canvas'), ctx = cv.getContext('2d')
   const hud = h('div', { className: 'run-hud' }), qbox = h('div', { className: 'run-q' }), lanesBox = h('div', { className: 'run-lanes' })
@@ -536,6 +537,7 @@ function squishyHome(deck) {
 }
 
 function squishyGame(deck) {
+  try { izHintFrom(deck.c) } catch {} 
   stopVoice()
   // Les défis : d'abord les notions à revoir, puis les nouvelles. Chaque défi = une question du devoir, transformée en bulles-réponses.
   const t0 = today(), prio = (q) => { const c = save.cards[q.id]; return !c ? 1 : c.due <= t0 ? (c.box === 0 ? 0 : .5) : 2 + c.box }

@@ -821,25 +821,39 @@ function voiceChoice() {      // version commerciale : seulement le choix de la 
 function gemClipRetry(t, s) { return gemClip(t, s).catch(() => new Promise((res) => setTimeout(res, 1200)).then(() => gemClip(t, s))) }
 function gemClip(t, s) {
   s = s || sayText(t)       // texte prononcé (symboles en toutes lettres) ; v5 = nouvelle prononciation
-  const voice = save.gemVoice || 'Sulafat', id = 'v6|' + voice + '|' + akey(t)
+  const runs = typeof langSplit === 'function' ? langSplit(s) : [{ l: 'fr', t: s }], en = runs.some((r) => r.l === 'en')
+  const voice = save.gemVoice || 'Sulafat', id = 'v6' + (en ? 'e' : '') + '|' + voice + '|' + akey(t)
   if (gemMem[id]) return Promise.resolve(gemMem[id])
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
     let blob = await gemGet(id)
     // Les phrases déjà faites avant (version 4, sans consigne lue) sont réutilisées quand la prononciation n'a pas changé : pas besoin de les redemander à Google
     const nz = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
-    if (!blob && nz(s) === nz(clean(t))) { blob = await gemGet('v4|' + voice + '|' + akey(t)); if (blob) gemPut(id, blob) }
+    if (!blob && !en && nz(s) === nz(clean(t))) { blob = await gemGet('v4|' + voice + '|' + akey(t)); if (blob) gemPut(id, blob) }
     if (!blob && APP.api) {                    // version commerciale : la voix passe par notre serveur (clé Google cachée, voix gardée pour tous)
-      const r = await fetch(APP.api + '/voix', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + gemKeyJeton() }, body: JSON.stringify({ texte: s, voix: voice }) }).catch(() => null)
-      if (r && r.ok) { blob = await r.blob(); gemPut(id, blob); save.voiceEngine = 'studio' }
+      // les morceaux en anglais sont demandés à la voix anglaise, puis recollés en un seul son
+      const bits = []
+      for (const ru of en ? runs : [{ l: 'fr', t: s }]) {
+        const r = await fetch(APP.api + '/voix', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + gemKeyJeton() }, body: JSON.stringify({ texte: ru.t, voix: voice, langue: ru.l }) }).catch(() => null)
+        if (!r || !r.ok) { bits.length = 0; break }
+        bits.push(await r.blob())
+      }
+      if (bits.length) { blob = new Blob(bits, { type: 'audio/mpeg' }); gemPut(id, blob); save.voiceEngine = 'studio' }
       if (!blob) { delete gemWait[id]; throw new Error('voix') }
     }
     if (!blob && Date.now() > (save.chirpOff || 0)) {       // voix studio Google (Chirp 3 HD) : très naturelle, sans limite par jour
       try {
-        const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
-          body: JSON.stringify({ input: { text: s }, voice: { languageCode: 'fr-FR', name: 'fr-FR-Chirp3-HD-' + voice }, audioConfig: { audioEncoding: 'MP3', speakingRate: .95 } }) })
-        if (r.ok) { const j = await r.json(); if (j.audioContent) { const bin = atob(j.audioContent), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8], { type: 'audio/mpeg' }); gemPut(id, blob); save.voiceEngine = 'studio' } }
-        else if (r.status === 403 || r.status === 400 || r.status === 404) { save.chirpOff = Date.now() + 6 * 3600e3; store() }   // service pas activé sur la clé : on réessaie plus tard
+        const bits = []; let r = null
+        for (const ru of en ? runs : [{ l: 'fr', t: s }]) {        // l'anglais par la voix anglaise, le français par la voix française
+          const lc = ru.l === 'en' ? 'en-GB' : 'fr-FR'
+          r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
+            body: JSON.stringify({ input: { text: ru.t }, voice: { languageCode: lc, name: lc + '-Chirp3-HD-' + voice }, audioConfig: { audioEncoding: 'MP3', speakingRate: .95 } }) })
+          const j = r.ok ? await r.json() : null
+          if (!j || !j.audioContent) { bits.length = 0; break }
+          const bin = atob(j.audioContent), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); bits.push(u8)
+        }
+        if (bits.length) { blob = new Blob(bits, { type: 'audio/mpeg' }); gemPut(id, blob); save.voiceEngine = 'studio' }
+        else if (r && (r.status === 403 || r.status === 400 || r.status === 404)) { save.chirpOff = Date.now() + 6 * 3600e3; store() }   // service pas activé sur la clé : on réessaie plus tard
       } catch {}
     }
     if (!blob) {
@@ -870,13 +884,21 @@ function gemPanel() {                      // réglage dans l'espace parent
       h('button', { className: 'btn ghost', onclick: () => { info.textContent = 'Test en cours…'; gemPause = 0; gemClip('Coucou ! Je suis ta nouvelle voix. On révise ensemble ?').then((u) => { const a = audioEl(); a.src = u; a.play(); info.textContent = save.voiceEngine === 'studio' ? 'Ça marche : voix studio Google (la plus naturelle).' : 'Ça marche : voix Gemini. Pour la voix studio, sans limite par jour, active « Cloud Text-to-Speech API » sur ta clé Google.' }).catch(() => { info.textContent = 'La clé ne marche pas ou la limite gratuite est atteinte : la voix enregistrée reste active.' }) } }, 'Tester')),
     info)
 }
-function deviceSay(text, done) {           // repli : la voix du téléphone, posée
+function deviceSay(text, done) {           // repli : la voix du téléphone, posée ; l'anglais avec une voix anglaise
   if (!('speechSynthesis' in window)) return done()
   try {
-    const v = bestVoice(), u = new SpeechSynthesisUtterance(text)
-    u.lang = v?.lang || 'fr-FR'; if (v) u.voice = v
-    u.pitch = 1; u.rate = .85 * aRate * vRate(); u.onend = done; u.onerror = done
-    speechSynthesis.speak(u)
+    const runs = typeof langSplit === 'function' ? langSplit(text) : [{ l: 'fr', t: text }]
+    const enV = () => { const all = speechSynthesis.getVoices() || []; return all.find((x) => /^en-GB/i.test(x.lang) && /premium|enhanced|natural/i.test(x.name)) || all.find((x) => /^en-GB/i.test(x.lang)) || all.find((x) => /^en/i.test(x.lang)) || null }
+    let i = 0
+    const next = () => {
+      if (i >= runs.length) return done()
+      const ru = runs[i++], u = new SpeechSynthesisUtterance(ru.t)
+      if (ru.l === 'en') { const v = enV(); u.lang = v?.lang || 'en-GB'; if (v) u.voice = v }
+      else { const v = bestVoice(); u.lang = v?.lang || 'fr-FR'; if (v) u.voice = v }
+      u.pitch = 1; u.rate = .85 * aRate * vRate(); u.onend = next; u.onerror = next
+      speechSynthesis.speak(u)
+    }
+    next()
   } catch { done() }
 }
 function unlockAudio() {                   // iPhone : le son doit être « débloqué » par un premier toucher

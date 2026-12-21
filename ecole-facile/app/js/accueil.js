@@ -91,6 +91,7 @@ function izToast(t) { document.querySelector('.iz-toast')?.remove(); const el = 
 // ═════════ L'accueil ═════════
 let homeSel = null, homeIdx = 0
 function home() {
+  try { izHintFrom(null) } catch {} 
   closeSheet(); document.getElementById('izsheet')?.remove(); stopVoice?.()
   if (tab === 'ajout') return addPage()
   if (tab === 'notes') return notesPage()

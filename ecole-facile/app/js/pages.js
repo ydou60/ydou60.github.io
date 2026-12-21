@@ -78,6 +78,7 @@ function startLevelClassic(c, l) {   // cours ajoutés sans leçon détaillée :
 
 // ═════════ Quiz final : tirage au hasard, formulations qui changent, réussi à 90 % ═════════
 function startLevel(c, l) {
+  try { izHintFrom(c) } catch {} 
   save.lastC = { id: c.id, lvl: l.id, at: Date.now() }; store()
   const ls = lessonOf(c, l)
   if (!ls) return startLevelClassic(c, l)

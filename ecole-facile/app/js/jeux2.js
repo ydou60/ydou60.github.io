@@ -6,6 +6,7 @@
 // la question ratée revient à la fin ; la révision espacée (srs) et les gouttes fonctionnent comme partout.
 
 function gmGates(deck, n = 8) {
+  try { izHintFrom(deck.c) } catch {} 
   const t0 = today(), prio = (q) => { const c = save.cards[q.id]; return !c ? 1 : c.due <= t0 ? (c.box === 0 ? 0 : .5) : 2 + c.box }
   const out = []
   for (const q of shuffle(deck.qs).sort((a, b) => prio(a) - prio(b))) { for (const g of shuffle(runGates([q])).slice(0, 1)) out.push(g); if (out.length >= n) break }

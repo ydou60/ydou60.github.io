@@ -177,11 +177,12 @@ async function ia(env, req) {
 // ───────────── voix (gardée une fois pour tout le monde) ─────────────
 async function voix(env, req) {
   const f = await famille(env, req); exigerAcces(f)
-  const { texte, voix: v0, qualite } = await corps(req, 20000)
+  const { texte, voix: v0, qualite, langue } = await corps(req, 20000)
+  const en = langue === 'en'      // les mots anglais (cours d'anglais) sont lus par la voix anglaise
   const t = String(texte || '').trim(), voixNom = VOIX_OK.includes(v0) ? v0 : 'Sulafat'
   if (!t || t.length > TEXTE_MAX) stop(400, 'texte', 'Texte invalide.')
   const studio = qualite !== 'standard'
-  const cle = `voix/${studio ? 'studio-' + voixNom : 'standard'}/${await sha256(t)}.mp3`
+  const cle = `voix/${en ? 'en-' : ''}${studio ? 'studio-' + voixNom : 'standard'}/${await sha256(t)}.mp3`
   const deja = await env.VOIX.get(cle)
   if (deja) return new Response(deja.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=31536000, immutable', ...entetes(env, req) } })
   const u = await usage(env, f.id)
@@ -189,13 +190,13 @@ async function voix(env, req) {
   if (u.car_voix + t.length > LIMITES.carVoix) stop(429, 'limite_voix', 'Limite de voix du mois atteinte.')
   const demander = (st) => fetch(`${env.GOOGLE_TTS || 'https://texttospeech.googleapis.com'}/v1/text:synthesize`, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GOOGLE_KEY },
-    body: JSON.stringify({ input: { text: t }, voice: st ? { languageCode: 'fr-FR', name: 'fr-FR-Chirp3-HD-' + voixNom } : { languageCode: 'fr-FR', name: 'fr-FR-Neural2-F' }, audioConfig: { audioEncoding: 'MP3', speakingRate: 0.95 } }) }).catch(() => null)
+    body: JSON.stringify({ input: { text: t }, voice: en ? (st ? { languageCode: 'en-GB', name: 'en-GB-Chirp3-HD-' + voixNom } : { languageCode: 'en-GB', name: 'en-GB-Neural2-A' }) : st ? { languageCode: 'fr-FR', name: 'fr-FR-Chirp3-HD-' + voixNom } : { languageCode: 'fr-FR', name: 'fr-FR-Neural2-F' }, audioConfig: { audioEncoding: 'MP3', speakingRate: 0.95 } }) }).catch(() => null)
   let r = await demander(enStudio)
   if ((!r || !r.ok) && enStudio) { enStudio = false; r = await demander(false) }
   if (!r || !r.ok) stop(502, 'voix', 'La voix est indisponible pour le moment.')
   const { audioContent } = await r.json(); if (!audioContent) stop(502, 'voix', 'La voix est indisponible pour le moment.')
   const mp3 = unb64(audioContent)
-  await env.VOIX.put(enStudio === studio ? cle : `voix/standard/${await sha256(t)}.mp3`, mp3, { httpMetadata: { contentType: 'audio/mpeg' } })
+  await env.VOIX.put(enStudio === studio ? cle : `voix/${en ? 'en-' : ''}standard/${await sha256(t)}.mp3`, mp3, { httpMetadata: { contentType: 'audio/mpeg' } })
   await compter(env, f.id, 'car_voix', t.length); if (enStudio) await compter(env, f.id, 'car_studio', t.length)
   return new Response(mp3, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=31536000, immutable', ...entetes(env, req) } })
 }

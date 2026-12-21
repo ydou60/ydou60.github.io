@@ -75,3 +75,46 @@ const sayFix = (() => {
     return t
   }
 })()
+
+// ═════════ Anglais : on repère les morceaux en anglais pour les faire lire par une voix anglaise ═════════
+// izLangHint = 'en' pendant un cours d'anglais : un morceau sans aucun mot français y est lu en anglais.
+let izLangHint = ''
+const izHintFrom = (c) => { izLangHint = c && /anglais|english/i.test((c.mat || '') + ' ' + (c.sub || '') + ' ' + (c.t || '')) ? 'en' : '' }
+const EN_W = new Set('the is are am was were be i you he she it we they my your his her our their him us them i’m im it’s its what what’s whats where how who when why do does don’t dont doesn’t didn’t have has had like likes can can’t this that these those a an and of to in at with name thank thanks hello hi goodbye bye yes no please old fine favourite favorite colour color sorry there here want go goes went play plays eat drink live lives morning afternoon evening night today tomorrow yesterday cat cats dog dogs house family mother father brother sister friend school book blue red green yellow black white brown pink orange purple grey gray one two three four five seven eight nine ten eleven twelve weather sunny rainy cold hot windy cloudy wearing put coat scarf cap time o’clock past half quarter monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december too very much many some any not got will would could should ago since for from by up down out off over under between behind next near'.split(' '))
+const FR_W = new Set('le la les un une des du de est et je tu il elle nous vous ils elles pas ne que qui veut dire réponse mot mots phrase comment pour avec dans sur au aux ce cette ces c’est j’aime aime verbe signifie mais ou quel quelle quels quelles se sa son ses mon ma mes ton ta tes lettre lettres alphabet traduis traduction anglais anglaise français écris lis complète choisis bonne mauvaise question exemple ça cela être avoir y être fait faire ont sont était ici là très bien merci oui non jour nuit chien chat'.split(' '))
+function langSplit(txt) {
+  const t = String(txt || ''), parts = t.split(/(\s*(?:=|:|\(|\)|«|»|"|—|–|;|\?|!|\.(?=\s|$))\s*)/)
+  const runs = []
+  const cls = (ch) => {
+    const ws = ch.toLowerCase().replace(/'/g, '’').match(/[a-zà-ÿœ’]+/g) || []
+    if (!ws.length) return ''                                       // chiffres ou ponctuation : suit le morceau d’avant
+    let en = 0, fr = 0, weak = 0
+    for (const w of ws) { if (EN_W.has(w)) en++; else if (FR_W.has(w)) fr++; else if (typeof FR_DICT !== 'undefined' && FR_DICT.has(w)) weak++; if (/[éèêàùçôîâœûë]/.test(w)) fr += 2 }
+    if (en === 0) fr += weak            // « fromage », « froid » : un mot français connu, sans mot anglais autour
+    if (/\b[dlnjmtsc]’[a-zà-ÿ]/i.test(ch) && !/\b(i|it|that|what|don|doesn|didn|can|isn|aren|let|he|she|you|we|they)’/i.test(ch)) fr += 2
+    if (izLangHint !== 'en') return en >= 2 && fr === 0 && en >= ws.length / 2 ? 'en' : 'fr'   // hors cours d’anglais : seulement une vraie phrase anglaise
+    if (en > fr) return 'en'
+    if (fr === 0) return 'en'
+    return 'fr'
+  }
+  // un morceau qui mélange les deux langues (« Thank you veut dire ») est coupé mot par mot
+  const wl = (w) => { const x = w.toLowerCase().replace(/'/g, '’').replace(/[^a-zà-ÿœ’]/g, ''); if (!x || x.length === 1) return ''; if (/^(l|d|j|n|m|t|s|c|qu)’/.test(x) && !/^(i|it|that|what|don|doesn|didn|can|isn|aren|let)’/.test(x)) return 'fr'; if (/[éèêàùçôîâœûë]/.test(x) || (FR_W.has(x) && !EN_W.has(x))) return 'fr'; if (EN_W.has(x) && !FR_W.has(x)) return 'en'; return '' }
+  const pieces = []
+  parts.forEach((p, i) => {
+    if (i % 2 || !p) return pieces.push([p, ''])
+    const ws = p.split(/(\s+)/), tags = ws.map((w, j) => (j % 2 ? '' : wl(w)))
+    if (izLangHint !== 'en' || !(tags.includes('en') && tags.includes('fr'))) return pieces.push([p, cls(p)])
+    let cur = null
+    const nextTag = (j) => { for (let k = j; k < tags.length; k++) if (tags[k]) return tags[k]; return 'fr' }
+    ws.forEach((w, j) => { const tg = tags[j] || (cur ? '' : nextTag(j)); if (cur && (!tg || tg === cur[1])) cur[0] += w; else { cur = [w, tg || (izLangHint === 'en' ? 'en' : 'fr')]; pieces.push(cur) } })
+  })
+  for (let i = 0; i < pieces.length; i++) {
+    const [p, l] = pieces[i]; if (!p) continue
+    const last = runs[runs.length - 1]
+    if (last && (!l || l === last.l)) last.t += p
+    else if (!l && !last) runs.push({ l: 'fr', t: p })
+    else runs.push({ l: l || 'fr', t: p })
+  }
+  return runs.map((r) => ({ l: r.l, t: r.t.trim() })).filter((r) => r.t && /[\p{L}\p{N}]/u.test(r.t))
+}
+const hasEn = (t) => langSplit(t).some((r) => r.l === 'en')
