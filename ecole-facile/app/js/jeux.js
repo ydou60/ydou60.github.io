@@ -407,7 +407,6 @@ const guDeck = () => { const ds = guDecks(); return ds.find((d) => d.id === GU()
 const GU_GAMES = [
   { id: 'squishy', name: 'Squishy Lab', sub: 'Le laboratoire des squishies', img: 'gu/squishy.jpg', col: '#c79bff', open: (d) => squishyHome(d) },
   { id: 'turbo', name: 'Turbo Mind', sub: 'La course des génies', img: 'gu/turbo.jpg', col: '#2fb4ff', needCourse: true, open: (d) => d.c ? gamePage(d.c) : guToast('Choisis une leçon pour la course.') },
-  { id: 'academy', name: 'Academy Quest', sub: 'L’académie des héros', img: 'gu/academy.jpg', col: '#3b30f0', soon: true },
 ]
 function guToast(t) { const el = h('div', { className: 'gu-toast' }, t); document.body.append(el); setTimeout(() => el.remove(), 2600) }
 
