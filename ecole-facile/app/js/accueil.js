@@ -174,7 +174,7 @@ function universePage() {
     h('header', { className: 'iz-top' }, h('button', { className: 'iz-back2', 'aria-label': 'Retour à l’accueil', onclick: () => { tab = 'cours'; home() } }, icoEl('left', 18, 2.8)), h('h1', {}, 'Mes jeux'), h('button', { className: 'iz-pill wat', onclick: () => { tab = 'defis'; home() } }, icoEl('drop', 14, 0), String(RW().coins))),
     h('p', { className: 'iz-sub' }, 'Choisis ton jeu, puis ta leçon.'),
     h('div', { className: 'iz-xp' }, h('b', {}, `Niveau ${guLevel()}`), h('span', {}, h('i', { style: `width:${guXpIn() / 1.2}%` })), h('small', {}, `${guXpIn()} / 120 XP`)),
-    h('div', { className: 'iz-ggrid' }, GU_GAMES.map((g) => h('button', { className: 'iz-gtile' + (g.soon ? ' soon' : ''), style: `--c:${g.col}`, onclick: () => g.soon ? guToast(`${g.name} arrive bientôt.`) : pickLesson(g) },
+    h('div', { className: 'iz-ggrid' }, GU_GAMES.map((g) => h('button', { className: 'iz-gtile' + (g.soon ? ' soon' : '') + (g.big ? ' big' : ''), style: `--c:${g.col}`, onclick: () => g.soon ? guToast(`${g.name} arrive bientôt.`) : pickLesson(g) },
       h('span', { className: 'iz-gimg' }, h('img', { src: g.img, alt: '', loading: 'lazy' }), g.soon && h('em', {}, 'Bientôt')),
       h('b', {}, g.name), h('small', {}, g.sub)))),
     navBar('jeux')))

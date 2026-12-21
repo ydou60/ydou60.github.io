@@ -84,7 +84,7 @@ function gmShell(deck, spec) {
     }
   }
   function cleanup() { spec.cleanup?.(api); musicStop(); stopVoice(); wrap.remove(); document.body.classList.remove('gm-on') }
-  function quit() { cleanup(); pickLesson(gmGame(spec.id), gmBack(deck)) }
+  function quit() { cleanup(); if (spec.back) spec.back(deck); else pickLesson(gmGame(spec.id), gmBack(deck)) }
   function finish() {
     const n20 = Math.round(20 * st.first / total)
     const rec = (GU()[spec.id + 'Rec'] = GU()[spec.id + 'Rec'] || { games: 0, best: 0, top: [] }); rec.games++; const isRecord = st.score > (rec.best || 0); rec.best = Math.max(rec.best || 0, st.score)
@@ -107,6 +107,7 @@ function gmShell(deck, spec) {
       h('div', { className: 'card gm-top' }, h('p', { className: 'kicker' }, 'Tes meilleurs scores'), h('ol', {}, rec.top.map((v) => h('li', { className: v === st.score ? 'me' : '' }, h('b', {}, String(v)), ' points')))),
       missed.length ? h('div', { className: 'card' }, h('p', { className: 'kicker' }, 'À retravailler (elles reviendront)'), h('ul', { className: 'gm-miss' }, missed.map((c) => h('li', {}, h('b', {}, c.q), h('p', {}, 'Réponse : ' + c.good))))) : null,
       h('button', { className: 'iz-cta', onclick: () => spec.again(deck) }, icoEl('play', 16, 0), 'Rejouer'),
+      spec.back && h('button', { className: 'btn', onclick: () => spec.back(deck) }, spec.backLabel || 'Retour'),
       h('button', { className: 'btn ghost', onclick: () => pickLesson(g, gmBack(deck)) }, 'Changer de leçon'),
       h('button', { className: 'btn ghost', onclick: () => universePage() }, 'Changer de jeu')))
     gmSay([stars === 3 ? 'Parfait ! Tout du premier coup !' : `Bravo ! ${st.first} sur ${total} du premier coup.`])
