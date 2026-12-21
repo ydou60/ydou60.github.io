@@ -418,35 +418,51 @@ const DICT9 = {
     violet: { n: 'Violet', bg: '#eee5fc', c: '#7c4dcc', w: [['la valeur', 'la volonté', 'le courage', 'une promesse', 'le danger', 'le seigneur'], ['humain', 'humaine', 'essentiel', 'essentielle', 'calme'], ['respecter', 'aider', 'tenir'], ['malgré']] },
   },
 }
-const dictFit = (s, w, max) => Math.min(max, w / (s.length * .56))
+// la taille qui fait tenir le texte dans la largeur, mesurée pour de vrai (police du dessin)
+let dictCtx = null
+const dictFit = (s, w, max) => { try { dictCtx = dictCtx || document.createElement('canvas').getContext('2d'); dictCtx.font = '700 100px Fredoka, Trebuchet MS, sans-serif'; const tw = dictCtx.measureText(String(s)).width; if (tw > 0) return Math.min(max, w * 100 / tw * .96) } catch {} return Math.min(max, w / (String(s).length * .56)) }
+// Colonnes à largeur variable (la colonne des verbes, avec « se perfectionner », est plus large) et UNE seule taille de texte pour tout le tableau
+let dictCols = null
+function dictLayout() {
+  if (dictCols) return dictCols
+  const tw = (m) => 100 / dictFit(m, 100, 1e9)      // largeur du mot pour une taille 1 (×100)
+  const need = DICT9.cols.map((c, i) => Math.max(tw(c) * .9, ...Object.values(DICT9.g).map((G) => Math.max(0, ...G.w[i].map(tw)))))
+  const tot = need.reduce((a, b) => a + b, 0), W = 348
+  const ws = need.map((n) => n / tot * W), xs = ws.map((_, i) => 6 + ws.slice(0, i).reduce((a, b) => a + b, 0))
+  const fs = Math.min(14, ...DICT9.cols.map((_, i) => Math.min(...Object.values(DICT9.g).flatMap((G) => G.w[i]).map((m) => dictFit(m, ws[i] - 8, 99)))))
+  return (dictCols = { ws, xs, fs })
+}
 function dictGroup(k, y0) {      // un groupe de couleur : 4 colonnes de mots
-  const G = DICT9.g[k], rows = Math.max(...G.w.map((c) => c.length)), cw = 88, rh = 19
+  const G = DICT9.g[k], rows = Math.max(...G.w.map((c) => c.length)), rh = 19, { ws, xs, fs } = dictLayout()
   let o = `<rect x="2" y="${y0}" width="356" height="${30 + rows * rh + 8}" rx="12" fill="${G.bg}" stroke="${G.c}" stroke-width="3"/>` + T(14, y0 + 21, 'Groupe ' + G.n, { size: 15, fill: G.c, a: 'start' })
-  G.w.forEach((col, i) => col.forEach((m, j) => { o += T(8 + i * cw + cw / 2, y0 + 46 + j * rh, m, { size: dictFit(m, cw - 6, 13) }) }))
-  for (let i = 1; i < 4; i++) o += L(4 + i * cw, y0 + 30, 4 + i * cw, y0 + 30 + rows * rh + 4, G.c, 1.5, '3 4')
+  G.w.forEach((col, i) => col.forEach((m, j) => { o += T(xs[i] + ws[i] / 2, y0 + 46 + j * rh, m, { size: fs }) }))
+  for (let i = 1; i < 4; i++) o += L(xs[i], y0 + 30, xs[i], y0 + 30 + rows * rh + 4, G.c, 1.5, '3 4')
   return [o, 30 + rows * rh + 8]
 }
-const dictHead = (y) => DICT9.cols.map((c, i) => `<rect x="${6 + i * 88}" y="${y}" width="82" height="26" rx="8" fill="${DC.ink}"/>` + T(47 + i * 88, y + 18, c, { size: 13, fill: '#fff' })).join('')
+const dictSame = (w, max) => Math.min(max, dictLayout().fs)
+const dictHead = (y) => { const { ws, xs } = dictLayout(), hs = Math.min(13, ...DICT9.cols.map((c, i) => dictFit(c, ws[i] - 12, 99)))
+  return DICT9.cols.map((c, i) => `<rect x="${xs[i] + 2}" y="${y}" width="${ws[i] - 4}" height="26" rx="8" fill="${DC.ink}"/>` + T(xs[i] + ws[i] / 2, y + 18, c, { size: hs, fill: '#fff' })).join('') }
 Object.assign(D, {
   dictee(kind = 'tableau', col = '') {
     const ks = ['rouge', 'vert', 'violet']
     if (kind === 'methode') { const st = [['👀', 'Je lis'], ['🙈', 'Je cache'], ['✍️', 'J’écris'], ['✅', 'Je vérifie']]
       return svgWrap('0 0 360 120', st.map(([e, t], i) => `<rect x="${6 + i * 89}" y="10" width="80" height="80" rx="16" fill="${[DC.soft, DC.lil, DC.mint, '#fff1c9'][i]}" stroke="${DC.ink}" stroke-width="2.5"/>` + T(46 + i * 89, 56, e, { size: 30 }) + T(46 + i * 89, 110, t, { size: 14 }) + (i < 3 ? arrow(83 + i * 89, 50, 97 + i * 89, 50, DC.pink, 3) : '')).join(''), 'Lire, cacher, écrire, vérifier') }
-    if (kind === 'sortes') { const st = [['Nom', 'un guerrier'], ['Adjectif', 'calme'], ['Verbe', 'protéger'], ['Invariable', 'malgré']]
-      return svgWrap('0 0 360 110', st.map(([a, b], i) => `<rect x="${6 + i * 88}" y="8" width="82" height="90" rx="14" fill="#fff" stroke="${DC.ink}" stroke-width="2.5"/><rect x="${6 + i * 88}" y="8" width="82" height="30" rx="14" fill="${DC.ink}"/>` + T(47 + i * 88, 29, a, { size: dictFit(a, 76, 14), fill: '#fff' }) + T(47 + i * 88, 72, b, { size: dictFit(b, 76, 14) })).join(''), 'Les 4 sortes de mots') }
+    if (kind === 'sortes') { const st = [['Nom', 'un guerrier'], ['Adjectif', 'calme'], ['Verbe', 'protéger'], ['Invariable', 'malgré']], f1 = Math.min(...st.map(([a]) => dictFit(a, 76, 14))), f2 = Math.min(...st.map(([, b]) => dictFit(b, 76, 14)))
+      return svgWrap('0 0 360 110', st.map(([a, b], i) => `<rect x="${6 + i * 88}" y="8" width="82" height="90" rx="14" fill="#fff" stroke="${DC.ink}" stroke-width="2.5"/><rect x="${6 + i * 88}" y="8" width="82" height="30" rx="14" fill="${DC.ink}"/>` + T(47 + i * 88, 29, a, { size: f1, fill: '#fff' }) + T(47 + i * 88, 72, b, { size: f2 })).join(''), 'Les 4 sortes de mots') }
     if (ks.includes(kind)) { const [g, hh] = dictGroup(kind, 36); return svgWrap(`0 0 360 ${hh + 42}`, dictHead(4) + g, 'Le groupe ' + DICT9.g[kind].n) }
     if (kind === 'col') {            // une seule colonne (ex. les verbes) dans les 3 groupes
       const i = Math.max(0, ['noms', 'adjectifs', 'verbes', 'invariables'].indexOf(col)); let y = 40, o = `<rect x="80" y="4" width="200" height="28" rx="9" fill="${DC.ink}"/>` + T(180, 24, 'Colonne des ' + DICT9.cols[i].toLowerCase(), { size: 14, fill: '#fff' })
       for (const k of ks) { const G = DICT9.g[k], ws = G.w[i], hh = 30 + Math.ceil(ws.length / 2) * 19
         o += `<rect x="2" y="${y}" width="356" height="${hh}" rx="12" fill="${G.bg}" stroke="${G.c}" stroke-width="3"/>` + T(14, y + 20, G.n, { size: 14, fill: G.c, a: 'start' })
-        ws.forEach((m, j) => { o += T(95 + (j % 2) * 160, y + 42 + Math.floor(j / 2) * 19, m, { size: dictFit(m, 150, 13) }) }); y += hh + 8 }
+        ws.forEach((m, j) => { o += T(95 + (j % 2) * 160, y + 42 + Math.floor(j / 2) * 19, m, { size: dictSame(150, 13) }) }); y += hh + 8 }
       return svgWrap(`0 0 360 ${y}`, o, 'Une colonne du tableau dans les 3 groupes') }
     if (kind === 'tout') { let y = 34, o = dictHead(2); for (const k of ks) { const [g, hh] = dictGroup(k, y); o += g; y += hh + 8 } return svgWrap(`0 0 360 ${y}`, o, 'Le tableau complet de la dictée') }
     // l'aperçu : 4 colonnes × 3 groupes de couleur
     let o = dictHead(4)
     ks.forEach((k, r) => { const G = DICT9.g[k], y = 38 + r * 58
       o += `<rect x="2" y="${y}" width="356" height="52" rx="12" fill="${G.bg}" stroke="${G.c}" stroke-width="3"/>` + T(14, y + 17, G.n, { size: 12, fill: G.c, a: 'start' })
-      G.w.forEach((col, i) => { const m = col[0] + (col.length > 1 ? '…' : ''); o += T(47 + i * 88, y + 38, m, { size: dictFit(m, 80, 12) }) }) })
+      const { ws, xs } = dictLayout(), ps = Math.min(12, ...ks.flatMap((kk) => DICT9.g[kk].w.map((c2, ii) => dictFit(c2[0] + (c2.length > 1 ? '…' : ''), ws[ii] - 8, 99))))
+      G.w.forEach((col, i) => { const m = col[0] + (col.length > 1 ? '…' : ''); o += T(xs[i] + ws[i] / 2, y + 38, m, { size: ps }) }) })
     return svgWrap('0 0 360 216', o, 'Le tableau de la dictée : 4 colonnes et 3 groupes de couleur')
   },
 })
