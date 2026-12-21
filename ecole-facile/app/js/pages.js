@@ -166,7 +166,7 @@ function next() {
   else if (!q.w) { const r = rappelOf(q); if (r) area.append(r) }
   TYPES[q.t](q, area, (ok, extra) => answer(q, ok, extra))
   if (save.sound) setTimeout(() => { if (S && S.queue && document.querySelector('.q')?.textContent === q.q) speak(readQ(q)) }, 60)
-  const nq = S.queue[0]; if (nq && gemOn()) setTimeout(() => { try { fixQ(nq); gemClip(gx(clean(nq.q))).catch(() => {}); gemClip(gx(clean(howTxt(nq)))).catch(() => {}) } catch {} }, 2500)   // la voix lit l'énoncé, explique comment répondre et lit les réponses
+  const nq = S.queue[0]; if (nq && gemOn()) setTimeout(() => { try { fixQ(nq); gemClip(gx(clean(nq.q)), gx(sayText(nq.q))).catch(() => {}); gemClip(gx(clean(howTxt(nq))), gx(sayText(howTxt(nq)))).catch(() => {}) } catch {} }, 2500)   // la voix lit l'énoncé, explique comment répondre et lit les réponses
 }
 // ═════════ Des énoncés plus clairs, avec leur dessin ═════════
 const QFIX = {

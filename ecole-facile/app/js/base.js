@@ -695,6 +695,10 @@ NEW_KEYS.forEach((k) => AUDIO_KEYS.add(k))
 const BIB_KEYS = typeof BIB_VOIX !== 'undefined' ? BIB_VOIX : new Set()
 BIB_KEYS.forEach((k) => AUDIO_KEYS.add(k))
 const clean = (t) => plain(String(t || '')).replace(/\s*·\s*/g, '. ').replace(/\s+/g, ' ').trim()
+// Ce que la voix prononce vraiment : symboles et abréviations écrits en toutes lettres, apostrophes recollées
+// (« j’ ajoute » se lisait « J… ajoute »), espaces avant la ponctuation enlevés. La clé (akey) reste celle du texte affiché.
+const sayText = (t) => { const raw = String(t || ''); const f = typeof sayFix === 'function' ? sayFix(raw) : raw
+  return clean(f).replace(/\b(qu|[ldjmnstcLDJMNSTC]|Qu|lorsqu|puisqu|jusqu|quoiqu)['’]\s+/g, '$1’').replace(/'/g, '’').replace(/\s+([,.!?:;])/g, '$1').replace(/([,.!?:;])(?=[^\s\d])/g, '$1 ').replace(/\s+/g, ' ').trim() }
 function akey(t) {
   const n = clean(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
   let h = 0x811c9dc5
@@ -722,13 +726,14 @@ const G = (f, m) => (boy() ? m : f)
 const gx = (t) => boy() ? t.replace(/ma chérie/g, 'mon grand').replace(/Ma chérie/g, 'Mon grand').replace(/ma grande/g, 'mon champion').replace(/plus forte/g, 'plus fort').replace(/toute seule/g, 'tout seul') : t
 function playSegs(segs, rate = 1) {
   stopVoice(); const tok = aTok
-  aq = segs.map(clean).filter(Boolean).map(gx); aRate = rate
+  aq = segs.filter(Boolean).map((r) => { const t = gx(clean(r)); return t ? { t, s: gx(sayText(r)) } : null }).filter(Boolean); aRate = rate
   if (!aq.length) return
   // Voix Google : le 1er morceau (l'énoncé) part tout de suite, les suivants se préparent pendant qu'elle parle
-  // Quand tout est déjà enregistré (cours de la bibliothèque), on joue l’enregistrement : instantané et gratuit
-  if (gemOn() && !aq.every((t) => AUDIO_KEYS.has(akey(t)))) {
+  // La voix Google (celle des jeux, que les enfants préfèrent) passe en premier ; les enregistrements servent de secours gratuit
+  if (gemOn()) {
     const parts = [aq.slice(0, 1), aq.slice(1, 2), aq.slice(2)].filter((p) => p.length)
-    const clips = parts.map((p) => gemClipRetry(p.map((x) => /[.!?…:,]$/.test(x) ? x : x + '.').join(' ')))
+    const end = (x) => /[.!?…:,]$/.test(x) ? x : x + '.'
+    const clips = parts.map((p) => gemClipRetry(p.map((x) => end(x.t)).join(' '), p.map((x) => end(x.s)).join(' ')))
     clips.forEach((c) => c.catch(() => {}))
     let gone = false
     const timer = setTimeout(() => { if (!gone && tok === aTok) { gone = true; step() } }, 9000)
@@ -749,17 +754,17 @@ function playSegs(segs, rate = 1) {
   step()
   function step() {
     if (tok !== aTok || !aq.length) return
-    let t = aq.shift(), k = akey(t)
+    const it = aq.shift(); let t = it.t, k = akey(t); const say = it.s
     if (!AUDIO_KEYS.has(k) && save.name && t.includes(save.name)) { const alt = t.split(save.name).join(G('ma chérie', 'mon grand')); if (AUDIO_KEYS.has(akey(alt))) k = akey(alt) }
     if (AUDIO_KEYS.has(k)) {
       const a = audioEl()
       clipURL(k).then((url) => {
         if (tok !== aTok) return
-        a.onended = step; a.onerror = () => deviceSay(t, step)
+        a.onended = step; a.onerror = () => deviceSay(say, step)
         a.src = url; a.playbackRate = aRate * vRate()
-        const pr = a.play(); if (pr) pr.catch(() => deviceSay(t, step))
-      }).catch(() => { if (tok === aTok) deviceSay(t, step) })
-    } else deviceSay(t, step)
+        const pr = a.play(); if (pr) pr.catch(() => deviceSay(say, step))
+      }).catch(() => { if (tok === aTok) deviceSay(say, step) })
+    } else deviceSay(say, step)
   }
 }
 // ═════════ Voix Google (Gemini), la même que Coach Warrior, en voix de femme ═════════
@@ -797,32 +802,33 @@ function voiceChoice() {      // version commerciale : seulement le choix de la 
   const sel = h('select', { style: 'width:100%;font-size:16px;padding:10px;border-radius:14px', onchange: () => { save.gemVoice = sel.value; store(); speak('Coucou ! Voici ma voix.') } }, GEM_VOICES.map(([v, l]) => h('option', { value: v, selected: (save.gemVoice || 'Sulafat') === v }, l)))
   return h('div', { className: 'card' }, h('h3', {}, 'La voix qui lit les leçons'), sel)
 }
-function gemClipRetry(t) { return gemClip(t).catch(() => new Promise((res) => setTimeout(res, 1200)).then(() => gemClip(t))) }
-function gemClip(t) {
-  const voice = save.gemVoice || 'Sulafat', id = 'v4|' + voice + '|' + akey(t)
+function gemClipRetry(t, s) { return gemClip(t, s).catch(() => new Promise((res) => setTimeout(res, 1200)).then(() => gemClip(t, s))) }
+function gemClip(t, s) {
+  s = s || sayText(t)       // texte prononcé (symboles en toutes lettres) ; v5 = nouvelle prononciation
+  const voice = save.gemVoice || 'Sulafat', id = 'v5|' + voice + '|' + akey(t)
   if (gemMem[id]) return Promise.resolve(gemMem[id])
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
     let blob = await gemGet(id)
     if (!blob && APP.api) {                    // version commerciale : la voix passe par notre serveur (clé Google cachée, voix gardée pour tous)
-      const r = await fetch(APP.api + '/voix', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + gemKeyJeton() }, body: JSON.stringify({ texte: t, voix: voice }) }).catch(() => null)
+      const r = await fetch(APP.api + '/voix', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + gemKeyJeton() }, body: JSON.stringify({ texte: s, voix: voice }) }).catch(() => null)
       if (r && r.ok) { blob = await r.blob(); gemPut(id, blob); save.voiceEngine = 'studio' }
       if (!blob) { delete gemWait[id]; throw new Error('voix') }
     }
     if (!blob && Date.now() > (save.chirpOff || 0)) {       // voix studio Google (Chirp 3 HD) : très naturelle, sans limite par jour
       try {
         const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
-          body: JSON.stringify({ input: { text: t }, voice: { languageCode: 'fr-FR', name: 'fr-FR-Chirp3-HD-' + voice }, audioConfig: { audioEncoding: 'MP3', speakingRate: .95 } }) })
+          body: JSON.stringify({ input: { text: s }, voice: { languageCode: 'fr-FR', name: 'fr-FR-Chirp3-HD-' + voice }, audioConfig: { audioEncoding: 'MP3', speakingRate: .95 } }) })
         if (r.ok) { const j = await r.json(); if (j.audioContent) { const bin = atob(j.audioContent), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); blob = new Blob([u8], { type: 'audio/mpeg' }); gemPut(id, blob); save.voiceEngine = 'studio' } }
         else if (r.status === 403 || r.status === 400 || r.status === 404) { save.chirpOff = Date.now() + 6 * 3600e3; store() }   // service pas activé sur la clé : on réessaie plus tard
       } catch {}
     }
     if (!blob) {
-      const style = ''
+      const style = 'Lis ce texte à voix haute pour un enfant, avec une intonation vivante, chaleureuse et expressive, comme une maîtresse bienveillante : '
       let ok = false, lim = 0
       for (const m of [save.gemModel, ...GEM_MODELS].filter((x, i, a) => x && a.indexOf(x) === i)) {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: style + t }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) }).catch(() => null)
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: style + s }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } }) }).catch(() => null)
         if (!r) break
         if (!r.ok) { if (r.status === 429) lim++; continue }  // limite sur ce modèle : on essaie le suivant
         const j = await r.json(), p = (j.candidates?.[0]?.content?.parts || []).find((x) => x.inlineData || x.inline_data)
