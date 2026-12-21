@@ -5,7 +5,7 @@
 const JOUR = 864e5
 const ESSAI_JOURS = 7
 const SESSION_JOURS = 60
-const LIMITES = { lecons: 30, appelsIA: 400, carStudio: 120000, carVoix: 900000 }   // par famille et par mois
+const LIMITES = { lecons: 30, appelsIA: 400, carStudio: 60000, carVoix: 120000 }   // par famille et par mois
 const TEXTE_MAX = 4000            // caractères par demande de voix
 const VOIX_OK = ['Sulafat', 'Zephyr', 'Despina', 'Aoede', 'Achernar', 'Leda', 'Kore', 'Vindemiatrix', 'Orus', 'Puck', 'Charon', 'Fenrir']
 const MODELES_IA = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
