@@ -691,6 +691,9 @@ const vRate = () => (save.vrate || 1)
 const AUDIO_KEYS = typeof FAMILY_AUDIO !== 'undefined' ? FAMILY_AUDIO : new Set()
 const NEW_KEYS = typeof FAMILY_AUDIO_NEW !== 'undefined' ? FAMILY_AUDIO_NEW : new Set()
 NEW_KEYS.forEach((k) => AUDIO_KEYS.add(k))
+// La bibliothèque de cours a sa propre voix enregistrée (gratuite, gardée sur le site) : ecole-facile/app/voix/<clé>.mp3
+const BIB_KEYS = typeof BIB_VOIX !== 'undefined' ? BIB_VOIX : new Set()
+BIB_KEYS.forEach((k) => AUDIO_KEYS.add(k))
 const clean = (t) => plain(String(t || '')).replace(/\s*·\s*/g, '. ').replace(/\s+/g, ' ').trim()
 function akey(t) {
   const n = clean(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
@@ -706,6 +709,7 @@ const packs = {}, clips = {}
 const pack = (c) => packs[c] || (packs[c] = fetch('audio/' + c + '.json').then((r) => { if (!r.ok) throw new Error('pack'); return r.json() }).catch((e) => { delete packs[c]; throw e }))
 async function clipURL(k) {
   if (clips[k]) return clips[k]
+  if (BIB_KEYS.has(k)) return '/ecole-facile/app/voix/' + k + '.mp3'
   const b64 = (await pack(NEW_KEYS.has(k) ? 'n' + k[0] : k[0]))[k]; if (!b64) throw new Error('clip')
   const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
   return (clips[k] = URL.createObjectURL(new Blob([u8], { type: 'audio/mpeg' })))
@@ -721,7 +725,8 @@ function playSegs(segs, rate = 1) {
   aq = segs.map(clean).filter(Boolean).map(gx); aRate = rate
   if (!aq.length) return
   // Voix Google : le 1er morceau (l'énoncé) part tout de suite, les suivants se préparent pendant qu'elle parle
-  if (gemOn()) {
+  // Quand tout est déjà enregistré (cours de la bibliothèque), on joue l’enregistrement : instantané et gratuit
+  if (gemOn() && !aq.every((t) => AUDIO_KEYS.has(akey(t)))) {
     const parts = [aq.slice(0, 1), aq.slice(1, 2), aq.slice(2)].filter((p) => p.length)
     const clips = parts.map((p) => gemClipRetry(p.map((x) => /[.!?…:,]$/.test(x) ? x : x + '.').join(' ')))
     clips.forEach((c) => c.catch(() => {}))
