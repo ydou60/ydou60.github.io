@@ -718,7 +718,7 @@ function addPage() {
   drawFiles()
   const input = h('input', { type: 'file', id: 'cours-fichiers', multiple: true, onchange: (e) => { draft.files.push(...e.target.files); e.target.value = ''; drawFiles() } })
   const classe = h('select', { id: 'classe', onchange: (e) => { save.classe = e.target.value; store() } },
-    ['CM1', 'CM2', '6e', '5e', '4e', '3e', '2de'].map((c) => h('option', { value: c, selected: c === save.classe }, c)))
+    ['CP', 'CE1', 'CE2', 'CM1', 'CM2', '6e', '5e', '4e', '3e'].map((c) => h('option', { value: c, selected: c === save.classe }, c)))
   const status = h('div', { className: 'status', hidden: true })
   const go = h('button', { className: 'btn', onclick: () => generate(go, status) }, 'Préparer mon cours')
   mount(

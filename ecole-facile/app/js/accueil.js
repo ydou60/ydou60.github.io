@@ -200,12 +200,12 @@ const norm2 = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u
 // Le cours conseillé : dans sa classe, pas encore commencé, en tournant d'une matière à l'autre
 function bibSuggest() {
   const mine = new Set(courses().map((c) => c.id)), cl = kidClass()
-  const pool = BIBLIO.filter((c) => !mine.has(c.id) && (!['6e', '5e'].includes(cl) || c.cl === cl))
+  const pool = BIBLIO.filter((c) => !mine.has(c.id) && (!BIB_CLASSES.includes(cl) || c.cl === cl))
   return pool.length ? pool[(today() + pool.length) % pool.length] : null
 }
 function biblioPage() {
   stopVoice(); closeSheet?.(); document.getElementById('izsheet')?.remove()
-  if (!bibSel) { const cl = kidClass(); bibSel = { m: '', cl: ['6e', '5e'].includes(cl) ? cl : '', q: '' } }
+  if (!bibSel) { const cl = kidClass(); bibSel = { m: '', cl: BIB_CLASSES.includes(cl) ? cl : '', q: '' } }
   const mine = new Set(courses().map((c) => c.id))
   const matsIn = MATS.filter((m) => BIBLIO.some((c) => c.mat === m.label))
   const qn = norm2(bibSel.q).trim()
@@ -220,7 +220,7 @@ function biblioPage() {
       document.querySelectorAll('.bib-tile').forEach((t) => { const ok = !q || t.dataset.k.includes(q); t.hidden = !ok; n += ok })
       document.querySelector('.bib-none')?.toggleAttribute('hidden', n > 0); document.querySelector('.bib-tip')?.toggleAttribute('hidden', !!q) } })),
     tip && h('button', { className: 'bib-tip', hidden: !!qn, onclick: () => bibOpen(tip) }, h('span', { className: 'bib-tip-ph', 'data-img': tip.levels[0].cards[0].p || tip.t }, tip.e), h('span', {}, h('small', {}, '✨ Le cours conseillé pour toi'), h('b', {}, tip.t), h('em', {}, `${tip.mat} · ${tip.cl}`)), icoEl('right', 18, 2.8)),
-    h('div', { className: 'bib-cl' }, [['', 'Toutes les classes'], ['6e', '6e'], ['5e', '5e']].map(([v, l]) => h('button', { className: bibSel.cl === v ? 'on' : '', onclick: () => { bibSel.cl = v; biblioPage() } }, l))),
+    h('div', { className: 'bib-cl' }, [['', 'Toutes'], ...BIB_CLASSES.filter((k) => BIBLIO.some((c) => c.cl === k)).map((k) => [k, k])].map(([v, l]) => h('button', { className: bibSel.cl === v ? 'on' : '', onclick: () => { bibSel.cl = v; biblioPage() } }, l))),
     h('div', { className: 'iz-rings bib-rings' },
       h('button', { className: 'iz-ring' + (!bibSel.m ? ' on' : ''), onclick: () => { bibSel.m = ''; biblioPage() } }, h('span', { className: 'iz-ring-c', style: '--c:#14233a' }, h('span', { className: 'iz-ring-in' }, '★')), h('span', { className: 'iz-ring-l' }, 'Tout')),
       matsIn.map((m) => h('button', { className: 'iz-ring' + (bibSel.m === m.label ? ' on' : ''), onclick: () => { bibSel.m = m.label; biblioPage() } }, h('span', { className: 'iz-ring-c', style: `--c:${m.color};background:${m.color}` }, h('span', { className: 'iz-ring-in' }, m.icon)), h('span', { className: 'iz-ring-l' }, m.label)))),

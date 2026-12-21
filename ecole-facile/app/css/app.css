@@ -3530,3 +3530,4 @@ body { min-height: 100vh; background-attachment: fixed !important; }
 .iz-nav-it.games.on .iz-nav-ic { transform: scale(1.08); }
 .iz-nav-it:active .iz-nav-ic { transform: scale(.92); }
 .iz-plus { flex: none; width: 54px !important; height: 54px !important; margin: -22px 4px 0 !important; border-radius: 20px !important; box-shadow: 0 10px 22px rgba(255,176,58,.45) !important; }
+.bib-cl { overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; } .bib-cl::-webkit-scrollbar { display: none } .bib-cl button { flex: none; }
