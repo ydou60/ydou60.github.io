@@ -197,3 +197,5 @@ function imBattle(deck, wi) {
 }
 // La porte d'entrée depuis la liste des jeux
 GU_GAMES.unshift({ id: 'monsters', name: 'Izi Monsters', sub: 'Ton monstre contre les boss de l’école', img: 'gu/monsters.jpg', col: '#ff6a2c', big: true, open: (d) => { imTab = 'carte'; imHome(d) } })
+// On garde 4 jeux : Izi Monsters, Squishy Lab, Turbo Mind et Academy Quest (Nexus, Smart City et Mind Breakers retirés)
+for (const id of ['nexus', 'city', 'mind']) { const i = GU_GAMES.findIndex((g) => g.id === id); if (i >= 0) GU_GAMES.splice(i, 1) }
