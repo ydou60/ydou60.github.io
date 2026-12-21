@@ -805,7 +805,7 @@ function voiceChoice() {      // version commerciale : seulement le choix de la 
 function gemClipRetry(t, s) { return gemClip(t, s).catch(() => new Promise((res) => setTimeout(res, 1200)).then(() => gemClip(t, s))) }
 function gemClip(t, s) {
   s = s || sayText(t)       // texte prononcé (symboles en toutes lettres) ; v5 = nouvelle prononciation
-  const voice = save.gemVoice || 'Sulafat', id = 'v5|' + voice + '|' + akey(t)
+  const voice = save.gemVoice || 'Sulafat', id = 'v6|' + voice + '|' + akey(t)
   if (gemMem[id]) return Promise.resolve(gemMem[id])
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
@@ -824,7 +824,7 @@ function gemClip(t, s) {
       } catch {}
     }
     if (!blob) {
-      const style = 'Lis ce texte à voix haute pour un enfant, avec une intonation vivante, chaleureuse et expressive, comme une maîtresse bienveillante : '
+      const style = ''   // aucune consigne : la voix Gemini lisait la consigne à voix haute
       let ok = false, lim = 0
       for (const m of [save.gemModel, ...GEM_MODELS].filter((x, i, a) => x && a.indexOf(x) === i)) {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemKey() },
