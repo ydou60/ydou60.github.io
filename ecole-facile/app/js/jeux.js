@@ -601,7 +601,7 @@ function squishyGame(deck) {
       return { txt: o, good: o === gate.good, x0: cx, x: cx, y: cy, r, font, lines, ph: Math.random() * 7, amp: longA ? 4 : Math.min(8 + done * 5, W / n / 2 - r - 6), sp: .9 + Math.random() * .6, st: 'idle', t: 0 } })
     block = done >= 3 ? { y: (bot + base.y - 60) / 2 + 10, w: Math.min(130, W * .32), x: W / 2, sp: 1 + done * .12 } : null
     wait = 0; s.x = base.x; s.y = base.y
-    say([gate.q, 'Les bulles :', ...gate.opts])
+    say(gate.q)   // seulement la question : plus de « Les bulles » répété à chaque défi
   }
   function hint(n) { const t = n >= 2 && gate.why ? `Regarde bien : ${gate.why}` : n >= 2 ? `La bonne réponse est : ${gate.good}.` : 'Pas grave ! Relis bien la question, et vise une autre bulle.'
     ui.querySelectorAll('.sq-hint').forEach((e) => e.remove()); const el = h('div', { className: 'sq-hint' }, h('b', {}, n >= 2 ? 'L’explication' : 'Un indice'), h('p', {}, t)); ui.append(el); setTimeout(() => el.remove(), 6500); say(t) }
