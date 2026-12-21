@@ -810,6 +810,9 @@ function gemClip(t, s) {
   if (gemWait[id]) return gemWait[id]
   return (gemWait[id] = (async () => {
     let blob = await gemGet(id)
+    // Les phrases déjà faites avant (version 4, sans consigne lue) sont réutilisées quand la prononciation n'a pas changé : pas besoin de les redemander à Google
+    const nz = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+    if (!blob && nz(s) === nz(clean(t))) { blob = await gemGet('v4|' + voice + '|' + akey(t)); if (blob) gemPut(id, blob) }
     if (!blob && APP.api) {                    // version commerciale : la voix passe par notre serveur (clé Google cachée, voix gardée pour tous)
       const r = await fetch(APP.api + '/voix', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + gemKeyJeton() }, body: JSON.stringify({ texte: s, voix: voice }) }).catch(() => null)
       if (r && r.ok) { blob = await r.blob(); gemPut(id, blob); save.voiceEngine = 'studio' }
