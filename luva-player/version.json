@@ -1,1 +1,1 @@
-{"version":48,"name":"5.2","code":"9871619","notes":"Image toujours en plein ecran, sans bandes noires, meme avec les boutons. Demarrage plus rapide des chaines belges et etrangeres."}
+{"version":49,"name":"5.3","code":"9871619","notes":"Correction de l image figee : flux plus stable et relance automatique si l image se bloque."}
