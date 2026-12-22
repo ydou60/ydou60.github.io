@@ -1,0 +1,5 @@
+platform :ios, '14.0'
+use_frameworks!
+target 'LuvaPlayer' do
+  pod 'MobileVLCKit', '~> 3.6'
+end

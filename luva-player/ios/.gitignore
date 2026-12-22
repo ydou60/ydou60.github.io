@@ -1,0 +1,5 @@
+www/
+Pods/
+*.xcodeproj
+*.xcworkspace
+Info.plist

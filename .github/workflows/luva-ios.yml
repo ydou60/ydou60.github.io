@@ -1,0 +1,44 @@
+name: Luva Player iPhone
+on:
+  push:
+    branches: [main]
+    paths: ['luva-player/ios/**', 'luva-player/app/**', '.github/workflows/luva-ios.yml']
+permissions:
+  contents: write
+concurrency: {group: luva-ios, cancel-in-progress: true}
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults: {run: {working-directory: luva-player/ios, shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Projet
+        run: |
+          set -o pipefail; mkdir -p /tmp/out
+          { python3 prepare.py && brew install xcodegen && xcodegen generate && pod install --repo-update; } 2>&1 | tee /tmp/out/1-projet.log
+      - name: IPA (iPhone)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace LuvaPlayer.xcworkspace -scheme LuvaPlayer -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee /tmp/out/2-ipa.log | grep -E "error:|BUILD" 
+          rm -rf /tmp/Payload; mkdir /tmp/Payload; cp -R /tmp/dd/Build/Products/Release-iphoneos/LuvaPlayer.app /tmp/Payload/
+          cd /tmp && zip -qry out/LuvaPlayer.ipa Payload && ls -la out
+      - name: Essai dans le simulateur
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          python3 test/server.py > /tmp/out/serveur.log 2>&1 &
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null
+          xcodebuild -workspace LuvaPlayer.xcworkspace -scheme LuvaPlayer -configuration Debug -sdk iphonesimulator -destination "id=$ID" -derivedDataPath /tmp/ds CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/out/3-simu.log | grep -E "error:|BUILD"
+          xcrun simctl install $ID /tmp/ds/Build/Products/Debug-iphonesimulator/LuvaPlayer.app
+          xcrun simctl spawn $ID log stream --level info --predicate 'process == "LuvaPlayer" AND eventMessage CONTAINS "LUVATEST"' > /tmp/out/essai.log 2>&1 &
+          xcrun simctl launch $ID app.luva.player -luvatest http://127.0.0.1:8766
+          for t in 1 2 3 4 5 6 7 8; do sleep 10; xcrun simctl io $ID screenshot /tmp/out/ecran-$t.png; done
+          sleep 5; cat /tmp/out/essai.log
+      - name: Publication
+        if: always()
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release view luva-ios >/dev/null 2>&1 || gh release create luva-ios --title "Luva Player pour iPhone" --notes "Application iPhone, à signer avec son propre identifiant Apple (Sideloadly)." --latest=false
+          gh release upload luva-ios /tmp/out/* --clobber
