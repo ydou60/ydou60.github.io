@@ -1,1 +1,1 @@
-{"version":46,"name":"5.0","code":"9871619","notes":"Nouveau lecteur video : si l image reste noire, il change de decodeur tout seul. L etat de la video est affiche sous l image."}
+{"version":47,"name":"5.1","code":"9871619","notes":"Changement de chaine directement en plein ecran, sans bandeau noir. Bouquet Afrique retrouve et place en haut de la liste."}
