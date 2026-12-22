@@ -1,1 +1,1 @@
-{"version":45,"name":"4.9","code":"9871619","notes":"Nouvel affichage de la vidéo (corrige le son sans image), films rechargés avec la raison affichée en cas de souci, une seule ligne par chaîne : OK ouvre toutes ses versions."}
+{"version":46,"name":"5.0","code":"9871619","notes":"Nouveau lecteur video : si l image reste noire, il change de decodeur tout seul. L etat de la video est affiche sous l image."}
