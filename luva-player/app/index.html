@@ -485,7 +485,7 @@ function refresh(l,silent){if(l.busy)return Promise.resolve();l.busy=1;var old=l
 var AUTO=12*3600*1000;function autoRefresh(){P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=29,APP_NAME='3.3',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=30,APP_NAME='3.4',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 function setBadge(){var b=$('#bupd');if(!b)return;b.classList.toggle('has',!!UPD);b.setAttribute('aria-label',UPD?'Mise à jour disponible':'Mise à jour')}
@@ -564,9 +564,11 @@ function render(){miniStop();clearInterval(SPT);REG=[];lkRefresh();renderTabs();
   countUp();if(TAB==='home'&&!Q&&SPI.length>1)SPT=setInterval(spotNext,7000)}
 function renderTabs(){var has=P().lists.length,t=[['home','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></svg>'],['live','TV en direct',D.live.length],['mov','Films',D.nm],['ser','Séries',D.ns],['fav','Favoris']];
   $('#tabs').innerHTML=has?t.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(x[0]==='home'?'th ':'')+(TAB===x[0]&&!Q?'on':'')+'"'+(x[0]==='home'?' aria-label="Accueil" title="Accueil"':'')+'>'+x[1]+(x[2]!=null?'<em>'+fk(x[2])+'</em>':'')+'</button>'}).join(''):''}
-function wall(){var src=D.mov.concat(D.ser).filter(function(x){return x.logo&&ok(x)}).slice(0,32);var tiles=[];
+function dkey(x){if(x._dk)return x._dk;var n=norm(clean(x.name)).replace(/\(\s*\d{4}\s*\)/g,' ').replace(/(^|[^a-z0-9])(vf|vff|vfq|vostfr|vost|vo|multi|truefrench|french|4k|uhd|fhd|hd|sd|hdr|1080p?|720p?|2160p?|hevc|x26[45]|3d|imax|extended|director'?s cut|version longue)(?=[^a-z0-9]|$)/g,'$1').replace(/[^a-z0-9]+/g,' ').trim();return x._dk=n+'|'+(x.y||'')}
+function dd(a,max){var s={},p={},o=[];for(var i=0;i<a.length&&(!max||o.length<max);i++){var x=a[i];if(!x)continue;var k=dkey(x),u=x.logo?hq(x.logo,'w342'):'';if(s[k]||(u&&p[u]))continue;s[k]=1;if(u)p[u]=1;o.push(x)}return o}
+function wall(){var src=dd(D.um.concat(D.us).filter(function(x){return x.logo&&ok(x)&&!LQU[hq(x.logo,'w342')]}),32);var tiles=[];
   if(src.length<8){var names=D.gm.concat(D.gs).concat(D.gl).slice(0,16).map(function(g){return {name:g.g}});if(!names.length)names=['Cinéma','Séries','Sport','Info','Jeunesse','Musique','Documentaires','Humour'].map(function(n){return {name:n}});src=src.concat(names)}
-  while(src.length<16)src=src.concat(src);src=src.slice(0,32);
+  if(src.length<16&&src.length>=8)src=src.concat(src.slice().reverse());src=src.slice(0,32);
   var cols=[[],[],[],[]];src.forEach(function(x,i){cols[i%4].push(x)});
   return '<div class="wall" aria-hidden="true"><div class="in">'+cols.map(function(c){var t=c.map(function(x){var h=hue(x.name);return '<div class="t" style="background:linear-gradient(165deg,hsl('+h+' 60% 30%),hsl('+((h+50)%360)+' 45% 10%))"><span class="ph">'+esc(x.name)+'</span>'+img(x.logo)+'</div>'}).join('');return '<div class="col">'+t+t+'</div>'}).join('')+'</div></div>'}
 function subsHTML(){var L=P().lists.filter(function(l){return l.xt});if(!L.length)return '<div class="subs"></div>';return '<div class="subs">'+L.map(function(l){var d=daysLeft(l),c=d==null?'':d<0?' bad':d<=7?' warn':'';return '<div class="sub'+c+'"><b>'+esc(l.name)+'</b><span>'+esc(expText(l))+'</span></div>'}).join('')+'</div>'}
@@ -579,8 +581,8 @@ function portals(feat,sr){var fp=feat[0]&&feat[0].logo,sp=(sr.filter(function(x)
   return '<div class="portals"><button class="pt ptv" data-tab="live"><span class="pg2"></span><i>'+tv+'</i><b>TV en direct</b><small><em data-n="'+D.live.length+'">0</em> chaîne'+(D.live.length>1?'s':'')+'</small></button>'+
     (D.nm?'<button class="pt" data-tab="mov">'+(fp?img(fp,'pbg','w342'):'')+'<span class="pg2"></span><i>'+fm+'</i><b>Films</b><small><em data-n="'+D.nm+'">0</em> film'+(D.nm>1?'s':'')+'</small></button>':'')+
     (D.ns?'<button class="pt" data-tab="ser">'+(sp?img(sp,'pbg','w342'):'')+'<span class="pg2"></span><i>'+se+'</i><b>Séries</b><small><em data-n="'+D.ns+'">0</em> série'+(D.ns>1?'s':'')+'</small></button>':'')+'</div>'}
-function spotItems(rec,feat){var o=[],seen={},p=P();function add(x,tag){if(!x||!ok(x))return;var k=keyOf(x);if(seen[k])return;seen[k]=1;o.push({x:x,tag:tag})}
-  var nm=okf(D.rmov.length?D.rmov:D.nmov).filter(function(x){return x.logo}),ns=okf(D.rser.length?D.rser:D.nser).filter(function(x){return x.logo}),lc=rec.filter(function(x){return x.t==='c'})[0],
+function spotItems(rec,feat){var o=[],seen={},p=P();function add(x,tag){if(!x||!ok(x))return;var k=x.t==='c'?keyOf(x):dkey(x);if(seen[k])return;seen[k]=1;o.push({x:x,tag:tag})}
+  var nm=dd(okf(D.rmov.length?D.rmov:D.nmov).filter(function(x){return x.logo}),6),ns=dd(okf(D.rser.length?D.rser:D.nser).filter(function(x){return x.logo}),4),lc=rec.filter(function(x){return x.t==='c'})[0],
     fv=p.favs.map(function(k){return BY[k]}).filter(function(x){return x&&x.t==='c'})[0],rv=rec.filter(function(x){return x.t!=='c'})[0];if(rv&&rv.t==='e')rv=rv.show;
   add(nm[0],nm[0]&&nm[0].y?'Sortie '+nm[0].y:'Nouveau film');add(lc,'Ta dernière chaîne');add(ns[0],ns[0]&&ns[0].y?'Série '+ns[0].y:'Nouvelle série');add(nm[1],nm[1]&&nm[1].y?'Sortie '+nm[1].y:'Nouveau film');add(rv,'Reprendre');add(fv,'Ta chaîne favorite');add(ns[1],ns[1]&&ns[1].y?'Série '+ns[1].y:'Nouvelle série');add(nm[2],nm[2]&&nm[2].y?'Sortie '+nm[2].y:'Nouveau film');
   for(var i=0;o.length<6&&i<feat.length;i++)add(feat[i],'À la une');return o.slice(0,8)}
@@ -594,19 +596,19 @@ function heroEmpty(){return '<section class="hero"><div class="hc"><h1>Toute ta 
 function home(){var p=P(),fr=okf(D.br.live[0]),af=okf(D.br.live[1]),ot=okf(D.br.live[2]),ar=okf(D.br.live[3]);
   var mv=okf(D.um),sr=okf(D.us),rec=p.recent.map(function(k){return BY[k]}).filter(function(x){return x&&ok(x)});
   var recC=rec.filter(function(x){return x.t==='c'}),recV=rec.filter(function(x){return x.t!=='c'}).map(function(x){return x.t==='e'?x.show:x}).filter(function(x,i,a){return a.indexOf(x)===i});
-  var feat=[];for(var fi=0;fi<mv.length&&feat.length<24;fi++)if(mv[fi].logo)feat.push(mv[fi]);if(feat.length<6)feat=mv.slice(0,24);
+  var feat=dd(mv.filter(function(x){return x.logo}),24);if(feat.length<6)feat=dd(mv,24);
   var first=mv.length?'mov':sr.length?'ser':'live';
   SPI=spotItems(rec,feat);SPR=reg(SPI.map(function(o){return o.x}));SPK=0;
   return '<section class="hero"><div class="hc"><div class="htop"><h1 class="hh">Le meilleur du<br>divertissement.<br><em>Réuni ici.</em></h1>'+(SPI.length?'<div class="spot" id="spot">'+spotHTML(0)+'</div>':'')+'</div><p class="hp">'+tagCounts()+' en HD, Full HD et 4K, dans l\'un des lecteurs les plus fluides, les plus stables et les plus élégants du moment.</p>'+portals(feat,sr)+subsHTML()+'</div><div class="hr">'+wall()+'</div></section>'+
     rowHTML('Reprendre',recV.slice(0,20),'p',null,false)+
     rowHTML('Récemment regardées',recC.slice(0,20),'c',null)+
-    (D.rmov.length?rowHTML('Dernières sorties',okf(D.rmov).slice(0,24),'p','mov:__rel',false,okf(D.rmov).length):'')+rowHTML('Ajoutés récemment',okf(D.nmov).slice(0,24),'p','mov:__new',false,okf(D.nmov).length)+
+    (D.rmov.length?rowHTML('Dernières sorties',dd(okf(D.rmov),24),'p','mov:__rel',false,okf(D.rmov).length):'')+rowHTML('Ajoutés récemment',dd(okf(D.nmov),24),'p','mov:__new',false,okf(D.nmov).length)+
     rowHTML('Films à la une',feat,'p','mov',true,mv.length)+
-    (D.rser.length?rowHTML('Séries récentes',okf(D.rser).slice(0,24),'p','ser:__rel',false,okf(D.rser).length):rowHTML('Nouvelles séries',okf(D.nser).slice(0,24),'p','ser:__new',false,okf(D.nser).length))+
+    (D.rser.length?rowHTML('Séries récentes',dd(okf(D.rser),24),'p','ser:__rel',false,okf(D.rser).length):rowHTML('Nouvelles séries',dd(okf(D.nser),24),'p','ser:__new',false,okf(D.nser).length))+
     rowHTML('Chaînes françaises',fr.slice(0,30),'c','live:'+RLAB[0],false,fr.length)+
-    rowHTML('Séries',sr.slice(0,24),'p','ser',false,sr.length)+
+    rowHTML('Séries',dd(sr,24),'p','ser',false,sr.length)+
     rowHTML('Chaînes africaines',af.slice(0,30),'c','live:'+RLAB[1],false,af.length)+
-    D.gm.slice().sort(function(a,b){return b.n-a.n}).filter(function(g){return !isLocked(g.g)}).slice(0,4).map(function(g){var a=uniq(D.bg.mov[g.g]||[]);return rowHTML(g.g,a.slice(0,24),'p','mov:'+g.g,false,a.length)}).join('')+
+    D.gm.slice().sort(function(a,b){return b.n-a.n}).filter(function(g){return !isLocked(g.g)}).slice(0,4).map(function(g){var a=uniq(D.bg.mov[g.g]||[]);return rowHTML(g.g,dd(a,24),'p','mov:'+g.g,false,a.length)}).join('')+
     rowHTML('Chaînes arabes',ar.slice(0,30),'c','live:'+RLAB[3],false,ar.length)+rowHTML('Chaînes internationales',ot.slice(0,30),'c','live:'+RLAB[2],false,ot.length)+
     '<div style="height:40px"></div>'}
 function groupNav(gs,cur,all){var h='<button class="'+(cur==null?'on':'')+'" data-sel="">Tout <em>'+fmt(all)+'</em></button>',last=-1;
@@ -700,7 +702,7 @@ function sagaOf(x){if(!SAGA){SAGA={};D.um.forEach(function(m){var k=sagaKey(m);i
 function suggest(x,skip){var g=okf(D.bg.mov[x.group]||[]),out=[],seen={};skip.forEach(function(m){seen[m.url]=1});seen[x.url]=1;
   var h0=0;for(var i=0;i<x.name.length;i++)h0=(h0*31+x.name.charCodeAt(i))|0;var a=uniq(g).filter(function(m){return !seen[m.url]&&m.logo});
   var y=+x.y||0;a.sort(function(p,q){var dp=y?Math.abs((+p.y||y)-y):0,dq=y?Math.abs((+q.y||y)-y):0;return dp-dq||(((p.name.length*7+h0)%13)-((q.name.length*7+h0)%13))});
-  return a.slice(0,18)}
+  return dd(a,18)}
 function miniCards(list,cur){return list.map(function(m,i){var on=m===cur;return '<button class="pc sgc'+(on?' cur':'')+'" data-a="sg" data-i="'+i+'"><span class="pv"><span class="ph" style="background:linear-gradient(165deg,hsl('+hue(m.name)+' 55% 28%),#0d0d12)">'+esc(clean(m.name))+'</span>'+img(m.logo,null,'w342')+(on?'<span class="bdg">En cours</span>':'')+'</span><span class="tt">'+esc(clean(m.name))+'</span><span class="mt">'+esc(m.y||'')+'</span></button>'}).join('')}
 function film(x){var p=P().pos[x.url];FSG=sagaOf(x);FSU=suggest(x,FSG);modal('<div class="det">'+(x.logo?'<div class="bg" style="background-image:url(\''+esc(x.logo).replace(/'/g,'%27')+'\')"></div>':'')+'<div class="dp"><span class="ph" style="background:linear-gradient(165deg,hsl('+hue(x.name)+' 55% 28%),#0d0d12)">'+esc(x.name)+'</span>'+img(x.logo,null,'w780')+'</div><div class="dx"><h2>'+esc(x.name)+'</h2><p class="meta">'+[x.y,x.group].filter(Boolean).map(esc).join(' · ')+'</p><div id="dinfo"></div>'+
   '<div class="acts">'+(p&&p.t>30?'<button class="pri" data-a="resume">Reprendre à '+tm(p.t)+'</button><button data-a="play">Depuis le début</button>':'<button class="pri" data-a="play">Regarder</button>')+'<button data-a="fav">'+(isFav(x)?'Retirer des favoris':'Ajouter aux favoris')+'</button><button data-a="close" class="dclose">Fermer</button></div></div></div>'+drows(x),
