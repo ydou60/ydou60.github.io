@@ -35,7 +35,7 @@ class WebVC: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWithRep
         c.userContentController.addUserScript(WKUserScript(source: WebVC.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "luva")
         web = WKWebView(frame: view.bounds, configuration: c)
-        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        web.translatesAutoresizingMaskIntoConstraints = false
         web.isOpaque = false
         web.backgroundColor = view.backgroundColor
         web.scrollView.backgroundColor = view.backgroundColor
@@ -43,6 +43,9 @@ class WebVC: UIViewController, WKURLSchemeHandler, WKScriptMessageHandlerWithRep
         web.navigationDelegate = self
         web.uiDelegate = self
         view.addSubview(web)
+        let g = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: g.topAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                                     web.leadingAnchor.constraint(equalTo: g.leadingAnchor), web.trailingAnchor.constraint(equalTo: g.trailingAnchor)])
         web.load(URLRequest(url: URL(string: "luva://app/index.html")!))
         #if DEBUG
         if let t = UserDefaults.standard.string(forKey: "luvatest") { SelfTest.run(self, server: t) }
