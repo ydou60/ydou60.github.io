@@ -471,7 +471,7 @@ function refresh(l,silent){if(l.busy)return Promise.resolve();l.busy=1;var old=l
 var AUTO=12*3600*1000;function autoRefresh(){P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=27,APP_NAME='3.1',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=28,APP_NAME='3.2',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 function setBadge(){var b=$('#bupd');if(!b)return;b.classList.toggle('has',!!UPD);b.setAttribute('aria-label',UPD?'Mise à jour disponible':'Mise à jour')}
@@ -947,6 +947,7 @@ function fast(a,dir){var p=a.parentElement,h=dir==='l'||dir==='r';if(!p)return n
 function nav(dir){var L=layer(),a=document.activeElement;
   if(!L.contains(a)||a===L){var f=L.querySelector('.pc,.cc,.gi.on,button.pri')||L.querySelector('button');if(f)go(f);return}
   if(dir==='d'&&a.classList&&(a.classList.contains('more')||(a.classList.contains('crow')&&!a.nextElementSibling))){var mb=document.querySelector('#main .more');if(mb)mb.click();return}
+  if((dir==='l'||dir==='r')&&a.closest&&a.closest('header')){var hb=[].filter.call(document.querySelectorAll('header button'),function(x){return x.offsetParent&&!x.hidden});var hi=hb.indexOf(a);if(hi>=0){var nb=hb[hi+(dir==='r'?1:-1)];if(nb)go(nb);return}}
   var q=fast(a,dir);if(q){go(q);return}
   var els=L.querySelectorAll('button,input,textarea,a[href]'),r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,best=null,bd=1e9,h=dir==='l'||dir==='r',H=innerHeight;
   for(var n=0;n<els.length;n++){var e=els[n];if(e===a)continue;var b=e.getBoundingClientRect();if(!b.width||b.bottom<-H||b.top>2*H)continue;
