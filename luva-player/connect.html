@@ -100,9 +100,10 @@ $('go').addEventListener('click',async()=>{const s=$('s').value.trim(),u=$('u').
   $('go').disabled=true;res.className='';res.textContent='Envoi à la télé…';
   try{const msg=new TextEncoder().encode(JSON.stringify({s:/^https?:\/\//i.test(s)?s:'http://'+s,u,p,n:$('nm').value.trim()}));
     const n=nacl.randomBytes(24),box=nacl.secretbox(msg,n,key),all=new Uint8Array(24+box.length);all.set(n);all.set(box,24);
-    const r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body:b64(all)});if(!r.ok)throw 0;
+    let r;try{r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body:b64(all)})}catch(e){throw new Error('réseau : '+(e&&e.message||e))}
+    if(!r.ok){let t='';try{t=(await r.text()).slice(0,140)}catch(_){}throw new Error('relais '+r.status+' '+t)}
     res.className='ok';res.textContent='C\'est envoyé ! Regarde ta télé : elle se connecte toute seule.'}
-  catch(e){res.className='err';res.textContent='L\'envoi n\'a pas marché. Vérifie la connexion de ton téléphone et réessaie.'}
+  catch(e){res.className='err';res.textContent='L\'envoi n\'a pas marché. Réessaie dans un instant. (Détail : '+(e&&e.message||e)+')'}
   $('go').disabled=false});
 }
 </script>
