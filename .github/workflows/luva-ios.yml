@@ -35,7 +35,7 @@ jobs:
           python3 test/server.py > /tmp/out/serveur.log 2>&1 &
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b > /dev/null
-          xcodebuild -workspace LuvaPlayer.xcworkspace -scheme LuvaPlayer -configuration Debug -sdk iphonesimulator -destination "id=$ID" -derivedDataPath /tmp/ds CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/out/3-simu.log | grep -E "error:|BUILD"
+          xcodebuild -workspace LuvaPlayer.xcworkspace -scheme LuvaPlayer -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/ds CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/out/3-simu.log | grep -E "error:|BUILD"
           xcrun simctl install $ID /tmp/ds/Build/Products/Debug-iphonesimulator/LuvaPlayer.app
           xcrun simctl spawn $ID log stream --level info --predicate 'process == "LuvaPlayer" AND eventMessage CONTAINS "LUVATEST"' > /tmp/out/essai.log 2>&1 &
           xcrun simctl launch $ID app.luva.player -luvatest http://127.0.0.1:8766
