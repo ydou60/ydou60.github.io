@@ -8,7 +8,7 @@ permissions:
 concurrency: {group: luva-ios, cancel-in-progress: true}
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     defaults: {run: {working-directory: luva-player/ios, shell: bash}}
     steps:
