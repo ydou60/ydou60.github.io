@@ -505,7 +505,7 @@ function refresh(l,silent){if(l.busy)return Promise.resolve();l.busy=1;var old=l
 var AUTO=12*3600*1000;function autoRefresh(){P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=32,APP_NAME='3.6',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=33,APP_NAME='3.7',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 function setBadge(){var b=$('#bupd');if(!b)return;b.classList.toggle('has',!!UPD);b.setAttribute('aria-label',UPD?'Mise à jour disponible':'Mise à jour')}
@@ -879,7 +879,7 @@ function pairStart(onData){pairStop();if(!window.qrcode||!window.LuvaNative||typ
 
 /* ---------- fenêtres ---------- */
 var mres=null;
-function xtSrv(v){var s=String(v||'').trim().replace(/\s+/g,'');s=s.replace(/[?#].*$/,'').replace(/\/(get|player_api|xmltv|panel_api)\.php$/i,'').replace(/\/(c|live|movie|series)\/?$/i,'').replace(/\/+$/,'');return s}
+var PALT=[],PALTS=[];function xtSrv(v){var s=String(v||'').trim().replace(/\s+/g,'');s=s.replace(/[?#].*$/,'').replace(/\/(get|player_api|xmltv|panel_api)\.php$/i,'').replace(/\/(c|live|movie|series)\/?$/i,'').replace(/\/+$/,'');return s}
 function modal(html,h,wide){pairStop();miniStop();var m=$('#modal');m.innerHTML='<div class="box'+(wide?' wide':'')+'" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false;
   m.onclick=h?function(e){var b=e.target.closest('[data-a]');if(b)h(b.getAttribute('data-a'),+b.getAttribute('data-i'),b)}:null;
   var f=m.querySelector('.pad button,button.pri,button');if(f)f.focus();return m}
@@ -915,10 +915,11 @@ function addModal(){modal('<h2>Ajouter une liste</h2>'+
     if(!/^https?:\/\//i.test(s))s='http://'+s;if(!nm)$('#ln').value=nm='Mon abonnement';
     var btn=document.querySelector('#modal [data-a="xt"]');if(btn.disabled)return;btn.disabled=true;btn.textContent='Connexion…';
     var xtc={s:s,u:u,p:p},sec=location.protocol==='https:'&&/^http:/i.test(s);(sec?xtLoad(s.replace(/^http:/i,'https:').replace(/:(80|8080|2082|2095|25461)$/,''),u,p,function(t){say('xmsg',t)}).then(function(ch){xtc.s=s.replace(/^http:/i,'https:').replace(/:(80|8080|2082|2095|25461)$/,'');return ch}).catch(function(e){if(String(e&&e.message)==='login')throw e;var e2=new Error('mixed');throw e2}):xtLoad(s,u,p,function(t){say('xmsg',t)})).then(function(ch){if(!ch.length)throw new Error('vide');return addList(nm,ch,'',xtc)}).then(closeModal).catch(function(e){var m=String(e&&e.message||'');btn.disabled=false;btn.textContent='Connecter';
+      if(m==='login'&&PALT.length){var nx=PALT.shift();$('#xu').value=nx[0];$('#xp').value=nx[1];say('xmsg','Vérification des lettres et chiffres qui se ressemblent (0 et O, 1 et I)…');setTimeout(function(){btn.click()},300);return}PALT=[];if((m==='timeout'||!/^(login|vide|mixed|status:)/.test(m))&&PALTS.length){var ns=PALTS.shift();$('#xs').value=ns;say('xmsg','Je vérifie l\'adresse du serveur (lettres qui se ressemblent)…');setTimeout(function(){btn.click()},300);return}PALTS=[];
       say('xmsg',m==='mixed'?'Ton fournisseur utilise une adresse en « http » (non sécurisée), et l\'iPhone la bloque dans les applis web. Ça marche sur ta télé avec l\'appli Android. Sur iPhone, demande à ton fournisseur une adresse en « https ».':m==='login'?'Identifiant ou mot de passe refusé par le serveur. Vérifie-les (majuscules, chiffres 0 et lettre O).':m.indexOf('status:')===0?'Le serveur indique que ton abonnement n\'est pas actif ('+m.slice(7)+'). Contacte ton fournisseur.':m==='timeout'?'Le serveur ne répond pas. Vérifie l\'adresse (avec http:// et le port s\'il y en a un), puis réessaie.':m==='vide'?'Connecté, mais ce compte ne contient aucune chaîne.':'Impossible de joindre ce serveur. Vérifie l\'adresse exacte (avec http:// et le port, par exemple :8080, s\'il y en a un).',1)})}
   else if(a==='txt'){var ch=parse($('#lt').value);if(!ch.length){er.textContent='Aucune entrée trouvée dans ce texte.';return}addList(nm||'Liste collée',ch).then(closeModal)}});
  var qs=pairStart(function(d){if(!d||!d.s||!d.u||!d.p)return;var pm=$('#pmsg2');if(pm)pm.textContent='Reçu depuis ton téléphone ! Connexion…';
-   $('#xs').value=d.s;$('#xu').value=d.u;$('#xp').value=d.p;if(d.n)$('#ln').value=d.n;pairStop();var b=document.querySelector('#modal [data-a="xt"]');if(b)b.click()});
+   $('#xs').value=d.s;$('#xu').value=d.u;$('#xp').value=d.p;if(d.n)$('#ln').value=d.n;PALT=Array.isArray(d.alt)?d.alt.slice(0,6):[];PALTS=Array.isArray(d.altS)?d.altS.slice(0,6):[];pairStop();var b=document.querySelector('#modal [data-a="xt"]');if(b)b.click()});
  var bx=document.querySelector('#modal .box');if(bx){bx.scrollTop=0;var fi=$('#ln');if(fi)fi.focus({preventScroll:true})}
  if(qs==='nowifi'){$('#qrbox').innerHTML='<p style="color:#fff;font-size:13px;margin:0;padding:8px;text-align:center">Télé non connectée au Wi-Fi</p>';$('#pmsg2').textContent='Connecte la télé à ton réseau pour utiliser le téléphone.'}
  else if(qs)$('#qrbox').innerHTML=qs;else{var pq=document.querySelector('#modal .pair');if(pq)pq.remove();var om=document.querySelector('#modal .ormain');if(om)om.remove()}
