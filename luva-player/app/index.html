@@ -557,7 +557,7 @@ function refresh(l,silent){if(l.busy)return Promise.resolve();l.busy=1;var old=l
 var AUTO=12*3600*1000;function autoRefresh(){P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=41,APP_NAME='4.5',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=42,APP_NAME='4.6',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 function setBadge(){var b=$('#bupd');if(!b)return;b.classList.toggle('has',!!UPD);b.setAttribute('aria-label',UPD?'Mise à jour disponible':'Mise à jour')}
@@ -929,19 +929,21 @@ $('#ctl').onclick=function(e){var b=e.target.closest('[data-c]');if(!b)return;va
 
 /* ---------- connexion par QR code (téléphone → télé, sur le Wi-Fi) ---------- */
 var PAIRCB=null;
-function pairStop(){PAIRCB=null;window.zPair=null;try{if(window.LuvaNative&&LuvaNative.pairStop)LuvaNative.pairStop()}catch(e){}}
-function pairStart(onData){pairStop();if(!window.qrcode||!window.LuvaNative||typeof LuvaNative.pairStart!=='function')return '';
-  var url='';try{url=LuvaNative.pairStart()}catch(e){}if(!url)return 'nowifi';
-  PAIRCB=onData;window.zPair=function(txt){try{var d=JSON.parse(txt);if(PAIRCB)PAIRCB(d)}catch(e){}};window.__pairLink=url;
+var PAIRT=0;function pairStop(){clearTimeout(PAIRT);PAIRCB=null;window.__pairLink='';try{if(window.LuvaNative&&LuvaNative.pairStop)LuvaNative.pairStop()}catch(e){}}
+window.zPair=function(txt){var d;try{d=JSON.parse(txt)}catch(e){return}if(!d||!d.s||!d.u||!d.p)return;var go=function(){if(PAIRCB)PAIRCB(d)};
+  if(!$('#player').hidden)try{closePlayer()}catch(e){}if(!document.querySelector('#modal #xs')){addModal();setTimeout(go,150)}else go()};
+function pairStart(onData){if(!window.qrcode||!window.LuvaNative||typeof LuvaNative.pairStart!=='function')return '';
+  var url=window.__pairLink||'';if(!url){try{url=LuvaNative.pairStart()}catch(e){}}if(!url)return 'nowifi';
+  PAIRCB=onData;window.__pairLink=url;clearTimeout(PAIRT);PAIRT=setTimeout(pairStop,30*60000);
   var q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true})}
 
 /* ---------- fenêtres ---------- */
 var mres=null;
 var PALT=[],PALTS=[];function xtSrv(v){var s=String(v||'').trim().replace(/\s+/g,'');s=s.replace(/[?#].*$/,'').replace(/\/(get|player_api|xmltv|panel_api)\.php$/i,'').replace(/\/(c|live|movie|series)\/?$/i,'').replace(/\/+$/,'');return s}
-function modal(html,h,wide){pairStop();miniStop();var m=$('#modal');m.innerHTML='<div class="box'+(wide?' wide':'')+'" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false;
+function modal(html,h,wide){miniStop();var m=$('#modal');m.innerHTML='<div class="box'+(wide?' wide':'')+'" role="dialog" aria-modal="true">'+html+'</div>';m.hidden=false;
   m.onclick=h?function(e){var b=e.target.closest('[data-a]');if(b)h(b.getAttribute('data-a'),+b.getAttribute('data-i'),b)}:null;
   var f=m.querySelector('.pad button,button.pri,button');if(f)f.focus();return m}
-function closeModal(){pairStop();var m=$('#modal');m.hidden=true;m.innerHTML='';m.onclick=null;if(mres){var r=mres;mres=null;r(false)}}
+function closeModal(){var m=$('#modal');m.hidden=true;m.innerHTML='';m.onclick=null;if(mres){var r=mres;mres=null;r(false)}}
 function askPin(title,check){if(mres){var r0=mres;mres=null;r0(false)}return new Promise(function(res){var val='';
   var m=modal('<h2 style="text-align:center">'+esc(title)+'</h2><div class="dots" id="dots"></div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'C',0,'OK'].map(function(x){return '<button data-k="'+x+'"'+(x==='OK'?' class="pri" style="margin:0"':'')+'>'+(x==='C'?'Effacer':x)+'</button>'}).join('')+'</div><div class="end"><button data-k="X">Annuler</button></div>');
   mres=res;
