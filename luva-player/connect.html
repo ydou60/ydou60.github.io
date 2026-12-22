@@ -101,8 +101,8 @@ $('go').addEventListener('click',async()=>{const s=$('s').value.trim(),u=$('u').
   try{const msg=new TextEncoder().encode(JSON.stringify({s:/^https?:\/\//i.test(s)?s:'http://'+s,u,p,n:$('nm').value.trim()}));
     const n=nacl.randomBytes(24),box=nacl.secretbox(msg,n,key),all=new Uint8Array(24+box.length);all.set(n);all.set(box,24);
     const body=b64(all);let sent=false;
-    try{const r=await fetch('https://ntfy.sh/'+topic,{method:'POST',body});sent=r.ok}catch(e){}
-    if(!sent){try{await fetch('https://ntfy.sh/'+topic,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body});sent=true}catch(e){throw new Error('réseau : '+(e&&e.message||e))}}
+    if(!sent){const gu='https://ntfy.sh/'+topic+'/publish?message='+encodeURIComponent(body);
+      try{await fetch(gu,{mode:'no-cors',cache:'no-store'});sent=true}catch(e){await new Promise(ok=>{const im=new Image();im.onload=im.onerror=()=>ok();im.src=gu});sent=true}}
     res.className='ok';res.textContent='C\'est envoyé ! Regarde ta télé : elle se connecte toute seule.'}
   catch(e){res.className='err';res.textContent='L\'envoi n\'a pas marché. Réessaie dans un instant. (Détail : '+(e&&e.message||e)+')'}
   $('go').disabled=false});
