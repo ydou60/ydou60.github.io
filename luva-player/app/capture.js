@@ -25,6 +25,7 @@ function parse(t){
   /* le message répète souvent l'identifiant et le mot de passe : la lecture la plus fréquente gagne, les autres servent d'essais */
   const vote=(A,v)=>{const l=A.map(fix7).filter(x=>x.length>1),w=[];if(v)l.push(no(v));A.forEach(x=>w.push(no(x)));if(v)w.push(fix7(v));const n=x=>l.filter(y=>y===x).length;return [...new Set([...new Set(l)].sort((a,b)=>n(b)-n(a)||l.indexOf(a)-l.indexOf(b)).concat(w))].filter(x=>x.length>1)};
   const VU=vote(AU,uq&&lk(uq[1])),VP=vote(AP,pq&&lk(pq[1]));if(VU[0])o.u=VU[0];if(VP[0])o.p=VP[0];
+  o.ru=AU.map(v=>({v:fix7(v),w:1})).concat(uq?[{v:no(lk(uq[1])),w:.9}]:[]);o.rp=AP.map(v=>({v:fix7(v),w:1})).concat(pq?[{v:no(lk(pq[1])),w:.9}]:[]);
   o.alt=[];for(const u of VU.slice(0,3))for(const p of VP.slice(0,3))if(!(u===o.u&&p===o.p))o.alt.push([u,p]);
   if(!o.s){const a=t.match(/https?:\/\/[^\s"'<>]+/i);if(a)o.s=a[0]}
   if(o.s){o.s=o.s.replace(/\s+/g,'').replace(/[?#].*$/,'').replace(/\/(get|player_api|xmltv|panel_api)\.php$/i,'').replace(/\/+$/,'');if(!/^https?:\/\//i.test(o.s))o.s='http://'+o.s;if(port&&!/:\d+$/.test(o.s.replace(/^https?:\/\//,'')))o.s+=':'+port}
