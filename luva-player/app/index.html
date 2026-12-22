@@ -544,7 +544,7 @@ function refresh(l,silent){if(l.busy)return Promise.resolve();l.busy=1;var old=l
 var AUTO=12*3600*1000;function autoRefresh(){P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=38,APP_NAME='4.2',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=39,APP_NAME='4.3',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 function setBadge(){var b=$('#bupd');if(!b)return;b.classList.toggle('has',!!UPD);b.setAttribute('aria-label',UPD?'Mise à jour disponible':'Mise à jour')}
@@ -1104,8 +1104,8 @@ var TXT=/^(text|search|password|url|email|tel|number|)$/;function isT(e){return 
 function lock(e){if(isT(e)&&!e._kb){e.readOnly=true;e.setAttribute('data-kb','')}}
 new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;lock(n);if(n.querySelectorAll)n.querySelectorAll('input,textarea').forEach(lock)})})}).observe(document.documentElement,{childList:true,subtree:true});
 document.querySelectorAll('input,textarea').forEach(lock);
-addEventListener('keydown',function(ev){var e=document.activeElement;if(!isT(e)||!e.readOnly)return;if(ev.keyCode===13||ev.keyCode===23){ev.preventDefault();ev.stopImmediatePropagation();e._kb=1;e.readOnly=false;e.blur();setTimeout(function(){e.focus();try{var l=e.value.length;e.setSelectionRange(l,l)}catch(x){}try{LuvaNative.showKb()}catch(x){}},30)}},true);
-addEventListener('focusout',function(ev){var e=ev.target;if(isT(e)&&e._kb){setTimeout(function(){if(document.activeElement!==e){e._kb=0;e.readOnly=true}},50)}},true);
+addEventListener('keydown',function(ev){var e=document.activeElement;if(!isT(e)||!e.readOnly)return;if(ev.keyCode===13||ev.keyCode===23){ev.stopImmediatePropagation();e._kb=1;e.readOnly=false;try{var l=e.value.length;e.setSelectionRange(l,l)}catch(x){}setTimeout(function(){if(document.activeElement!==e)e.focus();try{LuvaNative.showKb()}catch(x){}},120)}},true);
+addEventListener('focusout',function(ev){var e=ev.target;if(isT(e)&&e._kb){setTimeout(function(){if(document.activeElement!==e){e._kb=0;e.readOnly=true;try{if(!isT(document.activeElement))LuvaNative.hideKb()}catch(x){}}},50)}},true);
 })()</script><script>(function(){function fix(){['#tabs','#main','aside','.rs','.vlist','.pg','.eps','.box','#pli','.drow .rs','.chips'].forEach(function(s){document.querySelectorAll(s).forEach(function(e){if(!e.hasAttribute('tabindex'))e.setAttribute('tabindex','-1')})})}
 new MutationObserver(function(){clearTimeout(fix.t);fix.t=setTimeout(fix,30)}).observe(document.documentElement,{childList:true,subtree:true});fix()})()</script></body>
 </html>
