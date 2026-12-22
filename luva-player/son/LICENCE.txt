@@ -1,0 +1,4 @@
+Luva Player utilise le décodeur audio FFmpeg (libavcodec, libavutil), version n4.4, sous licence LGPL 2.1 ou ultérieure.
+Sources de FFmpeg : https://github.com/FFmpeg/FFmpeg/tree/n4.4
+Texte de la licence : https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+Les fichiers de ce dossier (son.c, compat.c, ldz.sh, build.sh) permettent de reconstruire la bibliothèque libson.so de l'application.
