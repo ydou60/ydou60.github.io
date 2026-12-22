@@ -188,6 +188,7 @@ header .ib:focus,header .ib:hover{background:var(--p2)!important;border-color:tr
 .crow.cgrp .cn{flex-direction:column!important;align-items:flex-start!important;gap:4px!important}.crow .bn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tv .vlist .crow:focus{box-shadow:inset 0 0 0 3px var(--or)!important}.crow.sub{border-left-width:0!important}
 .hsolo .pt small{white-space:normal;line-height:1.25}
+.capc{background:var(--p2);border:1px solid #2c2c36;border-radius:16px;padding:16px;margin:6px 0 4px}.capc h3{margin:0 0 6px!important}.capb{display:flex!important;align-items:center;justify-content:center;min-height:54px;margin:12px 0 4px!important;border-radius:14px;background:var(--or);color:#fff!important;font-weight:800;font-size:17px!important;cursor:pointer}.capb input{position:absolute;opacity:0;width:1px;height:1px}
 #splash{position:fixed;inset:0;z-index:9999;background:#0b0c10;display:flex;align-items:center;justify-content:center;gap:14px;transition:opacity .45s;overflow:hidden}
 #splash.out{opacity:0}#splash .bm{width:70px;height:64px;flex:none;position:relative;animation:sDash 1.1s .25s cubic-bezier(.6,0,.2,1)}#splash .bm svg{width:100%;height:100%;overflow:visible}
 #splash .wm{font-size:33px;animation:sPush 1.1s .25s cubic-bezier(.6,0,.2,1)}#splash .wm b{display:inline-block;position:relative}
@@ -1050,6 +1051,14 @@ function askPin(title,check){if(mres){var r0=mres;mres=null;r0(false)}return new
 function toast(t){var el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},3200)}
 
 function demo(){addList('Démo',[{name:'Démo – Big Buck Bunny',logo:'',group:'Démo',url:DEMO,t:'c'}]).then(closeModal)}
+/* iPhone : connexion avec une capture d'écran */
+function capCard(el){el.className='capc';el.innerHTML='<h3>Le plus simple : ta capture d\'écran</h3><p class="hint">Choisis la capture du message de ton fournisseur. Le serveur, l\'identifiant et le mot de passe se remplissent tout seuls.</p><label class="capb"><input type="file" id="cimg" accept="image/*">Choisir ma capture d\'écran</label><p id="cmsg" class="hint" aria-live="polite"></p><label>Ou colle ici le message ou le lien<textarea id="ctx" rows="2" placeholder="Colle le message de ton fournisseur"></textarea></label><p class="hint" style="font-size:13px">La capture est lue dans ton téléphone : elle n\'est envoyée nulle part.</p>';
+  var say=function(t){var m=$('#cmsg');if(m)m.textContent=t},rdy=function(){return window.CAP?Promise.resolve():new Promise(function(ok,ko){var s=document.createElement('script');s.src='capture.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})},
+  use=function(o,quiet){if(!$('#cmsg'))return;if(o.s)$('#xs').value=o.s;if(o.u)$('#xu').value=o.u;if(o.p)$('#xp').value=o.p;var ms=[!o.s&&'le serveur',!o.u&&'l\'identifiant',!o.p&&'le mot de passe'].filter(Boolean);
+    if(ms.length){if(!quiet||ms.length<3)say('Il me manque '+ms.join(', ')+' : complète la case vide plus bas, puis appuie sur « Connecter ».');return}
+    say('C\'est lu ! Connexion en cours…');PALT=window.CAP.variants(o.u,o.p);PALTS=window.CAP.hostAlts(o.s);var b=document.querySelector('#modal [data-a="xt"]');if(b)b.click()};
+  $('#cimg').onchange=function(){var f=this.files[0];if(!f)return;say('Lecture de la capture…');rdy().then(function(){return window.CAP.read(f,function(n){say('Lecture de la capture… '+n+' %')})}).then(function(o){use(o)}).catch(function(){say('Je n\'ai pas réussi à lire cette image. Colle le message ci-dessous ou remplis les cases.')})};
+  var ct=0;$('#ctx').oninput=function(){var x=this.value;clearTimeout(ct);ct=setTimeout(function(){rdy().then(function(){use(window.CAP.parse(x),true)})},500)}}
 function addModal(){modal('<h2>Ajouter une liste</h2>'+
  '<div class="pair"><div class="qr" id="qrbox" aria-label="QR code à scanner avec ton téléphone"></div><div><h3>Le plus simple : avec ton téléphone</h3><ol><li>Scanne ce QR code avec l\'appareil photo de ton téléphone.</li><li>Choisis la capture d\'écran de ton abonnement.</li><li>Appuie sur « Envoyer à la télé ». C\'est tout.</li></ol><p class="hint" style="margin:8px 0 0;font-size:13px">Le téléphone doit être sur le même Wi-Fi que la télé.</p><p id="pmsg2">En attente de ton téléphone…</p></div></div><p class="ormain">ou remplis à la main :</p>'+
  '<label>Nom de la liste<input id="ln" placeholder="Ex. : Ma box" maxlength="40"></label>'+
@@ -1077,7 +1086,7 @@ function addModal(){modal('<h2>Ajouter une liste</h2>'+
    $('#xs').value=d.s;$('#xu').value=d.u;$('#xp').value=d.p;if(d.n)$('#ln').value=d.n;PALT=Array.isArray(d.alt)?d.alt.slice(0,6):[];PALTS=Array.isArray(d.altS)?d.altS.slice(0,6):[];pairStop();var b=document.querySelector('#modal [data-a="xt"]');if(b)b.click()});
  var bx=document.querySelector('#modal .box');if(bx){bx.scrollTop=0;var fi=$('#ln');if(fi)fi.focus({preventScroll:true})}
  if(qs==='nowifi'){$('#qrbox').innerHTML='<p style="color:#fff;font-size:13px;margin:0;padding:8px;text-align:center">Télé non connectée au Wi-Fi</p>';$('#pmsg2').textContent='Connecte la télé à ton réseau pour utiliser le téléphone.'}
- else if(qs)$('#qrbox').innerHTML=qs;else{var pq=document.querySelector('#modal .pair');if(pq)pq.remove();var om=document.querySelector('#modal .ormain');if(om)om.remove()}
+ else if(qs)$('#qrbox').innerHTML=qs;else{var pq=document.querySelector('#modal .pair'),om=document.querySelector('#modal .ormain');if(APP){if(pq)pq.remove();if(om)om.remove()}else if(pq)capCard(pq)}
  $('#lf').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var ch=parse(r.result);if(!ch.length){$('#lerr').textContent='Aucune entrée trouvée dans ce fichier.';return}addList($('#ln').value.trim()||f.name.replace(/\.[^.]+$/,''),ch).then(closeModal)};r.readAsText(f)}}
 
 function profiles(){modal('<h2>Qui regarde ?</h2><div>'+cfg.profiles.map(function(x,i){return '<div class="row"><span>'+esc(x.name)+(i===cfg.cur?'<em>actif</em>':'')+'</span>'+(i!==cfg.cur?'<button class="pri" style="margin:0" data-a="use" data-i="'+i+'">Choisir</button>':'')+'</div>'}).join('')+'</div><div class="row"><input id="np" placeholder="Nouveau profil" maxlength="24"><button data-a="addp">Créer</button></div><div class="end"><button data-a="close">Fermer</button></div>',
