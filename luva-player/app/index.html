@@ -125,6 +125,14 @@ header .ib:focus,header .ib:hover{background:var(--p2)!important;border-color:tr
 .tv .pv3 h2{font-size:18px}
 .tv .acts button{font-size:14px}
 .tv .rs{gap:13px}
+
+.he .hh{font-size:clamp(26px,3.4vw,40px)!important;line-height:1.08;margin:0 0 12px}.he .hh em{font-style:normal;color:var(--or)}
+.he .hp{font-size:14.5px;max-width:46ch;margin:0 0 16px;color:rgba(255,255,255,.78);line-height:1.5}
+.qb4{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;max-width:520px}
+.qb4 span{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.qb4 svg{color:var(--or);flex:none}
+.he .acts button{font-size:15px;padding:12px 22px}
+.he small.legal{display:block;margin-top:14px;font-size:11px;opacity:.45}
 #splash{position:fixed;inset:0;z-index:9999;background:#0b0c10;display:flex;align-items:center;justify-content:center;gap:14px;transition:opacity .45s;overflow:hidden}
 #splash.out{opacity:0}#splash .bm{width:70px;height:64px;flex:none;position:relative;animation:sDash 1.1s .25s cubic-bezier(.6,0,.2,1)}#splash .bm svg{width:100%;height:100%;overflow:visible}
 #splash .wm{font-size:33px;animation:sPush 1.1s .25s cubic-bezier(.6,0,.2,1)}#splash .wm b{display:inline-block;position:relative}
@@ -505,7 +513,7 @@ function refresh(l,silent){if(l.busy)return Promise.resolve();l.busy=1;var old=l
 var AUTO=12*3600*1000;function autoRefresh(){P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=33,APP_NAME='3.7',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=34,APP_NAME='3.8',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 function setBadge(){var b=$('#bupd');if(!b)return;b.classList.toggle('has',!!UPD);b.setAttribute('aria-label',UPD?'Mise à jour disponible':'Mise à jour')}
@@ -586,7 +594,9 @@ function renderTabs(){var has=P().lists.length,t=[['home','<svg width="22" heigh
   $('#tabs').innerHTML=has?t.map(function(x){return '<button data-tab="'+x[0]+'" class="'+(x[0]==='home'?'th ':'')+(TAB===x[0]&&!Q?'on':'')+'"'+(x[0]==='home'?' aria-label="Accueil" title="Accueil"':'')+'>'+x[1]+(x[2]!=null?'<em>'+fk(x[2])+'</em>':'')+'</button>'}).join(''):''}
 function dkey(x){if(x._dk)return x._dk;var n=norm(clean(x.name)).replace(/\(\s*\d{4}\s*\)/g,' ').replace(/(^|[^a-z0-9])(vf|vff|vfq|vostfr|vost|vo|multi|truefrench|french|4k|uhd|fhd|hd|sd|hdr|1080p?|720p?|2160p?|hevc|x26[45]|3d|imax|extended|director'?s cut|version longue)(?=[^a-z0-9]|$)/g,'$1').replace(/[^a-z0-9]+/g,' ').trim();return x._dk=n+'|'+(x.y||'')}
 function dd(a,max){var s={},p={},o=[];for(var i=0;i<a.length&&(!max||o.length<max);i++){var x=a[i];if(!x)continue;var k=dkey(x),u=x.logo?hq(x.logo,'w342'):'';if(s[k]||(u&&p[u]))continue;s[k]=1;if(u)p[u]=1;o.push(x)}return o}
-function wall(){var src=dd(D.um.concat(D.us).filter(function(x){return x.logo&&ok(x)&&!LQU[hq(x.logo,'w342')]}),32);var tiles=[];
+function wallSave(src){try{if(src.length>=12)localStorage.setItem('zenith.wall',JSON.stringify(src.slice(0,36).map(function(x){return {name:clean(x.name),logo:x.logo}})))}catch(e){}}
+function wallCache(){try{return (JSON.parse(localStorage.getItem('zenith.wall')||'[]')||[]).filter(function(x){return x&&x.logo&&!LQU[hq(x.logo,'w342')]})}catch(e){return []}}
+function wall(){var src=dd(D.um.concat(D.us).filter(function(x){return x.logo&&ok(x)&&!LQU[hq(x.logo,'w342')]}),32);var tiles=[];if(src.length>=12)wallSave(dd(okf(D.rmov.length?D.rmov:D.um).concat(src).filter(function(x){return x.logo}),36));else if(!D.um.length&&!D.us.length){var wc=wallCache();if(wc.length>=8)src=wc}
   if(src.length<8){var names=D.gm.concat(D.gs).concat(D.gl).slice(0,16).map(function(g){return {name:g.g}});if(!names.length)names=['Cinéma','Séries','Sport','Info','Jeunesse','Musique','Documentaires','Humour'].map(function(n){return {name:n}});src=src.concat(names)}
   if(src.length<16&&src.length>=8)src=src.concat(src.slice().reverse());src=src.slice(0,32);
   var cols=[[],[],[],[]];src.forEach(function(x,i){cols[i%4].push(x)});
@@ -612,7 +622,10 @@ function spotNext(){var s=$('#spot');if(!s||SPI.length<2)return;if(s.contains(do
 function counters(){return '<div class="cnt"><div><b data-n="'+D.live.length+'">0</b><span>chaînes en direct</span></div><div><b data-n="'+D.nm+'">0</b><span>films</span></div><div><b data-n="'+D.ns+'">0</b><span>séries · '+fmt(D.eps)+' épisodes</span></div></div>'}
 function countUp(){var els=document.querySelectorAll('[data-n]');if(!els.length)return;var t0=Date.now();
   (function f(){var k=Math.min(1,(Date.now()-t0)/1100),e=1-Math.pow(1-k,3);for(var i=0;i<els.length;i++)els[i].textContent=fmt(Math.round(+els[i].getAttribute('data-n')*e));if(k<1)requestAnimationFrame(f)})()}
-function heroEmpty(){return '<section class="hero"><div class="hc"><h1>Toute ta télé.<br>Un seul écran.</h1><p>Ajoute ta liste (lien M3U, fichier ou identifiants Xtream de ton fournisseur) : Luva Player range tout seul tes chaînes, tes films et tes séries, les françaises d\'abord.</p><div class="acts"><button class="pri" id="hadd" data-a="add">Ajouter ma liste</button><button data-a="demo">Essayer la démo</button></div><small>Luva Player ne fournit aucune chaîne. Utilise uniquement des listes auxquelles tu as légalement accès.</small></div>'+wall()+'</section>'}
+function heroEmpty(){var Q4='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">';
+  return '<section class="hero he"><div class="hc"><h1 class="hh">Le cinéma et la TV,<br><em>en qualité 4K.</em></h1><p class="hp">Films, séries et chaînes du monde entier : image Full HD et 4K, lecture fluide et ultra stable, zapping instantané.</p>'+
+  '<div class="qb4"><span>'+Q4+'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg>4K · Full HD</span><span>'+Q4+'<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>Ultra stable</span><span>'+Q4+'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Zapping instantané</span><span>'+Q4+'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg>France · Afrique · Monde</span></div>'+
+  '<div class="acts"><button class="pri" id="hadd" data-a="add">Connecter mon abonnement</button><button data-a="demo">Découvrir</button></div><small class="legal">L\'accès aux contenus dépend de ton abonnement.</small></div>'+wall()+'</section>'}
 function home(){var p=P(),fr=okf(D.br.live[0]),af=okf(D.br.live[1]),ot=okf(D.br.live[2]),ar=okf(D.br.live[3]);
   var mv=okf(D.um),sr=okf(D.us),rec=p.recent.map(function(k){return BY[k]}).filter(function(x){return x&&ok(x)});
   var recC=rec.filter(function(x){return x.t==='c'}),recV=rec.filter(function(x){return x.t!=='c'}).map(function(x){return x.t==='e'?x.show:x}).filter(function(x,i,a){return a.indexOf(x)===i});
