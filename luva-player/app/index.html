@@ -238,6 +238,8 @@ header .ib{flex:none}#clk{flex:none;text-align:right;line-height:1.15;font-size:
 header .ib{padding:10px 14px;display:flex;align-items:center;gap:8px}
 #main{overflow:auto}
 @media(max-width:700px){header{flex-wrap:wrap;gap:10px;padding:12px 14px}#tabs{order:3;flex-basis:100%}#sbar{padding:0 14px 10px}}
+.tv #tabs{padding:6px;margin:-6px 0}.tv #tabs button{border-radius:12px}.tv #tabs button:focus,.tv header .ib:focus{background:var(--ink)!important;color:#07070a!important;box-shadow:0 0 0 3px var(--or)!important;outline:none!important;transform:none!important}
+@media(max-width:389px){.phone header .ib{width:32px!important;height:32px!important;min-width:0!important}.phone header{gap:4px!important;padding-left:8px!important;padding-right:8px!important}.phone .brand .wm{font-size:14px!important}}
 </style>
 <header>
   <div class="brand"><i class="bm" style="background:none;box-shadow:none;border-radius:0;width:36px;height:33px"><svg viewBox="-5 4 100 92"><path class="sa" d="M18 10l72 40-72 40z" fill="#ff2d3d"/><path class="sl" d="M4 30h22M0 50h26M4 70h22" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path class="si" d="M36 34l30 16-30 16z" fill="#fff"/></svg></i><span class="wm"><b>LUVA</b><b>PLAYER</b></span></div>
@@ -934,7 +936,7 @@ function refreshAll(){var L=P().lists.filter(function(l){return l.url||l.xt});if
 var AUTO=12*3600*1000;function autoRefresh(){if(!$('#player').hidden){setTimeout(autoRefresh,600000);return}P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=72,APP_NAME='7.6',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=73,APP_NAME='7.7',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 /* au 1er lancement de cette version : lecteur corrigé remis par défaut, et films redemandés s'ils manquent */
