@@ -1,1 +1,1 @@
-{"version":75,"name":"7.9","code":"9871619","notes":"Corrige les fermetures pendant la lecture : la video continue meme si l appareil manque de memoire."}
+{"version":76,"name":"8.0","code":"9871619","notes":"Message clair quand un abonnement est expire, bloque, ou que le serveur est en panne. Un nouveau code chez le meme fournisseur garde tes favoris."}
