@@ -1,1 +1,1 @@
-{"version":65,"name":"6.9","code":"9871619","notes":"Les chaines restent en memoire : plus besoin de rafraichir au demarrage. La liste ne change que si le fournisseur ajoute ou retire quelque chose."}
+{"version":66,"name":"7.0","code":"9871619","notes":"Chaines bloquees en chargement ou ecran noir : la chaine est relancee toute seule, une autre version est essayee, et un message clair remplace le chargement sans fin."}
