@@ -46,22 +46,22 @@ small{display:block;color:var(--mut);font-size:13px;margin-top:22px}
     <label class="pick"><input type="file" id="img" accept="image/*">Choisir la capture d'écran</label>
     <img id="prev" alt="Capture choisie">
     <p id="ocr"></p>
-    <details><summary>Ou colle le texte ou le lien M3U</summary><textarea id="txt" placeholder="Colle ici le message de ton fournisseur"></textarea></details>
+    <p style="margin:16px 0 6px;color:#f6f2ec;font-weight:600">Encore plus sûr : colle le message</p><p style="margin:0 0 8px;font-size:14px">Appuie longtemps sur le message de ton fournisseur, choisis « Copier », puis colle-le ici.</p><textarea id="txt" placeholder="Colle ici le message ou le lien de ton fournisseur"></textarea>
   </div>
 
   <div class="card">
     <h2><b>2</b>Vérifie</h2>
-    <label for="s">Serveur</label><input type="url" id="s" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://…">
-    <label for="u">Identifiant</label><input type="text" id="u" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <label for="pw">Mot de passe</label><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <label for="nm">Nom de la liste (facultatif)</label><input type="text" id="nm" placeholder="Mon abonnement" maxlength="40">
-    <button class="send" id="go">Envoyer à la télé</button>
+    <label for="s">Serveur <b style="color:#ff6b75">*</b></label><input type="url" id="s" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://…">
+    <label for="u">Identifiant <b style="color:#ff6b75">*</b></label><input type="text" id="u" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="pw">Mot de passe <b style="color:#ff6b75">*</b></label><input type="text" id="pw" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="nm">Nom de l'abonnement (facultatif)</label><input type="text" id="nm" placeholder="Ton prénom, par exemple" maxlength="40">
+    <div id="chk"></div><button class="send" id="go">Envoyer à la télé</button>
     <p id="res" aria-live="polite"></p>
   </div>
   <small>Tes identifiants sont chiffrés sur ce téléphone avec une clé contenue dans le QR code de ta télé. Le relais (ntfy.sh) ne transmet qu'un message illisible, effacé après quelques heures. Luva Player ne fournit aucune chaîne.</small>
 </main>
 <script src="nacl-fast.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="app/capture.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -72,26 +72,16 @@ function b64(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[
 let key=null;try{key=ub64url(kraw);if(key.length!==32)key=null}catch(e){key=null}
 if(!/^luva[a-zA-Z0-9]{8,40}$/.test(topic)||!key){$('intro').innerHTML='<span class="err">Ce lien ne vient pas de ta télé. Ouvre « Ajouter une liste » dans Luva Player et scanne le QR code affiché.</span>';$('go').disabled=true}
 
-function parse(t){
-  t=String(t||'').replace(/\r/g,'').replace(/-\s*\n\s*/g,'-').replace(/[‐‑–]/g,'-');
-  const o={};
-  const m=t.match(/(https?:\/\/[^\s"'<>]+?)\/get\.php\?\S*?username=([^&\s]+)\S*?password=([^&\s]+)/i);
-  if(m){o.s=m[1];o.u=decodeURIComponent(m[2]);o.p=decodeURIComponent(m[3]);return o}
-  const grab=labels=>{const r=new RegExp('(?:^|\\n|\\s)(?:'+labels+')\\s*[:：=]?[ \\t]*\\n?[ \\t]*([^\\s]+)','i'),x=t.match(r);return x?x[1].replace(/[,;]+$/,''):''};
-  o.s=grab('domain|domaine|hostname|host|h[ôo]te|server url|server|serveur|portal url|portal|portail|dns|url|lien');
-  o.u=grab('user ?name|nom d.utilisateur|utilisateur|identifiant|login|user|id');
-  o.p=grab('password|mot de passe|mot-de-passe|mdp|pwd|pass');
-  if(!o.s){const a=t.match(/https?:\/\/[^\s"'<>]+/i);if(a)o.s=a[0]}
-  if(o.s){o.s=o.s.replace(/\/+$/,'');if(!/^https?:\/\//i.test(o.s))o.s='http://'+o.s}
-  return o}
+const parse=CAP.parse;
 function fill(o){if(o.s)$('s').value=o.s;if(o.u)$('u').value=o.u;if(o.p)$('pw').value=o.p}
 window.__parse=parse;
 
 $('img').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   $('prev').src=URL.createObjectURL(f);$('prev').style.display='block';$('ocr').textContent='Lecture de la capture…';
-  try{const r=await Tesseract.recognize(f,'eng+fra',{logger:m=>{if(m.status==='recognizing text')$('ocr').textContent='Lecture de la capture… '+Math.round(m.progress*100)+' %'}});
-    const o=parse(r.data.text);fill(o);
-    $('ocr').textContent=o.s&&o.u&&o.p?'C\'est lu ! Vérifie surtout le mot de passe (le chiffre 0 et la lettre O se ressemblent).':'Je n\'ai pas tout trouvé : complète les cases vides ci-dessous.'}
+  try{const o=await CAP.read(f,n=>{$('ocr').textContent='Lecture de la capture… '+n+' %'});fill(o);$('chk').innerHTML='';
+    if(!(o.s&&o.u&&o.p))$('ocr').textContent='Je n\'ai pas tout trouvé : complète les cases vides ci-dessous.';
+    else if((o.du||[]).length||(o.dp||[]).length){$('ocr').textContent='Presque ! Confirme les lettres en orange, un peu plus bas.';CAP.check($('chk'),o,(u,p)=>{$('u').value=u;$('pw').value=p})}
+    else $('ocr').textContent='C\'est lu ! Compare avec ton message, puis envoie.'}
   catch(err){$('ocr').textContent='Impossible de lire cette image. Colle le texte à la place, ou remplis les cases.'}});
 $('txt').addEventListener('input',e=>fill(parse(e.target.value)));
 
