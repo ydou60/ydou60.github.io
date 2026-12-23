@@ -1,1 +1,1 @@
-{"version":66,"name":"7.0","code":"9871619","notes":"Chaines bloquees en chargement ou ecran noir : la chaine est relancee toute seule, une autre version est essayee, et un message clair remplace le chargement sans fin."}
+{"version":67,"name":"7.1","code":"9871619","notes":"Chaines classees dans leur vrai pays, Sri Lanka, Comores, Mayotte, Madagascar. Chaines en HD par defaut, plus fluides. Le lecteur essaie plusieurs facons d ouvrir une chaine."}
