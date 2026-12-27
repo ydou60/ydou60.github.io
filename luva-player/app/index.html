@@ -585,7 +585,9 @@ function xtLoad(s,u,p,step,only,prev,more){var eu=encodeURIComponent(u),ep=encod
   return J('').then(function(info){var ui=info&&info.user_info;if(!ui)throw new Error('vide0');
       if(String(ui.auth)==='0')throw new Error('login');if(ui.status&&!/^active$/i.test(ui.status)){var es=new Error('status:'+ui.status);es.exp=+ui.exp_date||0;throw es}
       out._ui=ui;if(!only)step('Connecté. Chargement des chaînes…');return J('get_live_categories').catch(function(){return []})})
-    .then(function(c){return big('get_live_streams','c',cat(c),'Chaînes')})
+    .then(function(c){return big('get_live_streams','c',cat(c),'Chaînes').then(function(n){if(n||(only&&only!=='c')||(prev&&prev.ks&&prev.ks.c))return n;
+      /* 0 chaîne : ce serveur les donne parfois seulement par le lien M3U du même abonnement */
+      step('Aucune chaîne reçue. J\'essaie une autre méthode…');return liveM3u(s,u,p,step).then(function(o){out.ks.c=o.ks.c;out.ns.c=o.ns.c;out.chg=1;out.length+=o.ns.c;out.adult=out.adult.concat(o.adult);delete out.mis.c;delete why['Chaînes'];miss=out.miss=miss.filter(function(z){return z!=='c'});return o.ns.c},function(){return 0})})})
     .then(function(n){if(only==='c')return {};if(!only)step(fmt(n)+' chaînes. Chargement des films…');return J('get_vod_categories').catch(function(){return []})})
     .then(function(c){return big('get_vod_streams','m',cat(c),'Films')})
     .then(function(n){if(only&&only!=='S')return {};if(!only)step(fmt(n)+' films. Chargement des séries…');return J('get_series_categories').catch(function(){return []})})
@@ -631,6 +633,30 @@ function doctor(s,u,p,e,say){var w=e&&e.why||'',wait=function(ms){return new Pro
     say('Internet marche. J\'essaie les autres portes du serveur…');
     return dfirst(dalts(s),function(x){return dprobe(x,u,p,9000)}).then(function(f){if(f)return {fix:f};
       say('Je laisse souffler le serveur, puis je réessaie…');var ess=function(ms){return wait(ms).then(function(){return dprobe(s,u,p,20000)})};return ess(5000).catch(function(e1){if(dcause(e1)||e1.why==='refus'||e1.why==='ssl')throw e1;return ess(10000)}).then(function(){return {again:1}},function(e2){var c=dcause(e2);return {k:c||{refus:'refus',ssl:'ssl',dns:'dns'}[e2.why||w]||'lent'}})})})}
+/* chaînes seules, lues au fil de l'eau dans le lien M3U (les films et séries sont ignorés, rien de lourd en mémoire) */
+function liveM3u(s,u,p,step){var o=[],inf='',rest='',n=0,S0=s+'/live/'+encodeURIComponent(u)+'/'+encodeURIComponent(p)+'/',td=new TextDecoder('utf-8'),
+  eat=function(t,end){var L=(rest+t).split(/\r?\n/);rest=end?'':L.pop();L.forEach(function(l){l=l.trim();if(!l)return;if(l.indexOf('#EXTINF')===0){inf=l;return}if(l.charAt(0)==='#')return;
+    if(inf&&!/\/(movie|series)\/|\.(mkv|mp4|avi|mov|wmv|flv|m4v)(\?|$)/i.test(l)){var m=l.match(/\/(\d+)(?:\.\w+)?$/);o.push(inf,m?S0+m[1]+'.m3u8':l);n++}inf=''})};
+  return tfetch(s+'/get.php?username='+encodeURIComponent(u)+'&password='+encodeURIComponent(p)+'&type=m3u_plus&output=ts',120000).then(function(r){if(!r.ok)throw herr(r);if(!r.body||!r.body.getReader)return kd(r.text(),240000).then(function(t){eat(t,1)});
+    var rd=r.body.getReader(),k=0;return (function nx(){return kd(rd.read(),90000).then(function(z){if(z.done){eat(td.decode(),1);return}eat(td.decode(z.value,{stream:true}));if(++k%20===0&&n)step(fmt(n)+' chaînes trouvées…');return nx()})})()})
+  .then(function(){if(!n)throw new Error('vide');var t='#EXTM3U\n'+o.join('\n');o=null;return m3u(t)}).then(function(v){if(!v.ks||!v.ks.c)throw new Error('vide');return v})}
+/* RÉPARATION « 0 CHAÎNE » : ne tourne que sur un appareil où aucune chaîne n'est arrivée */
+var ZCH=null,ZCN=0,ZCT=0;
+function zhtml(){return '<div class="lockd"><h2>'+(ZCH.t||'Je répare tes chaînes…')+'</h2><p>'+esc(ZCH.m||'')+'</p>'+(ZCH.end?'<p class="hint">Code à envoyer si tu demandes de l\'aide : '+ZCH.end+' · version '+APP_NAME+'</p><button class="pri" data-a="rfall">Réessayer</button>':'')+'</div>'}
+function zsay(o){ZCH=o;if(TAB==='live'&&$('#player').hidden&&$('#modal').hidden&&!Q){var z=$('#main .zc');if(z)z.innerHTML=zhtml();else render()}}
+function fixC(){clearTimeout(ZCT);var p=P(),L=p.lists.filter(function(l){return l.xt});if(D.live.length||!L.length){if(ZCH){ZCH=null;ZCN=0;if(TAB==='live')render()}return}if(ZCN>=6)return;
+  if(!$('#player').hidden||L.some(function(l){return l.busy})){ZCT=setTimeout(fixC,8000);return}
+  var no=LDN,tot=L.reduce(function(a,l){return a+(l.ns&&l.ns.c||0)},0),sh=cfg.show,ok=function(){var n=D.live.length;if(!n)return false;ZCH=null;ZCN=0;renderTabs2();if(TAB==='live'||TAB==='home')render();toast('Réparé : '+fmt(n)+' chaîne'+(n>1?'s':'')+' retrouvée'+(n>1?'s':''));return true};
+  ZCN++;
+  if(tot&&sh&&!(sh[0]&&sh[1]&&sh[2])){cfg.show=null;save();zsay({m:'Un réglage cachait toutes tes chaînes. Je les remets.'});load(true).then(ok);return}
+  zsay({m:'Aucune chaîne n\'est arrivée. Je les redemande à ton fournisseur, ça peut prendre une à deux minutes.'});if(ZCN===1)toast('Aucune chaîne reçue : je répare tout seul…');
+  ddel(['prep:c']).then(function(){var m=LS.get('zenith.st',{});delete m.c;LS.set('zenith.st',m);
+    return L.reduce(function(pr,l){return pr.then(function(){if(l.busy)return;l.busy=1;
+      return xtLoad(l.xt.s,l.xt.u,l.xt.p,function(t){if(ZCH)zsay({m:t})},'c').then(function(o){if(o._ui)setUI(l,o._ui);if(!o.ks.c){delete l.busy;return}if(l.why)delete l.why['Chaînes'];var at=l.at;setKs(l,o);l.at=at;save()},function(){delete l.busy})})},Promise.resolve())})
+  .then(function(){if(no!==LDN)return;if(L.some(function(l){return l.ks&&l.ks.c}))return load(true)}).then(function(){if(ok())return;
+    return whyDown(L[0]).then(function(w){var fin=ZCN>=6,w0=[20,60,180,300,600][ZCN-1]||600;if(w){zsay({t:w.t,m:w.m,end:'CHAINES-'+w.k.toUpperCase()});if(w.k!=='d'&&w.k!=='n')return}
+      else zsay({t:'Ton code marche, mais aucune chaîne n\'arrive',m:'J\'ai essayé plusieurs méthodes. '+(fin?'':'Je réessaie encore tout seul dans '+(w0<60?w0+' secondes':w0/60+' minute'+(w0>60?'s':''))+'. ')+'Si ça dure, demande à ton fournisseur si la télé en direct est bien activée sur ton code.',end:'CHAINES-0'});
+      if(!fin)ZCT=setTimeout(fixC,w0*1000)})}).catch(function(){ZCT=setTimeout(fixC,60000)})}
 function setUI(l,u){if(!u)return;l.exp=u.exp_date==null||u.exp_date===''?0:+u.exp_date||0;l.st=u.status||'';l.mc=+u.max_connections||0;l.ac=+u.active_cons||0;l.uiAt=Date.now()}
 function fetchUI(l){if(!l.xt)return Promise.resolve();var x=l.xt;return tfetch(x.s+'/player_api.php?username='+encodeURIComponent(x.u)+'&password='+encodeURIComponent(x.p),15000).then(function(r){return r.json()}).then(function(j){if(j&&j.user_info&&!noAuth(j.user_info)){setUI(l,j.user_info);save()}}).catch(function(){})}
 function noAuth(u){return u.auth!=null&&+u.auth===0}
@@ -991,7 +1017,7 @@ function load2(no,p,quiet){var bt=LS.get('zenith.bt',null)||{},sk={};if(bt.k&&bt
         if(e&&e.message==='absent'&&!NEEDED[k]&&no===LDN)return need(k,p).then(function(g){if(g&&no===LDN)return step(k);throw e});throw e})};
   var KEYS={},bad=0,tr=function(k){return Promise.resolve().then(function(){return step(k)}).catch(function(){bad=1})};
   var idle=function(){return new Promise(function(r){(function w(){if($('#player').hidden)r();else setTimeout(w,3000)})()})};
-  return tr('c').then(function(){if(no!==LDN)return;if(quiet)redraw('c');else{render();if(window.splashReady)splashReady()}return idle()}).then(function(){return tr('m')}).then(function(){if(no!==LDN)return;redraw('m');return idle()}).then(function(){return tr('S')}).then(function(){if(no!==LDN)return;redraw('S');enrich();if(window.splashReady)splashReady();if(bad&&!quiet)toast('Ton fournisseur n\'a pas tout envoyé. Je réessaierai au prochain démarrage.');
+  return tr('c').then(function(){if(no!==LDN)return;if(quiet)redraw('c');else{render();if(window.splashReady)splashReady()}return idle()}).then(function(){return tr('m')}).then(function(){if(no!==LDN)return;redraw('m');return idle()}).then(function(){return tr('S')}).then(function(){if(no!==LDN)return;redraw('S');enrich();if(!D.live.length||ZCH)ZCT=setTimeout(fixC,1200);if(window.splashReady)splashReady();if(bad&&!quiet)toast('Ton fournisseur n\'a pas tout envoyé. Je réessaierai au prochain démarrage.');
     /* ensuite, sans rien bloquer : films ou séries jamais reçus, puis copie de secours */
     setTimeout(function(){['m','S'].reduce(function(pr,k){return pr.then(idle).then(function(){if(no!==LDN||sk[k]||!p.lists.some(function(l){return l.xt&&!(l.ks&&l.ks[k])||few(l,k)})||!p.lists.some(function(l){return l.xt}))return;return need(k,p).then(function(g){if(g&&no===LDN)return tr(k).then(function(){redraw(k)})})})},Promise.resolve()).then(function(){return ['c','m','S'].reduce(function(pr,k){return pr.then(idle).then(function(){if(no===LDN&&KEYS[k])return quietly().then(function(){return no===LDN?stSave(k,KEYS[k]):0})})},Promise.resolve())}).then(function(){if(no===LDN&&!P().lists.some(function(l){return l.busy}))goMore()})},5000)})}
 var SKP={};
@@ -1010,13 +1036,13 @@ function addList(name,chans,url,xtc){if(!chans.length)return Promise.reject(new 
 function refresh(l,silent,step,noload){if(l.busy)return Promise.resolve();l.busy=1;var old=l.count||0;return (silent&&!noload?inBg(loadAny):loadAny)(l,step).then(function(ch){if(!ch.length)throw new Error('vide');if(ch._ui)setUI(l,ch._ui);l.why=ch._why||null;(l.ks?[]:ch.adult).forEach(function(g){var k=P().locked;if(k.indexOf(g)<0)k.push(g)});setKs(l,ch);return l.xt&&!ch.chg&&(D.live.length||D.mov.length)}).then(function(same){if(noload)return;if(same){if(!silent)toast('Ta liste est déjà à jour, rien de nouveau');return}var n=l.count-old;if(!silent&&l.why&&Object.keys(l.why).length)toast(Object.keys(l.why).map(function(k){return k+' : '+l.why[k]}).join(' · '));else if(!silent)toast('Liste actualisée'+(n>0?' : '+fmt(n)+' nouveauté'+(n>1?'s':''):''));else if(n>0)toast(fmt(n)+' nouveauté'+(n>1?'s':'')+' ajoutée'+(n>1?'s':'')+' à ta liste');LS.set('zenith.bt',null);return (silent?quietly():Promise.resolve()).then(function(){return load(true)})}).catch(function(){delete l.busy;if(!silent)whyDown(l).then(function(w){if(!w){toast('Impossible d\'actualiser pour l\'instant. Réessaie dans quelques minutes.');return}if(!$('#player').hidden){toast(w.t+'. '+w.m);return}downBox(l,w)})})}
 /* ---------- mise à jour automatique (toutes les 12 h) ---------- */
 function downBox(l,w){var sb=document.querySelector('.subs');if(sb)sb.outerHTML=subsHTML();modal('<h2>'+esc(w.t)+'</h2><p>'+esc(w.m)+'</p>'+(w.k==='x'||w.k==='s'||w.k==='a'?'<p class="hint">Même code renouvelé : appuie sur « Réessayer ». Nouveau code : « Entrer un nouveau code ». Chez le même fournisseur, tes favoris sont gardés.</p>':'')+'<div class="end"><button class="pri" data-a="re">Réessayer</button>'+(w.k==='x'||w.k==='s'||w.k==='a'?'<button data-a="new">Entrer un nouveau code</button>':'')+'<button data-a="close">Fermer</button></div>',function(a){closeModal();if(a==='re')refreshAll();else if(a==='new')addModal()})}
-function refreshAll(){var L=P().lists.filter(function(l){return l.url||l.xt});if(!L.length){toast('Aucune liste à actualiser');return}var b=$('#brf');if(b){if(b.classList.contains('spin'))return;b.classList.add('spin')}
+function refreshAll(){ZCN=0;var L=P().lists.filter(function(l){return l.url||l.xt});if(!L.length){toast('Aucune liste à actualiser');return}var b=$('#brf');if(b){if(b.classList.contains('spin'))return;b.classList.add('spin')}
   var last=0,st=function(t){var n=Date.now();if(n-last>900){last=n;toast(t)}};toast('Actualisation de ta liste…');
   L.reduce(function(pr,l){return pr.then(function(){return refresh(l,false,st)})},Promise.resolve()).then(function(){if(b)b.classList.remove('spin')},function(){if(b)b.classList.remove('spin')})}
 var AUTO=12*3600*1000;function autoRefresh(){if(!$('#player').hidden){setTimeout(autoRefresh,600000);return}P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||(l.xt&&!l.epg)||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=78,APP_NAME='8.2',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=79,APP_NAME='8.3',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 /* au 1er lancement de cette version : lecteur corrigé remis par défaut, et films redemandés s'ils manquent */
@@ -1310,7 +1336,7 @@ function rows6(){var zz=zones();if(zz.length&&!zz.some(function(x){return x[0]==
 function part6(a,r,from,to){var o=[],hd=String(SEL.live||'').indexOf('z:')===0;for(var i=from;i<Math.min(a.length,to);i++){if(hd&&(!i||a[i].co!==a[i-1].co))o.push('<h4 class="hs">'+esc(coLab(a[i].co))+'</h4>');o.push(crow6(a[i],r,i))}return o.join('')}
 function pane6(){var s=SEL.live,a=uq(pick(D.live,s));REG=[];var r=reg(a);
   return a.length?'<div class="vlist v6">'+part6(a,r,0,LIM)+'</div>'+(a.length>LIM?more(a.length):''):'<p class="empty">'+(s==='__fav'?''+(PHONE?'Pendant une chaîne, choisis « Favori » pour la retrouver ici.':'Sur une chaîne, appuie sur ▶ puis « Ajouter aux favoris ».')+'':s==='__rec'?'Les chaînes que tu regardes apparaîtront ici.':'Aucune chaîne ici.')+'</p>'}
-function live6(){var side=rows6(),ar=function(d,t){return '<span class="zar" data-d="'+d+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+(d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg></span>'};
+function live6(){if(ZCH&&!D.live.length)return '<div class="zc">'+zhtml()+'</div>';var side=rows6(),ar=function(d,t){return '<span class="zar" data-d="'+d+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+(d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg></span>'};
   setTimeout(function(){zsee();leg6('c')},0);return '<div class="lv6"><div class="z6">'+ar(-1)+'<div class="zs">'+zbtn()+'</div>'+ar(1)+'</div><aside class="b6">'+side+'</aside><div class="pg p6">'+pane6()+'</div>'+(NL()?'<div class="pv3 r6" id="pv3"></div><div class="l6"></div>':'')+'</div>'}
 function first6(){var c=REG[0]&&REG[0][0];if(c)preview(c);else{var e=$('#pv3');if(e)e.innerHTML=''}}
 function setSel6(v){v=v||null;if(SEL.live===v&&$('.p6'))return;clearTimeout(PVT);clearTimeout(PV2);miniStop();SEL.live=v;LIM=Math.max(60,Math.min(1500,(LASTI[v||'']||0)+30));$('.p6').innerHTML=pane6();$('.p6').scrollTop=0;[].forEach.call(document.querySelectorAll('.b6 .g6'),function(b){b.classList.toggle('on',(b.getAttribute('data-v')||'')===(v||''))});first6()}

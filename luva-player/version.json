@@ -1,1 +1,1 @@
-{"version":78,"name":"8.2","code":"9871619","notes":"Connexion : l application trouve la cause du probleme, la repare toute seule quand c est possible, sinon elle explique quoi faire."}
+{"version":79,"name":"8.3","code":"9871619","notes":"Zero chaine : l application va les rechercher toute seule de plusieurs facons, et explique la cause si le fournisseur n en envoie pas."}
