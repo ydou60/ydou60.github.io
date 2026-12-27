@@ -603,11 +603,11 @@ function dalts(s){var m=s.match(/^(https?):\/\/([^\/:]+)(?::(\d+))?(\/.*)?$/i),o
   else{add((/^https/i.test(m[1])?'http':'https')+'://'+H);['8080','2095','2082','8880','25461'].forEach(function(n){add('http://'+H+':'+n)});add('https://'+H+':8443')}return o}
 function dfirst(L,f){return new Promise(function(ok){var n=L.length,i=0;if(!n)return ok(null);var one=function(){if(i>=L.length)return;f(L[i++]).then(ok,function(){if(!--n)ok(null);else one()})};one();one();one();one()})}
 var DTX={
- net:['Cet appareil n\'a pas internet','Vérifie le Wi-Fi de la télé et ta box. Dès qu\'internet revient, appuie sur « Connecter ».','INTERNET'],
+ net:['Cet appareil n\'a pas internet','Vérifie le Wi-Fi de la télé et ta box. Débranche la box 30 secondes, rebranche-la, attends 2 à 3 minutes, puis réessaie.','INTERNET'],
  heure:['La date ou l\'heure de cet appareil est fausse','Dans les réglages de la télé, mets la date et l\'heure en automatique, puis réessaie.','HEURE'],
  dns:['L\'adresse du serveur est introuvable','Internet marche, mais cette adresse n\'existe pas ou n\'est pas accessible avec ta connexion. Compare-la lettre par lettre avec ton message, sinon demande à ton fournisseur l\'adresse à jour.','ADRESSE'],
  refus:['Le serveur existe, mais il ferme la porte','J\'ai essayé les autres ports possibles. Vérifie le numéro après les deux points (par exemple :8080), ou demande l\'adresse complète à ton fournisseur.','PORT'],
- lent:['Le serveur ne répond pas','Internet marche et j\'ai réessayé plusieurs fois. Le serveur est en panne, trop chargé, ou pas accessible depuis ta connexion. Réessaie dans quelques minutes, sinon contacte ton fournisseur.','SERVEUR'],
+ lent:['Le serveur ne répond pas','Internet marche et j\'ai réessayé plusieurs fois. Le serveur est en panne, trop chargé, ou pas accessible depuis ta connexion. Débranche ta box internet 30 secondes, rebranche-la et réessaie. Si ça dure, contacte ton fournisseur.','SERVEUR'],
  ssl:['La connexion sécurisée du serveur est mal réglée','Demande à ton fournisseur une adresse en « http:// ».','SECURITE'],
  porte:['Le serveur refuse cette connexion','Il répond, mais il ne laisse pas entrer. Désactive le VPN si tu en as un, puis demande à ton fournisseur si ton code est bien actif.','REFUS'],
  page:['Cette adresse n\'est pas celle d\'un abonnement','Le site répond, mais ce n\'est pas un serveur de chaînes. Vérifie l\'adresse et le port dans le message de ton fournisseur.','PAGE'],
@@ -644,6 +644,17 @@ function liveM3u(s,u,p,step){var o=[],inf='',rest='',n=0,S0=s+'/live/'+encodeURI
 var ZCH=null,ZCN=0,ZCT=0;
 function zhtml(){return '<div class="lockd"><h2>'+(ZCH.t||'Je répare tes chaînes…')+'</h2><p>'+esc(ZCH.m||'')+'</p>'+(ZCH.end?'<p class="hint">Code à envoyer si tu demandes de l\'aide : '+ZCH.end+' · version '+APP_NAME+'</p><button class="pri" data-a="rfall">Réessayer</button>':'')+'</div>'}
 function zsay(o){ZCH=o;if(TAB==='live'&&$('#player').hidden&&$('#modal').hidden&&!Q){var z=$('#main .zc');if(z)z.innerHTML=zhtml();else render()}}
+/* SURVEILLANT : 15 s sans aucune chaîne -> la cause s'affiche, où qu'on soit dans l'appli ; dès que ça revient, tout repart seul */
+var BOOTB=0,ZWT=0,ZWK='',ZW0=0,BOXT=' Débranche ta box internet 30 secondes, rebranche-la, attends 2 à 3 minutes : ça suffit souvent.';
+function zwatch(){clearTimeout(ZWT);var L=P().lists.filter(function(l){return l.xt}),bx=document.querySelector('#modal .zbx');if(D.live.length||!L.length){ZWK='';ZW0=0;if(bx)closeModal();return}
+  var nx=function(ms){clearTimeout(ZWT);ZWT=setTimeout(zwatch,ms)};if(!$('#player').hidden||(!$('#modal').hidden&&!bx)){nx(5000);return}if(!ZW0)ZW0=Date.now();
+  whyDown(L[0]).then(function(w){if(D.live.length)return nx(0);var was=ZWK;
+    if(!w){if(was==='n'||was==='d'){ZWK='';ZW0=Date.now();toast('La connexion est revenue. Je récupère tes chaînes…');var b=document.querySelector('#modal .zbx');if(b)closeModal();ZCN=0;if(L.some(function(l){return l.busy}))return nx(15000);load(true).then(function(){nx(15000)},function(){nx(15000)});return}
+      /* le fournisseur répond, mais la liste n'arrive toujours pas */
+      if(Date.now()-ZW0<45000||(ZCH&&ZCH.end))return nx(15000);w={k:'l',t:'Tes chaînes mettent trop de temps à arriver',m:'Ton code est bon, mais la connexion est très lente ou instable. Je continue d\'essayer.'+BOXT}}
+    else if(w.k==='n'||w.k==='d')w={k:w.k,t:w.t,m:w.m+BOXT};
+    if(w.k!==was&&$('#player').hidden&&($('#modal').hidden||document.querySelector('#modal .zbx'))){ZWK=w.k;downBox(L[0],w);var q=document.querySelector('#modal .box');if(q){q.classList.add('zbx');q.insertAdjacentHTML('beforeend','<p class="hint">Code à envoyer si tu demandes de l\'aide : '+({n:'INTERNET',d:'SERVEUR',l:'LENT',x:'EXPIRE',s:'ARRET',a:'CODE'}[w.k]||w.k)+' · version '+APP_NAME+'</p>')}}
+    nx(15000)},function(){nx(15000)})}
 function fixC(){clearTimeout(ZCT);var p=P(),L=p.lists.filter(function(l){return l.xt});if(D.live.length||!L.length){if(ZCH){ZCH=null;ZCN=0;if(TAB==='live')render()}return}if(ZCN>=6)return;
   if(!$('#player').hidden||L.some(function(l){return l.busy})){ZCT=setTimeout(fixC,8000);return}
   var no=LDN,tot=L.reduce(function(a,l){return a+(l.ns&&l.ns.c||0)},0),sh=cfg.show,ok=function(){var n=D.live.length;if(!n)return false;ZCH=null;ZCN=0;renderTabs2();if(TAB==='live'||TAB==='home')render();toast('Réparé : '+fmt(n)+' chaîne'+(n>1?'s':'')+' retrouvée'+(n>1?'s':''));return true};
@@ -655,7 +666,7 @@ function fixC(){clearTimeout(ZCT);var p=P(),L=p.lists.filter(function(l){return 
       return xtLoad(l.xt.s,l.xt.u,l.xt.p,function(t){if(ZCH)zsay({m:t})},'c').then(function(o){if(o._ui)setUI(l,o._ui);if(!o.ks.c){delete l.busy;return}if(l.why)delete l.why['Chaînes'];var at=l.at;setKs(l,o);l.at=at;save()},function(){delete l.busy})})},Promise.resolve())})
   .then(function(){if(no!==LDN)return;if(L.some(function(l){return l.ks&&l.ks.c}))return load(true)}).then(function(){if(ok())return;
     return whyDown(L[0]).then(function(w){var fin=ZCN>=6,w0=[20,60,180,300,600][ZCN-1]||600;if(w){zsay({t:w.t,m:w.m,end:'CHAINES-'+w.k.toUpperCase()});if(w.k!=='d'&&w.k!=='n')return}
-      else zsay({t:'Ton code marche, mais aucune chaîne n\'arrive',m:'J\'ai essayé plusieurs méthodes. '+(fin?'':'Je réessaie encore tout seul dans '+(w0<60?w0+' secondes':w0/60+' minute'+(w0>60?'s':''))+'. ')+'Si ça dure, demande à ton fournisseur si la télé en direct est bien activée sur ton code.',end:'CHAINES-0'});
+      else zsay({t:'Ton code marche, mais aucune chaîne n\'arrive',m:'J\'ai essayé plusieurs méthodes. '+(fin?'':'Je réessaie encore tout seul dans '+(w0<60?w0+' secondes':w0/60+' minute'+(w0>60?'s':''))+'. ')+'Débranche aussi ta box internet 30 secondes, ça suffit souvent. Si ça dure, demande à ton fournisseur si la télé en direct est bien activée sur ton code.',end:'CHAINES-0'});
       if(!fin)ZCT=setTimeout(fixC,w0*1000)})}).catch(function(){ZCT=setTimeout(fixC,60000)})}
 function setUI(l,u){if(!u)return;l.exp=u.exp_date==null||u.exp_date===''?0:+u.exp_date||0;l.st=u.status||'';l.mc=+u.max_connections||0;l.ac=+u.active_cons||0;l.uiAt=Date.now()}
 function fetchUI(l){if(!l.xt)return Promise.resolve();var x=l.xt;return tfetch(x.s+'/player_api.php?username='+encodeURIComponent(x.u)+'&password='+encodeURIComponent(x.p),15000).then(function(r){return r.json()}).then(function(j){if(j&&j.user_info&&!noAuth(j.user_info)){setUI(l,j.user_info);save()}}).catch(function(){})}
@@ -666,7 +677,7 @@ function expWhen(l){var d=new Date(l.exp*1000);return d.toLocaleDateString('fr-F
 function whyDown(l){var T={x:function(){return {k:'x',t:'Ton abonnement a expiré',m:'« '+l.name+' » s\'est terminé le '+expWhen(l)+'. Contacte ton fournisseur pour le renouveler.'}},s:function(s){return {k:'s',t:'Ton abonnement est arrêté',m:/expired/i.test(s)?'Ton fournisseur indique qu\'il est terminé. Contacte-le pour le renouveler.':/ban|block/i.test(s)?'Ton fournisseur l\'a bloqué, souvent parce que trop d\'écrans l\'utilisent. Contacte-le.':'Ton fournisseur l\'a désactivé. Contacte-le.'}},
   a:{k:'a',t:'Ton code n\'est plus accepté',m:'Il est sans doute terminé ou remplacé. Contacte ton fournisseur.'},n:{k:'n',t:'Plus d\'internet',m:'Vérifie le Wi-Fi de cet appareil et ta box, puis réessaie.'},d:{k:'d',t:'Ton fournisseur ne répond pas',m:'Internet marche, mais son serveur est en panne ou bloqué. Réessaie plus tard ou contacte-le.'}};
   if(!l||!l.xt)return Promise.resolve(null);var x=l.xt;
-  return tfetch(x.s+'/player_api.php?username='+encodeURIComponent(x.u)+'&password='+encodeURIComponent(x.p),12000).then(function(r){if(r.status===401||r.status===403)return {user_info:{auth:0}};if(!r.ok)throw herr(r);return r.text().then(function(t){try{return JSON.parse(t)}catch(e){throw 0}})}).then(function(j){var u=j&&j.user_info;if(!u)throw 0;
+  return tfetch(x.s+'/player_api.php?username='+encodeURIComponent(x.u)+'&password='+encodeURIComponent(x.p),12000).then(function(r){if(r.status===401||r.status===403)return {user_info:{auth:0}};if(!r.ok)throw herr(r);return kd(r.text(),12000).then(function(t){try{return JSON.parse(t)}catch(e){throw 0}})}).then(function(j){var u=j&&j.user_info;if(!u)throw 0;
     if(noAuth(u))return expired(l)?T.x():T.a;setUI(l,u);save();if(expired(l))return T.x();if(u.status&&!/^active$/i.test(u.status))return T.s(String(u.status));return null}).catch(function(e){if(expired(l))return T.x();return dnet().then(function(n){return n==='heure'?{k:'n',t:DTX.heure[0],m:DTX.heure[1]}:n!=='ok'?T.n:e&&e.why==='dns'?{k:'d',t:DTX.dns[0],m:'Internet marche, mais l\'adresse de ton fournisseur ne répond plus avec ta connexion. Demande-lui l\'adresse à jour.'}:T.d})})}
 /* l'abonnement d'où vient une chaîne ou un film */
 function listOf(c){var u=String(c&&c.url||''),L=P().lists.filter(function(l){return l.xt});return L.filter(function(l){return u.indexOf('/'+l.xt.u+'/')>0||u.indexOf('/'+encodeURIComponent(l.xt.u)+'/')>0})[0]||(L.length===1?L[0]:null)}
@@ -968,7 +979,8 @@ var LKS={},LKN=0,LKK='';function lkRefresh(){LKS={};var l=P().locked;LKK=l.join(
 function isLocked(g){return !unlocked&&LKN>0&&LKS[g]===1}
 function ok(x){return !isLocked(x.group)}
 function expAlert(){var p=P(),k='zenith.expw'+new Date().toDateString();if(LS.get(k,0))return;p.lists.forEach(function(l){var d=daysLeft(l);if(d!=null&&d<=7){LS.set(k,1);toast(d<0?'Ton abonnement « '+l.name+' » a expiré':'Ton abonnement « '+l.name+' » expire '+(d<=0?'aujourd\'hui':d===1?'demain':'dans '+d+' jours'))}})}
-function load(quiet){var p=P();if(!p.lists.length&&window.splashReady)setTimeout(splashReady,0);p.lists.forEach(function(l){if(l.xt&&(l.exp===undefined||!l.uiAt||Date.now()-l.uiAt>6*3600000))fetchUI(l).then(function(){if(TAB==='home'&&$('#modal').hidden&&$('#player').hidden&&!Q){var ex=document.querySelector('.subs');if(ex)ex.outerHTML=subsHTML()}expAlert()})});if(p.lists.length&&!D.live.length&&!D.mov.length)$('#main').innerHTML='<div class="lockd"><h2>Chargement de ta liste…</h2><p>Tes chaînes arrivent dans un instant.</p></div>';$('#profn').textContent=(p.name||'?').charAt(0).toUpperCase();profBtn();
+function load(quiet){var p=P();if(!BOOTB){BOOTB=1;cfg.profiles.forEach(function(q){q.lists.forEach(function(l){delete l.busy})})}/* téléchargement interrompu par une fermeture : il n'est plus en cours */
+  clearTimeout(ZWT);if(p.lists.some(function(l){return l.xt}))ZWT=setTimeout(zwatch,15000);if(!p.lists.length&&window.splashReady)setTimeout(splashReady,0);p.lists.forEach(function(l){if(l.xt&&(l.exp===undefined||!l.uiAt||Date.now()-l.uiAt>6*3600000))fetchUI(l).then(function(){if(TAB==='home'&&$('#modal').hidden&&$('#player').hidden&&!Q){var ex=document.querySelector('.subs');if(ex)ex.outerHTML=subsHTML()}expAlert()})});if(p.lists.length&&!D.live.length&&!D.mov.length)$('#main').innerHTML='<div class="lockd"><h2>Chargement de ta liste…</h2><p>Tes chaînes arrivent dans un instant.</p></div>';$('#profn').textContent=(p.name||'?').charAt(0).toUpperCase();profBtn();
   var no=++LDN,all=[],old=p.lists.filter(function(l){return !l.ks}),cold=!D.live.length&&!D.mov.length&&!D.ser.length;
   /* liste rangée par une ancienne version : trop lourde à relire, on la redemande au fournisseur */
   if(old.length)return old.reduce(function(pr,l){return pr.then(function(){if(l.url||l.xt)return refresh(l,true,upStep,true);return WC('legacy',{id:l.id}).then(function(o){if(o){setKs(l,o);save()}else l.ks={}})})},Promise.resolve()).then(function(){if(no!==LDN)return;if(window.splashReady)splashReady();
@@ -1042,7 +1054,7 @@ function refreshAll(){ZCN=0;var L=P().lists.filter(function(l){return l.url||l.x
 var AUTO=12*3600*1000;function autoRefresh(){if(!$('#player').hidden){setTimeout(autoRefresh,600000);return}P().lists.forEach(function(l){if(l.url&&!l.busy&&(!l.at||(l.xt&&!l.epg)||Date.now()-l.at>AUTO))refresh(l,true)})}
 setInterval(autoRefresh,3600*1000);
 /* ---------- nouvelle version de l'appli ---------- */
-var APP_VERSION=79,APP_NAME='8.3',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
+var APP_VERSION=80,APP_NAME='8.4',UPD_URL='https://ydou60.github.io/luva-player/version.json',APK_URL='https://ydou60.github.io/luva-player/luva.apk',UPD=null;
 function nat(){return window.LuvaNative&&typeof LuvaNative.update==='function'}
 function curVersion(){try{return nat()?(+LuvaNative.version()||APP_VERSION):APP_VERSION}catch(e){return APP_VERSION}}
 /* au 1er lancement de cette version : lecteur corrigé remis par défaut, et films redemandés s'ils manquent */

@@ -1,1 +1,1 @@
-{"version":79,"name":"8.3","code":"9871619","notes":"Zero chaine : l application va les rechercher toute seule de plusieurs facons, et explique la cause si le fournisseur n en envoie pas."}
+{"version":80,"name":"8.4","code":"9871619","notes":"Si les chaines n arrivent pas, la cause s affiche toute seule avec quoi faire, et tout repart des que la connexion revient."}
