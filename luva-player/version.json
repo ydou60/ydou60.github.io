@@ -1,1 +1,1 @@
-{"version":77,"name":"8.1","code":"9871619","notes":"Grand menage des versions : changer de qualite ou de langue ne change plus de chaine ni de film. Nouveau bouton Ce n est pas la bonne chaine. Sous-titres du direct quand la chaine les diffuse."}
+{"version":78,"name":"8.2","code":"9871619","notes":"Connexion : l application trouve la cause du probleme, la repare toute seule quand c est possible, sinon elle explique quoi faire."}
